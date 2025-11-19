@@ -34,7 +34,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
                 await sound.unloadAsync();
                 setSound(null);
             }
-            if (!track) {
+            if (!track || !track.preview_url) {
                 setCurrentTrack(null);
                 setIsPlaying(false);
                 setPosition(0);
@@ -43,31 +43,28 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
                 return;
             }
 
-            // Set track info
             setCurrentTrack(track);
+            setIsPlaying(true);
             setPosition(0);
             setDuration(track.duration_ms);
 
-            // Phát preview nếu có
-            if (track.preview_url) {
-                setIsPlaying(true);
-                await Audio.setAudioModeAsync({
-                    allowsRecordingIOS: false,
-                    staysActiveInBackground: false,
-                    playsInSilentModeIOS: true,
-                    shouldDuckAndroid: true,
-                    interruptionModeIOS: InterruptionModeIOS.DoNotMix,
-                    interruptionModeAndroid: InterruptionModeAndroid.DoNotMix,
-                    playThroughEarpieceAndroid: false,
-                });
+            await Audio.setAudioModeAsync({
+                allowsRecordingIOS: false,
+                staysActiveInBackground: false,
+                playsInSilentModeIOS: true,
+                shouldDuckAndroid: true,
+                interruptionModeIOS: InterruptionModeIOS.DoNotMix,
+                interruptionModeAndroid: InterruptionModeAndroid.DoNotMix,
+                playThroughEarpieceAndroid: false,
+            });
 
-                const { sound: newSound } = await Audio.Sound.createAsync(
-                    { uri: track.preview_url },
-                    { shouldPlay: true },
-                );
-                await newSound.playAsync();
-                setSound(newSound);
-            }
+            const { sound: newSound } = await Audio.Sound.createAsync(
+                { uri: track.preview_url },
+                { shouldPlay: true },
+            );
+            await newSound.playAsync();
+
+            setSound(newSound);
         },
         [sound],
     );
