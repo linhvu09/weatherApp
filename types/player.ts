@@ -18,7 +18,6 @@ export interface Track {
     duration_ms: number;
     preview_url?: string;
     uri: string;
-    youtubeId?: string; // Thêm YouTube video ID
 }
 
 export interface TrackMockData {
@@ -46,5 +45,4 @@ export interface PlayerState {
     volume: number;
     repeat: "off" | "track" | "context";
     shuffle: boolean;
-    youtubeId?: string; // Thêm YouTube video ID cho player
 }

@@ -47,7 +47,7 @@ const LIKED_SONGS: Song[] = [
 
 export default function LikedSongsScreen() {
     const router = useRouter();
-    const { playTrack, addToQueue } = usePlayer();
+    const { playTrack } = usePlayer();
 
     const handleSongPress = (song: Song) => {
         const track = {
@@ -69,26 +69,6 @@ export default function LikedSongsScreen() {
             preview_url: song.preview_url,
             uri: `spotify:track:${song.id}`,
         };
-
-        const remainingSongs = LIKED_SONGS.slice(
-            LIKED_SONGS.findIndex((s) => s.id === song.id) + 1,
-        );
-
-        remainingSongs.forEach((s) => {
-            addToQueue({
-                id: s.id,
-                name: s.title,
-                artists: [{ id: "1", name: s.artist }],
-                album: {
-                    id: "1",
-                    name: s.title,
-                    images: [{ url: s.coverUrl, height: 640, width: 640 }],
-                },
-                duration_ms: s.duration,
-                preview_url: s.preview_url,
-                uri: `spotify:track:${s.id}`,
-            });
-        });
 
         playTrack(track);
 

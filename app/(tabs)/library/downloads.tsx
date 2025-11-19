@@ -74,59 +74,70 @@ const DOWNLOADED_SONGS: Song[] = [
 
 export default function DownloadsScreen() {
     const router = useRouter();
-    const { playTrack, addToQueue } = usePlayer();
+    const { playTrack } = usePlayer();
 
-    const handleSongPress = (song: Song) => {
-        const getTrack = async () => {
-            const track = await trackService.getTrackById(song.id);
-            return track.preview_url;
-        };
-        // Convert Song to Track format
-        const track = {
-            id: song.id,
-            name: song.title,
-            artists: [{ id: "1", name: song.artist }],
-            album: {
-                id: "1",
-                name: song.title,
-                images: [
-                    {
-                        url: song.coverUrl,
-                        height: 640,
-                        width: 640,
-                    },
-                ],
-            },
-            duration_ms: song.duration,
-            preview_url: getTrack().toString(),
-            uri: `spotify:track:${song.id}`,
-        };
+    const handleSongPress = async (song: Song) => {
+        try {
+            console.log("🎵 Loading track:", song.title, song.id);
 
-        // Add remaining songs to queue
-        const remainingSongs = DOWNLOADED_SONGS.slice(
-            DOWNLOADED_SONGS.findIndex((s) => s.id === song.id) + 1,
-        );
-        remainingSongs.forEach((s) => {
-            addToQueue({
-                id: s.id,
-                name: s.title,
-                artists: [{ id: "1", name: s.artist }],
+            const trackData = await trackService.getTrackById(song.id);
+
+            console.log("====================================");
+            console.log("Track Data:", JSON.stringify(trackData, null, 2));
+            console.log("====================================");
+
+            // Convert TrackMockData to Track format with safe checks
+            const track = {
+                id: trackData.id || song.id,
+                name: trackData.name || song.title,
+                artists:
+                    trackData.artists && Array.isArray(trackData.artists)
+                        ? trackData.artists.map(
+                              (name: string, idx: number) => ({
+                                  id:
+                                      trackData.artist_ids?.[idx] ||
+                                      `artist-${idx}`,
+                                  name: name,
+                              }),
+                          )
+                        : [{ id: "1", name: song.artist }],
                 album: {
-                    id: "1",
-                    name: s.title,
-                    images: [{ url: s.coverUrl, height: 640, width: 640 }],
+                    id: trackData.album_id || "1",
+                    name: trackData.album || song.title,
+                    images: [
+                        {
+                            url: song.coverUrl,
+                            height: 640,
+                            width: 640,
+                        },
+                    ],
                 },
-                duration_ms: s.duration,
-                preview_url: `https://example.com/preview/${s.id}`,
-                uri: `spotify:track:${s.id}`,
-            });
-        });
+                duration_ms: song.duration,
+                preview_url: trackData.preview_url || undefined,
+                uri: `spotify:track:${trackData.id || song.id}`,
+            };
 
-        // Play track
-        playTrack(track);
+            console.log(
+                "▶️ Playing track:",
+                track.name,
+                "Preview:",
+                track.preview_url,
+            );
 
-        // Navigate to player
-        router.push(`/player/${song.id}`);
+            if (!track.preview_url) {
+                alert("Bài hát này không có preview URL để phát");
+                return;
+            }
+
+            // Play track
+            await playTrack(track);
+
+            // Navigate to player
+            router.push(`/player/${song.id}`);
+        } catch (error) {
+            console.error("❌ Error loading track:", error);
+            alert("Không thể phát bài hát này");
+        }
     };
 
     return (

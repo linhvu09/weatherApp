@@ -97,7 +97,7 @@ export default function ArtistDetail() {
         } else {
             // Chuyển sang album detail cho các loại khác
             router.push({
-                pathname: "/(tabs)/home/album/[id]",
+                pathname: "/(tabs)/home/playlist/[id]",
                 params: {
                     id: item.id,
                     albumTitle: item.name,
