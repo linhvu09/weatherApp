@@ -76,11 +76,15 @@ export default function DownloadsScreen() {
     const router = useRouter();
     const { playTrack, addToQueue } = usePlayer();
 
-    const handleSongPress = (song: Song) => {
-        const getTrack = async () => {
-            const track = await trackService.getTrackById(song.id);
-            return track.preview_url;
-        };
+    const handleSongPress = async (song: Song) => {
+        console.log("Lỗi nè");
+
+        const getTrack = (await trackService.getTrackById(song.id)).preview_url;
+
+        console.log("====================================");
+        console.log(getTrack);
+        console.log("====================================");
+
         // Convert Song to Track format
         const track = {
             id: song.id,
@@ -98,8 +102,8 @@ export default function DownloadsScreen() {
                 ],
             },
             duration_ms: song.duration,
-            preview_url: getTrack().toString(),
-            uri: `spotify:track:${song.id}`,
+            preview_url: getTrack,
+            uri: "spotify:track:${song.id}",
         };
 
         // Add remaining songs to queue
