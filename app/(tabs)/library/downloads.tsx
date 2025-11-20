@@ -12,19 +12,21 @@ import {
     View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useEffect } from "react";
 
 const DOWNLOADED_SONGS: Song[] = [
     {
         id: "7lmeHLHBe4nmXzuXc0HDjk",
-        title: "Inside Out",
+        title: "Testify",
         artist: "The Chainsmokers, Charlee",
         coverUrl: "https://picsum.photos/200/200?random=1",
         duration: 180000, // ms
     },
     {
-        id: "2",
-        title: "Young",
-        artist: "The Chainsmokers",
+        id: "5rSAUmbOg4giDrM29vUyHe",
+        title: "Nơi Này Có Anh",
+        artist: "Sơn Tùng M-TP",
         coverUrl: "https://picsum.photos/200/200?random=2",
         duration: 200000,
     },
@@ -76,19 +78,36 @@ export default function DownloadsScreen() {
     const router = useRouter();
     const { playTrack } = usePlayer();
 
+    // Log token khi component mount
+    useEffect(() => {
+        const getToken = async () => {
+            const token = await AsyncStorage.getItem("userToken");
+            console.log("====================================");
+            console.log("🔑 YOUR TOKEN:", token);
+            console.log("====================================");
+        };
+        getToken();
+    }, []);
+
     const handleSongPress = async (song: Song) => {
         try {
-            console.log("🎵 Loading track:", song.title, song.id);
+            console.log("====================================");
+            console.log("🎵 LOADING TRACK");
+            console.log("Title:", song.title);
+            console.log("ID:", song.id);
+            console.log("Calling API:", `api/tracks/${song.id}`);
+            console.log("====================================");
 
             const trackData = await trackService.getTrackById(song.id);
 
             console.log("====================================");
+            console.log("✅ API RESPONSE SUCCESS");
             console.log("Track Data:", JSON.stringify(trackData, null, 2));
             console.log("====================================");
 
             // Convert TrackMockData to Track format with safe checks
             const track = {
-                id: trackData.id || song.id,
+                id: trackData._id || trackData.id || song.id,
                 name: trackData.name || song.title,
                 artists:
                     trackData.artists && Array.isArray(trackData.artists)
@@ -114,29 +133,40 @@ export default function DownloadsScreen() {
                 },
                 duration_ms: song.duration,
                 preview_url: trackData.preview_url || undefined,
-                uri: `spotify:track:${trackData.id || song.id}`,
+                uri: `spotify:track:${trackData._id || trackData.id || song.id}`,
             };
 
-            console.log(
-                "▶️ Playing track:",
-                track.name,
-                "Preview:",
-                track.preview_url,
-            );
+            console.log("====================================");
+            console.log("🎼 TRACK OBJECT CREATED");
+            console.log("Name:", track.name);
+            console.log("Preview URL:", track.preview_url);
+            console.log("Has preview:", !!track.preview_url);
+            console.log("====================================");
 
             if (!track.preview_url) {
+                console.warn("⚠️ No preview URL available");
                 alert("Bài hát này không có preview URL để phát");
                 return;
             }
 
+            console.log("▶️ Starting playback...");
             // Play track
-            await playTrack(track);
+            playTrack(track);
 
             // Navigate to player
-            router.push(`/player/${song.id}`);
-        } catch (error) {
-            console.error("❌ Error loading track:", error);
-            alert("Không thể phát bài hát này");
+            console.log("🔄 Navigating to player...");
+            setTimeout(() => {
+                router.push(`/player/${song.id}`);
+            }, 100);
+        } catch (error: any) {
+            console.log("====================================");
+            console.error("❌ ERROR DETAILS:");
+            console.error("Message:", error.message);
+            console.error("Response:", error.response?.data);
+            console.error("Status:", error.response?.status);
+            console.error("Full error:", error);
+            console.log("====================================");
+            alert(`Lỗi: ${error.response?.data?.message || error.message}`);
         }
     };
 

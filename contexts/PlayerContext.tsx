@@ -34,7 +34,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
                 await sound.unloadAsync();
                 setSound(null);
             }
-            if (!track || !track.preview_url) {
+            if (!track) {
                 setCurrentTrack(null);
                 setIsPlaying(false);
                 setPosition(0);
@@ -43,10 +43,18 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
                 return;
             }
 
+            // Set track info ngay cả khi không có preview_url
             setCurrentTrack(track);
-            setIsPlaying(true);
             setPosition(0);
             setDuration(track.duration_ms);
+
+            // Chỉ phát audio nếu có preview_url
+            if (!track.preview_url) {
+                setIsPlaying(false);
+                return;
+            }
+
+            setIsPlaying(true);
 
             await Audio.setAudioModeAsync({
                 allowsRecordingIOS: false,
