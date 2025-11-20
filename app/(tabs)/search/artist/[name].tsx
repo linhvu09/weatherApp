@@ -1,5 +1,7 @@
 import { artistService } from "@/services/artist/artist.service";
 import { albumService } from "@/services/album/album.service";
+import { trackService } from "@/services";
+import { getBackendTrackId } from "@/data/trackMapping";
 import type { SimplifiedAlbumObject } from "@/types/artist";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -77,17 +79,63 @@ export default function ArtistDetail() {
                 console.log("📀 Tracks received:", tracks);
 
                 if (tracks && tracks.length > 0) {
-                    console.log("▶️ Playing track:", tracks[0].name);
+                    const spotifyTrack = tracks[0];
+                    console.log("▶️ Playing track:", spotifyTrack.name);
+                    console.log("Track ID:", spotifyTrack.id);
 
-                    await playTrack(tracks[0]);
+                    try {
+                        const backendId = getBackendTrackId(spotifyTrack.id);
+                        console.log("🔄 Trying to fetch from backend...");
+                        console.log("Spotify ID:", spotifyTrack.id);
+                        console.log("Backend ID:", backendId);
 
-                    console.log("🔄 Navigating to player");
-                    router.push({
-                        pathname: "/player/[id]",
-                        params: {
-                            id: tracks[0].id,
-                        },
-                    });
+                        const trackData =
+                            await trackService.getTrackById(backendId);
+                        console.log("✅ Backend found:", trackData);
+
+                        const trackWithPreview = {
+                            ...spotifyTrack,
+                            preview_url:
+                                trackData.preview_url ||
+                                spotifyTrack.preview_url,
+                        };
+
+                        console.log(
+                            "🎼 Final preview_url:",
+                            trackWithPreview.preview_url,
+                        );
+
+                        // Set track
+                        playTrack(trackWithPreview);
+
+                        // Navigate
+                        setTimeout(() => {
+                            console.log("🔄 Navigating to player");
+                            router.push({
+                                pathname: "/player/[id]",
+                                params: { id: trackWithPreview.id },
+                            });
+                        }, 100);
+                    } catch (backendError) {
+                        // Backend không có data → dùng Spotify preview
+                        console.log(
+                            "⚠️ Backend not found, using Spotify preview",
+                        );
+                        console.log(
+                            "Spotify preview_url:",
+                            spotifyTrack.preview_url,
+                        );
+
+                        // Set track với Spotify data
+                        playTrack(spotifyTrack);
+
+                        setTimeout(() => {
+                            router.push({
+                                pathname: "/player/[id]",
+                                params: { id: spotifyTrack.id },
+                            });
+                        }, 100);
+                    }
                 } else {
                     console.log("❌ No tracks found");
                 }

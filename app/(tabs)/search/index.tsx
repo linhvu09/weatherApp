@@ -1,6 +1,8 @@
+import { usePlayer } from "@/contexts/PlayerContext";
 import { useSearch } from "@/hooks/useSearch";
 import { useSearchHistory } from "@/hooks/useSearchHistory";
 import { artistService } from "@/services/artist/artist.service";
+import { trackService } from "@/services/track/track.service";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
@@ -18,10 +20,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function SearchScreen() {
     const router = useRouter();
+    const { playTrack } = usePlayer();
     const [query, setQuery] = useState("");
     const [focused, setFocused] = useState(false);
     const [trendingArtists, setTrendingArtists] = useState<any[]>([]);
     const [loadingTrending, setLoadingTrending] = useState(true);
+    const [loadingTrackId, setLoadingTrackId] = useState<string | null>(null);
 
     const { history, addHistory, removeHistoryItem, clearHistory } =
         useSearchHistory();
@@ -208,10 +212,103 @@ export default function SearchScreen() {
                 {/* SEARCH RESULT */}
                 {result && query.trim().length > 0 && (
                     <View className="mt-6">
+                        {/* Tracks */}
+                        {result.tracks?.items?.length > 0 && (
+                            <>
+                                <Text className="text-white text-lg font-semibold mb-3">
+                                    Tracks
+                                </Text>
+
+                                {result.tracks.items.map((track: any) => (
+                                    <TouchableOpacity
+                                        key={track.id}
+                                        className="flex-row items-center mb-4"
+                                        disabled={loadingTrackId === track.id}
+                                        onPress={async () => {
+                                            try {
+                                                setLoadingTrackId(track.id);
+                                                console.log(
+                                                    "🎵 Fetching preview_url from backend:",
+                                                    track.id,
+                                                );
+
+                                                // Chỉ lấy preview_url từ backend
+                                                const trackData =
+                                                    await trackService.getTrackById(
+                                                        track.id,
+                                                    );
+
+                                                console.log(
+                                                    "✅ Preview URL from backend:",
+                                                    trackData.preview_url,
+                                                );
+
+                                                // Dùng data từ Spotify API, chỉ thay preview_url từ backend
+                                                playTrack({
+                                                    id: track.id,
+                                                    name: track.name,
+                                                    artists: track.artists,
+                                                    album: track.album,
+                                                    duration_ms:
+                                                        track.duration_ms,
+                                                    preview_url:
+                                                        trackData.preview_url,
+                                                    uri: track.uri,
+                                                });
+
+                                                router.push(
+                                                    `/player/${track.id}`,
+                                                );
+                                            } catch (error) {
+                                                console.error(
+                                                    "❌ Error loading track:",
+                                                    error,
+                                                );
+
+                                                // Fallback: dùng data từ Spotify API nếu backend fail
+                                                playTrack({
+                                                    id: track.id,
+                                                    name: track.name,
+                                                    artists: track.artists,
+                                                    album: track.album,
+                                                    duration_ms:
+                                                        track.duration_ms,
+                                                    preview_url:
+                                                        track.preview_url,
+                                                    uri: track.uri,
+                                                });
+                                                router.push(
+                                                    `/player/${track.id}`,
+                                                );
+                                            } finally {
+                                                setLoadingTrackId(null);
+                                            }
+                                        }}
+                                    >
+                                        <Image
+                                            source={{
+                                                uri: track.album.images?.[0]
+                                                    ?.url,
+                                            }}
+                                            className="w-14 h-14 rounded-lg mr-4"
+                                        />
+                                        <View className="flex-1">
+                                            <Text className="text-white text-base">
+                                                {track.name}
+                                            </Text>
+                                            <Text className="text-gray-400 text-sm">
+                                                {track.artists[0].name}
+                                            </Text>
+                                        </View>
+                                    </TouchableOpacity>
+                                ))}
+                            </>
+                        )}
+
                         {/* Artists */}
                         {result.artists?.items?.length > 0 && (
                             <>
-                                <Text className="text-white text-lg font-semibold mb-3">
+                                <Text className="text-white text-lg font-semibold mt-5 mb-3">
                                     Artists
                                 </Text>
 
@@ -242,37 +339,6 @@ export default function SearchScreen() {
                                             {artist.name}
                                         </Text>
                                     </TouchableOpacity>
-                                ))}
-                            </>
-                        )}
-
-                        {result.tracks?.items?.length > 0 && (
-                            <>
-                                <Text className="text-white text-lg font-semibold mt-5 mb-3">
-                                    Tracks
-                                </Text>
-
-                                {result.tracks.items.map((track: any) => (
-                                    <View
-                                        key={track.id}
-                                        className="flex-row items-center mb-4"
-                                    >
-                                        <Image
-                                            source={{
-                                                uri: track.album.images?.[0]
-                                                    ?.url,
-                                            }}
-                                            className="w-14 h-14 rounded-lg mr-4"
-                                        />
-                                        <View>
-                                            <Text className="text-white text-base">
-                                                {track.name}
-                                            </Text>
-                                            <Text className="text-gray-400 text-sm">
-                                                {track.artists[0].name}
-                                            </Text>
-                                        </View>
-                                    </View>
                                 ))}
                             </>
                         )}
