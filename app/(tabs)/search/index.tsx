@@ -228,7 +228,38 @@ export default function SearchScreen() {
                                             try {
                                                 setLoadingTrackId(track.id);
                                                 console.log(
-                                                    "🎵 Fetching preview_url from backend:",
+                                                    "🎵 === TRACK CLICKED ===",
+                                                );
+                                                console.log(
+                                                    "📝 Track Name:",
+                                                    track.name,
+                                                );
+                                                console.log(
+                                                    "🆔 Spotify Track ID:",
+                                                    track.id,
+                                                );
+                                                console.log(
+                                                    "🎤 Artists:",
+                                                    track.artists
+                                                        .map((a: any) => a.name)
+                                                        .join(", "),
+                                                );
+                                                console.log(
+                                                    "💿 Album:",
+                                                    track.album.name,
+                                                );
+                                                console.log(
+                                                    "🖼️ Album Image:",
+                                                    track.album.images?.[0]
+                                                        ?.url,
+                                                );
+                                                console.log(
+                                                    "📻 Spotify Preview URL:",
+                                                    track.preview_url || "null",
+                                                );
+                                                console.log("---");
+                                                console.log(
+                                                    "🔍 Fetching from backend with ID:",
                                                     track.id,
                                                 );
 
@@ -239,8 +270,28 @@ export default function SearchScreen() {
                                                     );
 
                                                 console.log(
-                                                    "✅ Preview URL from backend:",
+                                                    "✅ Backend Response:",
+                                                );
+                                                console.log(
+                                                    "   - Backend Track ID:",
+                                                    trackData.id,
+                                                );
+                                                console.log(
+                                                    "   - Backend Track Name:",
+                                                    trackData.name,
+                                                );
+                                                console.log(
+                                                    "   - Backend Preview URL:",
                                                     trackData.preview_url,
+                                                );
+                                                console.log(
+                                                    "   - ID Match:",
+                                                    trackData.id === track.id
+                                                        ? "✅ YES"
+                                                        : "❌ NO",
+                                                );
+                                                console.log(
+                                                    "======================",
                                                 );
 
                                                 // Dùng data từ Spotify API, chỉ thay preview_url từ backend
