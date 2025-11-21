@@ -1,61 +1,25 @@
-import React from "react";
+import { playlistService } from "@/services/playlist/playlist.service";
+import { SimplifiedTrack } from "@/types/playlist";
+import { useRouter } from "expo-router";
+import React, { useEffect, useState } from "react";
 import {
+    ActivityIndicator,
     FlatList,
     Image,
-    ImageSourcePropType,
     ListRenderItem,
     Text,
     TouchableOpacity,
     View,
 } from "react-native";
 
-interface PlaylistItem {
-    id: string;
-    title: string;
-    image: ImageSourcePropType;
-}
+const SPOTIFY_NEW_RELEASES_PLAYLIST_ID = "6jdTMw4K4W55JdRzzrxgei";
+const PREVIEW_LIMIT = 6;
 
-const data: PlaylistItem[] = [
-    {
-        id: "1",
-        title: "Blinding Lights",
-        image: { uri: "https://picsum.photos/seed/recent_a/160/160" },
-    },
-    {
-        id: "2",
-        title: "Levitating",
-        image: { uri: "https://picsum.photos/seed/recent_b/160/160" },
-    },
-    {
-        id: "3",
-        title: "Watermelon Sugar",
-        image: { uri: "https://picsum.photos/seed/recent_c/160/160" },
-    },
-    {
-        id: "4",
-        title: "Stay",
-        image: { uri: "https://picsum.photos/seed/recent_d/160/160" },
-    },
-    {
-        id: "5",
-        title: "Shivers",
-        image: { uri: "https://picsum.photos/seed/recent_e/160/160" },
-    },
-    {
-        id: "6",
-        title: "Industry Baby",
-        image: { uri: "https://picsum.photos/seed/recent_f/160/160" },
-    },
-    {
-        id: "7",
-        title: "Bad Habits",
-        image: { uri: "https://picsum.photos/seed/recent_g/160/160" },
-    },
-];
-
-function PlaylistCard({ item }: { item: PlaylistItem }): React.JSX.Element {
+function PlaylistCard({ item }: { item: SimplifiedTrack }): React.JSX.Element {
     const ITEM_SIZE = 112;
     const PLAY_BUTTON_SIZE = 35;
+    const imageUrl =
+        item.imageUrl || "https://via.placeholder.com/160.png?text=No+Image";
 
     return (
         <TouchableOpacity className="mr-4 w-[112px]">
@@ -64,7 +28,7 @@ function PlaylistCard({ item }: { item: PlaylistItem }): React.JSX.Element {
                 className="rounded-lg overflow-hidden relative shadow-lg"
             >
                 <Image
-                    source={item.image}
+                    source={{ uri: imageUrl }}
                     className="w-full h-full"
                     resizeMode="cover"
                 />
@@ -96,33 +60,76 @@ function PlaylistCard({ item }: { item: PlaylistItem }): React.JSX.Element {
     );
 }
 
-const renderPlaylistItem: ListRenderItem<PlaylistItem> = ({ item }) => (
+const renderPlaylistItem: ListRenderItem<SimplifiedTrack> = ({ item }) => (
     <PlaylistCard item={item} />
 );
 
 export default function NewRealeases() {
+    const router = useRouter();
+    const [previewData, setPreviewData] = useState<SimplifiedTrack[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchPreview = async () => {
+            setIsLoading(true);
+            try {
+                const tracks = await playlistService.getPlaylistTracks(
+                    SPOTIFY_NEW_RELEASES_PLAYLIST_ID,
+                    PREVIEW_LIMIT,
+                );
+                setPreviewData(tracks.slice(0, 6));
+            } catch (e) {
+                console.error("Failed to fetch new release preview:", e);
+                setPreviewData([]);
+            } finally {
+                setIsLoading(false);
+            }
+        };
+
+        fetchPreview();
+    }, []);
+
+    const handleSeeMorePress = () => {
+        router.push({
+            pathname: `/(tabs)/home/song/list-view` as any,
+            params: {
+                title: "Bài hát mới ra mắt",
+                playlistId: SPOTIFY_NEW_RELEASES_PLAYLIST_ID,
+                sourceType: "new-releases",
+            },
+        });
+    };
+
     return (
         <View className="bg-transparent py-4 dark:bg-transparent pl-2 pt-2">
             <View className="flex-row justify-between items-center mb-4 px-4">
                 <Text className="text-gray-200 text-3xl ">New Realeases</Text>
-                <TouchableOpacity>
+                <TouchableOpacity onPress={handleSeeMorePress}>
                     <Text className="text-gray-400 text-base font-semibold">
                         See more
                     </Text>
                 </TouchableOpacity>
             </View>
 
-            <FlatList
-                data={data}
-                renderItem={renderPlaylistItem}
-                keyExtractor={(item) => item.id}
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{
-                    paddingHorizontal: 16,
-                    paddingBottom: 10,
-                }}
-            />
+            {isLoading ? (
+                <ActivityIndicator
+                    size="large"
+                    color="#1DB954"
+                    className="my-4"
+                />
+            ) : (
+                <FlatList
+                    data={previewData}
+                    renderItem={renderPlaylistItem}
+                    keyExtractor={(item) => item.id}
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={{
+                        paddingHorizontal: 16,
+                        paddingBottom: 10,
+                    }}
+                />
+            )}
         </View>
     );
 }

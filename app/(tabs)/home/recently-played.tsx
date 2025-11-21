@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import React from "react";
 import {
     FlatList,
@@ -91,11 +92,35 @@ const renderPlaylistItem: ListRenderItem<PlaylistItem> = ({ item }) => (
 );
 
 export default function RecentlyPlayed() {
+    const router = useRouter();
+
+    const handleSeeMorePress = () => {
+        const sanitizedData = data.map((item) => ({
+            ...item,
+            imageUrl:
+                typeof item.image !== "number" && "uri" in item.image
+                    ? item.image.uri
+                    : "default_placeholder_url",
+            duration: 0,
+        }));
+
+        const dataString = JSON.stringify(sanitizedData);
+
+        router.push({
+            pathname: `/(tabs)/home/song/list-view` as any,
+            params: {
+                title: "Bài hát nghe gần đây",
+                songsData: dataString,
+                sourceType: "recently-played",
+            },
+        });
+    };
+
     return (
         <View className="bg-transparent py-4 dark:bg-transparent pl-2 pt-0">
             <View className="flex-row justify-between items-center mb-4 px-4">
                 <Text className="text-gray-200 text-3xl ">Recently Played</Text>
-                <TouchableOpacity>
+                <TouchableOpacity onPress={handleSeeMorePress}>
                     <Text className="text-gray-400 text-base font-semibold">
                         See more
                     </Text>

@@ -27,14 +27,17 @@ const mapToSimplifiedTrack = (
 };
 
 class PlaylistService {
-    async getPlaylistTracks(playlistId: string): Promise<SimplifiedTrack[]> {
+    async getPlaylistTracks(
+        playlistId: string,
+        limit?: number,
+    ): Promise<SimplifiedTrack[]> {
         try {
             const endpoint = `/playlists/${playlistId}`;
 
             const response = await apiClient.get<SpotifyPlaylist>(endpoint, {
                 params: {
                     fields: "id,name,images,tracks(items(track(id,name,artists(name),album(images),duration_ms)))",
-                    limit: 100,
+                    limit: limit ?? 100,
                 },
             });
 
