@@ -1,6 +1,12 @@
 import type { PlayerState, Track } from "@/types/player";
 import { Audio, InterruptionModeAndroid, InterruptionModeIOS } from "expo-av";
-import { createContext, useCallback, useContext, useState } from "react";
+import {
+    createContext,
+    useCallback,
+    useContext,
+    useEffect,
+    useState,
+} from "react";
 
 interface PlayerContextValue extends PlayerState {
     playTrack: (track: Track | null) => void;
@@ -77,6 +83,38 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         [sound],
     );
 
+    // Cập nhật position theo thời gian thực
+    useEffect(() => {
+        let interval: any = null;
+
+        if (sound && isPlaying) {
+            interval = setInterval(async () => {
+                try {
+                    const status = await sound.getStatusAsync();
+                    if (status.isLoaded) {
+                        setPosition(status.positionMillis);
+                        setDuration(status.durationMillis || 0);
+
+                        // Tự động chuyển bài khi hết
+                        if (status.didJustFinish) {
+                            if (queue.length > 0) {
+                                const nextTrack = queue[0];
+                                setQueue((prev) => prev.slice(1));
+                                playTrack(nextTrack);
+                            }
+                        }
+                    }
+                } catch (error) {
+                    console.error("Error getting sound status:", error);
+                }
+            }, 500); // Cập nhật mỗi 500ms
+        }
+
+        return () => {
+            if (interval) clearInterval(interval);
+        };
+    }, [sound, isPlaying, queue, playTrack]);
+
     const clearPlayer = useCallback(async () => {
         if (sound) {
             await sound.unloadAsync();
@@ -114,9 +152,19 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         }
     }, [position]);
 
-    const seekTo = useCallback((pos: number) => {
-        setPosition(pos);
-    }, []);
+    const seekTo = useCallback(
+        async (pos: number) => {
+            if (sound) {
+                try {
+                    await sound.setPositionAsync(pos);
+                    setPosition(pos);
+                } catch (error) {
+                    console.error("Error seeking:", error);
+                }
+            }
+        },
+        [sound],
+    );
 
     const addToQueue = useCallback((track: Track) => {
         console.log("➕ Add to queue:", track.name);
