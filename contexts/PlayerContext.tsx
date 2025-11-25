@@ -1,4 +1,5 @@
 import type { PlayerState, Track } from "@/types/player";
+import { lyricsService } from "@/services/lyrics";
 import { Audio, InterruptionModeAndroid, InterruptionModeIOS } from "expo-av";
 import {
     createContext,
@@ -53,6 +54,28 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             setCurrentTrack(track);
             setPosition(0);
             setDuration(track.duration_ms);
+
+            // Fetch lyrics in background
+            (async () => {
+                try {
+                    const lyrics = await lyricsService.getLyricsByTrackId(
+                        track.id,
+                        track.name,
+                        track.artists.map((a) => a.name).join(", "),
+                        track.album.name,
+                        track.duration_ms,
+                    );
+
+                    if (lyrics) {
+                        setCurrentTrack((prev) =>
+                            prev?.id === track.id ? { ...prev, lyrics } : prev,
+                        );
+                        console.log("✅ Lyrics loaded successfully");
+                    }
+                } catch (error) {
+                    console.error("❌ Error loading lyrics:", error);
+                }
+            })();
 
             // Chỉ phát audio nếu có preview_url
             if (!track.preview_url) {

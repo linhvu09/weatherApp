@@ -18,6 +18,12 @@ export interface Track {
     duration_ms: number;
     preview_url?: string;
     uri: string;
+    lyrics?: LyricLine[];
+}
+
+export interface LyricLine {
+    time: number; // timestamp in milliseconds
+    text: string;
 }
 
 export interface TrackMockData {
@@ -34,6 +40,7 @@ export interface TrackMockData {
     year: number;
     release_date: string; // ISO date dạng string
     preview_url: string;
+    lyrics?: LyricLine[];
 }
 
 export interface PlayerState {
