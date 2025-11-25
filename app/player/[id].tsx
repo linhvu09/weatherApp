@@ -2,8 +2,9 @@ import { usePlayer } from "@/contexts/PlayerContext";
 import { Ionicons } from "@expo/vector-icons";
 import Slider from "@react-native-community/slider";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
+    Dimensions,
     FlatList,
     Image,
     ScrollView,
@@ -12,6 +13,9 @@ import {
     View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import LyricsView from "@/components/player/LyricsView";
+
+const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
 export default function PlayerScreen() {
     const router = useRouter();
@@ -33,6 +37,8 @@ export default function PlayerScreen() {
     } = usePlayer();
 
     const [showQueue, setShowQueue] = useState(false);
+    const [currentPage, setCurrentPage] = useState(0);
+    const flatListRef = useRef<FlatList>(null);
     const { id } = useLocalSearchParams();
 
     useEffect(() => {
@@ -257,14 +263,77 @@ export default function PlayerScreen() {
                 </View>
 
                 {/* Album Art */}
-                <View className="items-center px-6 mt-8">
-                    <View className="w-full aspect-square rounded-lg overflow-hidden shadow-2xl">
-                        <Image
-                            source={{
-                                uri: currentTrack.album.images[0]?.url,
+                <View className="items-center mt-8">
+                    <View className="w-full aspect-square overflow-hidden">
+                        <FlatList
+                            ref={flatListRef}
+                            data={[
+                                { key: "album", type: "album" },
+                                { key: "lyrics", type: "lyrics" },
+                            ]}
+                            horizontal
+                            pagingEnabled
+                            snapToInterval={SCREEN_WIDTH}
+                            decelerationRate="fast"
+                            snapToAlignment="center"
+                            showsHorizontalScrollIndicator={false}
+                            onMomentumScrollEnd={(event) => {
+                                const pageIndex = Math.round(
+                                    event.nativeEvent.contentOffset.x /
+                                        SCREEN_WIDTH,
+                                );
+                                setCurrentPage(pageIndex);
                             }}
-                            className="w-full h-full"
-                            resizeMode="cover"
+                            renderItem={({ item }) => {
+                                if (item.type === "album") {
+                                    return (
+                                        <View
+                                            style={{ width: SCREEN_WIDTH }}
+                                            className="items-center px-6"
+                                        >
+                                            <View className="w-full aspect-square rounded-lg overflow-hidden shadow-2xl">
+                                                <Image
+                                                    source={{
+                                                        uri: currentTrack.album
+                                                            .images[0]?.url,
+                                                    }}
+                                                    className="w-full h-full"
+                                                    resizeMode="cover"
+                                                />
+                                            </View>
+                                        </View>
+                                    );
+                                }
+                                return (
+                                    <View
+                                        style={{ width: SCREEN_WIDTH }}
+                                        className="px-6"
+                                    >
+                                        <View className="w-full aspect-square rounded-lg bg-neutral-900 overflow-hidden">
+                                            <LyricsView
+                                                lyrics={
+                                                    currentTrack.lyrics || []
+                                                }
+                                                currentPosition={position}
+                                            />
+                                        </View>
+                                    </View>
+                                );
+                            }}
+                        />
+                    </View>
+
+                    {/* Page Indicator */}
+                    <View className="flex-row items-center justify-center mt-4 gap-2">
+                        <View
+                            className={`w-2 h-2 rounded-full ${
+                                currentPage === 0 ? "bg-white" : "bg-white/30"
+                            }`}
+                        />
+                        <View
+                            className={`w-2 h-2 rounded-full ${
+                                currentPage === 1 ? "bg-white" : "bg-white/30"
+                            }`}
                         />
                     </View>
                 </View>
