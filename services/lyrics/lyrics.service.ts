@@ -31,7 +31,42 @@ export class LyricsService {
         try {
             console.log(`🎵 Fetching lyrics for: ${trackName} - ${artistName}`);
 
-            // Build query params
+            // Try with full artist name first
+            let result = await this.fetchFromAPI(
+                trackName,
+                artistName,
+                albumName,
+                duration,
+            );
+
+            // If not found and artist has comma (multiple artists), try with first artist only
+            if (!result && artistName.includes(",")) {
+                const firstArtist = artistName.split(",")[0].trim();
+                console.log(
+                    `🔄 Retrying with first artist only: ${firstArtist}`,
+                );
+                result = await this.fetchFromAPI(
+                    trackName,
+                    firstArtist,
+                    albumName,
+                    duration,
+                );
+            }
+
+            return result;
+        } catch (error: any) {
+            console.log("⚠️ Could not fetch lyrics:", error.message);
+            return null;
+        }
+    }
+
+    private async fetchFromAPI(
+        trackName: string,
+        artistName: string,
+        albumName?: string,
+        duration?: number,
+    ): Promise<LyricLine[] | null> {
+        try {
             const params: any = {
                 track_name: trackName,
                 artist_name: artistName,
@@ -40,22 +75,36 @@ export class LyricsService {
             if (albumName) params.album_name = albumName;
             if (duration) params.duration = Math.floor(duration);
 
+            console.log(`🔍 API Request:`, params);
+
             const response = await axios.get<LRCLIBResponse>(
                 `${LRCLIB_API}/get`,
-                { params },
+                {
+                    params,
+                    timeout: 10000,
+                },
             );
 
             if (response.data.syncedLyrics) {
-                // Parse synced lyrics (LRC format)
+                console.log("✅ Synced lyrics found");
                 return this.parseLRC(response.data.syncedLyrics);
             } else if (response.data.plainLyrics) {
-                // Nếu không có synced lyrics, tạo plain lyrics
+                console.log("✅ Plain lyrics found");
                 return this.parsePlainLyrics(response.data.plainLyrics);
             }
 
             return null;
         } catch (error: any) {
-            console.error("❌ Error fetching lyrics:", error.message);
+            if (error.response?.status === 404) {
+                console.log("⚠️ Lyrics not found for this search");
+            } else if (
+                error.code === "ECONNABORTED" ||
+                error.message?.includes("timeout")
+            ) {
+                console.log("⚠️ Lyrics request timeout");
+            } else {
+                throw error;
+            }
             return null;
         }
     }
