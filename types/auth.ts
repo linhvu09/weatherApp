@@ -18,6 +18,8 @@ export interface User {
     avatar?: string;
     googleId?: string;
     facebookId?: string;
+    bio?: string;
+    gender?: "male" | "female" | "other";
 
     // Music preferences
     likedSongs?: string[];

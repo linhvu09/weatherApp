@@ -3,7 +3,7 @@ import { useSearchHistory } from "@/hooks/useSearchHistory";
 import { artistService } from "@/services/artist/artist.service";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
     ActivityIndicator,
     Image,
