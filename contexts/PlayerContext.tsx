@@ -66,14 +66,13 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
                         track.duration_ms,
                     );
 
-                    if (lyrics) {
+                    if (lyrics && lyrics.length > 0) {
                         setCurrentTrack((prev) =>
                             prev?.id === track.id ? { ...prev, lyrics } : prev,
                         );
-                        console.log("✅ Lyrics loaded successfully");
                     }
-                } catch (error) {
-                    console.error("❌ Error loading lyrics:", error);
+                } catch {
+                    // Silently fail - lyrics are optional
                 }
             })();
 
