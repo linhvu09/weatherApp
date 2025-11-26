@@ -86,11 +86,24 @@ function PlaylistItem({ item }: { item: PlaylistData }) {
 }
 
 export default function TopPlaylists() {
+    const router = useRouter();
+
     return (
         <View className="bg-transparent py-4 dark:bg-transparent pl-2 pt-0">
             <View className="flex-row justify-between items-center mb-4 px-4">
                 <Text className="text-gray-200 text-3xl">Top Playlists</Text>
-                <TouchableOpacity onPress={() => {}}>
+                <TouchableOpacity
+                    onPress={() => {
+                        router.push({
+                            pathname:
+                                `/(tabs)/home/list/playlist-list-view` as any,
+                            params: {
+                                title: "Top Playlists",
+                                playlists: JSON.stringify(playlistsData),
+                            },
+                        });
+                    }}
+                >
                     <Text className="text-gray-400 text-base font-semibold">
                         See more
                     </Text>
