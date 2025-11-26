@@ -5,7 +5,7 @@ import { artistService } from "@/services/artist/artist.service";
 import { trackService } from "@/services/track/track.service";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
     ActivityIndicator,
     Image,
