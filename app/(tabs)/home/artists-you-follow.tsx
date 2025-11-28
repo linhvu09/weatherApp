@@ -1,5 +1,4 @@
 import { useRouter } from "expo-router";
-import React from "react";
 import { Image, ScrollView, Text, TouchableOpacity, View } from "react-native";
 
 interface ArtistItemData {
@@ -86,13 +85,26 @@ function ArtistItem({ item }: { item: ArtistItemData }) {
 }
 
 export default function ArtistsYouFollow() {
+    const router = useRouter();
+
     return (
         <View className="bg-transparent py-4 dark:bg-transparent pl-2 pt-7">
             <View className="flex-row justify-between items-center mb-4 px-4">
                 <Text className="text-gray-200 text-3xl">
                     From Artists You Follow
                 </Text>
-                <TouchableOpacity onPress={() => {}}>
+                <TouchableOpacity
+                    onPress={() => {
+                        router.push({
+                            pathname:
+                                `/(tabs)/home/list/playlist-list-view` as any,
+                            params: {
+                                title: "Từ ca sĩ bạn theo dõi",
+                                playlists: JSON.stringify(artistsData),
+                            },
+                        });
+                    }}
+                >
                     <Text className="text-gray-400 text-base font-semibold">
                         See more
                     </Text>

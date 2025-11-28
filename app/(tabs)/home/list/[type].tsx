@@ -1,8 +1,16 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React from "react";
-import { Image, ScrollView, Text, TouchableOpacity, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useEffect, useState } from "react";
+import {
+    Image,
+    ScrollView,
+    StatusBar,
+    Text,
+    TouchableOpacity,
+    View,
+} from "react-native";
+
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export interface PlaylistData {
     id: number;
@@ -13,84 +21,34 @@ export interface PlaylistData {
     tracks?: any[];
 }
 
-interface PlaylistListViewProps {
-    onPressItem?: (item: PlaylistData) => void;
-    onBack?: () => void;
-}
-
-const PlaylistItem: React.FC<{
-    item: PlaylistData;
-    onPress?: (item: PlaylistData) => void;
-}> = ({ item, onPress }) => (
-    <TouchableOpacity
-        onPress={() => onPress && onPress(item)}
-        activeOpacity={0.7}
-        style={{
-            width: "48%",
-            marginBottom: 4,
-            paddingTop: 16,
-        }}
-    >
-        <Image
-            source={{ uri: item.imageUrl }}
-            style={{
-                width: "100%",
-                aspectRatio: 1,
-                borderRadius: 12,
-                marginBottom: 8,
-            }}
-        />
-
-        <Text
-            style={{
-                color: "white",
-                fontSize: 16,
-                fontWeight: "600",
-            }}
-            numberOfLines={2}
-        >
-            {item.title}
-        </Text>
-
-        {item.subtitle && (
-            <Text
-                style={{
-                    color: "#9ca3af",
-                    fontSize: 14,
-                    marginTop: 2,
-                }}
-                numberOfLines={1}
-            >
-                {item.subtitle}
-            </Text>
-        )}
-    </TouchableOpacity>
-);
-
-export default function PlaylistListView({
-    onPressItem,
-    onBack,
-}: PlaylistListViewProps) {
+export default function PlaylistListView({ onPressItem, onBack }: any) {
     const router = useRouter();
-    const { title, playlists } = useLocalSearchParams();
+    const insets = useSafeAreaInsets();
+
+    const [ready, setReady] = useState(false);
+
+    useEffect(() => {
+        requestAnimationFrame(() => setReady(true));
+    }, []);
+
+    const { title, playlists, subtitle } = useLocalSearchParams();
+
+    if (!ready || !insets.top) {
+        return <View style={{ flex: 1 }} />;
+    }
 
     let parsedPlaylists: PlaylistData[] = [];
     try {
         parsedPlaylists = playlists ? JSON.parse(playlists as string) : [];
-    } catch (e) {
-        console.log("Failed to parse playlists:", e);
-    }
+    } catch {}
 
     const rows: PlaylistData[][] = [];
     for (let i = 0; i < parsedPlaylists.length; i += 2) {
         rows.push(parsedPlaylists.slice(i, i + 2));
     }
 
-    const handlePressItem = (item: PlaylistData) => {
-        if (onPressItem) {
-            onPressItem(item);
-            return;
-        }
+    const handlePressItem = (item: any) => {
+        if (onPressItem) return onPressItem(item);
 
         router.push({
             pathname: `/(tabs)/home/playlist/${item.id}` as any,
@@ -103,46 +61,17 @@ export default function PlaylistListView({
         });
     };
 
-    return (
-        <SafeAreaView style={{ flex: 1 }} edges={["bottom"]}>
-            <View
-                style={{
-                    paddingHorizontal: 16,
-                    paddingVertical: 12,
-                    position: "relative",
-                }}
-            >
-                <TouchableOpacity
-                    onPress={onBack ? onBack : () => router.back()}
-                    style={{
-                        position: "absolute",
-                        top: 12,
-                        left: 12,
-                        backgroundColor: "rgba(0,0,0,0.5)",
-                        borderRadius: 999,
-                        padding: 8,
-                        zIndex: 10,
-                    }}
-                >
-                    <Ionicons name="arrow-back" size={24} color="white" />
-                </TouchableOpacity>
+    const HEADER_HEIGHT = 80;
+    const HEADER_TOP_OFFSET = -45;
 
-                <Text
-                    style={{
-                        color: "white",
-                        fontSize: 24,
-                        fontWeight: "800",
-                        textAlign: "center",
-                        marginTop: 4,
-                    }}
-                >
-                    {title}
-                </Text>
-            </View>
+    return (
+        <View style={{ flex: 1 }}>
+            <StatusBar translucent={false} />
 
             <ScrollView
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={{
+                    paddingTop: HEADER_HEIGHT + insets.top + HEADER_TOP_OFFSET,
                     paddingHorizontal: 16,
                     paddingBottom: 20,
                 }}
@@ -156,15 +85,102 @@ export default function PlaylistListView({
                         }}
                     >
                         {row.map((playlist) => (
-                            <PlaylistItem
+                            <TouchableOpacity
                                 key={playlist.id}
-                                item={playlist}
                                 onPress={() => handlePressItem(playlist)}
-                            />
+                                activeOpacity={0.7}
+                                style={{
+                                    width: "48%",
+                                    marginBottom: 16,
+                                }}
+                            >
+                                <Image
+                                    source={{ uri: playlist.imageUrl }}
+                                    style={{
+                                        width: "100%",
+                                        aspectRatio: 1,
+                                        borderRadius: 12,
+                                        marginBottom: 8,
+                                    }}
+                                />
+
+                                <Text
+                                    style={{
+                                        color: "white",
+                                        fontSize: 16,
+                                        fontWeight: "600",
+                                    }}
+                                    numberOfLines={2}
+                                >
+                                    {playlist.title}
+                                </Text>
+
+                                {playlist.subtitle && (
+                                    <Text
+                                        style={{
+                                            color: "#9ca3af",
+                                            fontSize: 14,
+                                            marginTop: 2,
+                                        }}
+                                        numberOfLines={1}
+                                    >
+                                        {playlist.subtitle}
+                                    </Text>
+                                )}
+                            </TouchableOpacity>
                         ))}
                     </View>
                 ))}
             </ScrollView>
-        </SafeAreaView>
+
+            <View
+                style={{
+                    position: "absolute",
+                    top: insets.top,
+                    left: 0,
+                    right: 0,
+                    height: HEADER_HEIGHT,
+                    paddingHorizontal: 16,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    marginTop: -55,
+                }}
+            >
+                <TouchableOpacity
+                    onPress={onBack ? onBack : () => router.back()}
+                    style={{}}
+                >
+                    <Ionicons name="arrow-back" size={24} color="white" />
+                </TouchableOpacity>
+
+                <View style={{ flex: 1, alignItems: "center" }}>
+                    <Text
+                        style={{
+                            color: "white",
+                            fontSize: 22,
+                            fontWeight: "800",
+                            textAlign: "center",
+                        }}
+                        numberOfLines={1}
+                    >
+                        {title}
+                    </Text>
+
+                    {subtitle && (
+                        <Text
+                            style={{
+                                color: "#9ca3af",
+                                fontSize: 14,
+                                marginTop: 2,
+                                textAlign: "center",
+                            }}
+                            numberOfLines={1}
+                        >
+                            {subtitle}
+                        </Text>
+                    )}
+                </View>
+            </View>
+        </View>
     );
 }
