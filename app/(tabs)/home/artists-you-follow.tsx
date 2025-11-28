@@ -11,12 +11,12 @@ interface ArtistItemData {
 }
 
 const artistsData: ArtistItemData[] = [
-    { id: 1, playlistId: "34NbomaTu7YuOYnky8nLXL" },
+    { id: 1, playlistId: "16RUYaLU2mDO0jmbDeG5VY" },
     { id: 2, playlistId: "1qgbMrFY4ZvLMvmftJnJTU" },
     { id: 3, playlistId: "6tmkhpJvdUQtYAw6xsyJ3O" },
-    { id: 4, playlistId: "34NbomaTu7YuOYnky8nLXL" },
-    { id: 5, playlistId: "34NbomaTu7YuOYnky8nLXL" },
-    { id: 6, playlistId: "34NbomaTu7YuOYnky8nLXL" },
+    { id: 4, playlistId: "7erVHWwv6kxb2iI8avkpHN" },
+    { id: 5, playlistId: "2vRAVVZPHYkhLi6emhLGr4" },
+    { id: 6, playlistId: "1uRKAJbQgaCTjErxUlQsTz" },
 ];
 
 export default function ArtistsYouFollow() {
@@ -44,10 +44,10 @@ export default function ArtistsYouFollow() {
     }, []);
 
     return (
-        <View className="bg-transparent py-4 pl-2 pt-7">
+        <View className="bg-transparent py-4 pl-2 pt-0">
             <View className="flex-row justify-between items-center mb-4 px-4">
                 <Text className="text-gray-200 text-3xl">
-                    From Artists You Follow
+                    Từ ca sĩ bạn theo dõi
                 </Text>
                 <TouchableOpacity
                     onPress={() => {
@@ -62,7 +62,7 @@ export default function ArtistsYouFollow() {
                     }}
                 >
                     <Text className="text-gray-400 text-base font-semibold">
-                        See more
+                        Xem tất cả
                     </Text>
                 </TouchableOpacity>
             </View>
@@ -75,7 +75,7 @@ export default function ArtistsYouFollow() {
                 {artists.map((item) => (
                     <TouchableOpacity
                         key={item.id}
-                        className="mr-3 w-40"
+                        className="mr-6 w-40"
                         activeOpacity={0.6}
                         onPress={() =>
                             router.push({
@@ -83,7 +83,7 @@ export default function ArtistsYouFollow() {
                                     `/(tabs)/home/playlist/${item.id}` as any,
                                 params: {
                                     albumTitle: item.title,
-                                    subtitle: "From Artists You Follow",
+                                    subtitle: "Từ ca sĩ bạn theo dõi",
                                     image: item.imageUrl,
                                     playlistId: item.playlistId,
                                 },

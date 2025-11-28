@@ -1,9 +1,8 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import ArtistsYouFollow from "./artists-you-follow";
 import CategorySelector from "./categorySelector";
 import FeaturingToday from "./featuring-today";
 import GreetingHeader from "./header";
-import MixesForYou from "./mixes-for-you";
 import NewRealeases from "./new-realeases";
 import RecentlyPlayed from "./recently-played";
 import RecommendedSongs from "./recommended-songs";
@@ -37,7 +36,6 @@ export default function HomeScreen() {
                 <>
                     <FeaturingToday />
                     <RecentlyPlayed />
-                    <MixesForYou />
                     <ArtistsYouFollow />
                     <NewRealeases />
                     <TopPlaylists />

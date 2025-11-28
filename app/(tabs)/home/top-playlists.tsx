@@ -11,12 +11,16 @@ interface PlaylistData {
 }
 
 const playlistsData: PlaylistData[] = [
-    { id: 1, playlistId: "34NbomaTu7YuOYnky8nLXL" },
-    { id: 2, playlistId: "6mn9kuAlefrqO6omLQxJ2N" },
+    { id: 1, playlistId: "5muSk2zfQ3LI70S64jbrX7" },
+    { id: 2, playlistId: "6XFOsAdp88ptBCdqUMAfmP" },
     { id: 3, playlistId: "1WH6WVBwPBz35ZbWsgCpgr" },
-    { id: 4, playlistId: "6jdTMw4K4W55JdRzzrxgei" },
-    { id: 5, playlistId: "34NbomaTu7YuOYnky8nLXL" },
-    { id: 6, playlistId: "6mn9kuAlefrqO6omLQxJ2N" },
+    { id: 4, playlistId: "2rcMRS9fDOnuu5YUTXAcQZ" },
+    { id: 5, playlistId: "0aiBKNSqiPnhtcw1QlXK5s" },
+    { id: 6, playlistId: "2EoheVFjqIxgJMb8VnDRtZ" },
+    { id: 7, playlistId: "7DgPQwzEoUVfQYBiMLER9Z" },
+    { id: 8, playlistId: "3We3LenpVndqS3rUCP0MeY" },
+    { id: 9, playlistId: "7EnIitpBIDp8hbqoaOWfQO" },
+    { id: 10, playlistId: "7L6mdgEKVTpXlr4UCuG6dt" },
 ];
 
 function PlaylistItem({ item }: { item: PlaylistData }) {
@@ -27,7 +31,7 @@ function PlaylistItem({ item }: { item: PlaylistData }) {
             pathname: `/(tabs)/home/playlist/${item.id}` as any,
             params: {
                 albumTitle: item.title,
-                subtitle: "Top Playlist",
+                subtitle: "Playlists nổi bật",
                 image: item.imageUrl,
                 playlistId: item.playlistId,
             },
@@ -37,7 +41,7 @@ function PlaylistItem({ item }: { item: PlaylistData }) {
     return (
         <TouchableOpacity
             key={item.id}
-            className="mr-3 w-40"
+            className="mr-6 w-40"
             activeOpacity={0.6}
             onPress={handlePress}
         >
@@ -87,7 +91,9 @@ export default function TopPlaylists() {
     return (
         <View className="bg-transparent py-4 pl-2 pt-0">
             <View className="flex-row justify-between items-center mb-4 px-4">
-                <Text className="text-gray-200 text-3xl">Top Playlists</Text>
+                <Text className="text-gray-200 text-3xl">
+                    Playlists nổi bật
+                </Text>
                 <TouchableOpacity
                     onPress={() => {
                         router.push({
@@ -101,7 +107,7 @@ export default function TopPlaylists() {
                     }}
                 >
                     <Text className="text-gray-400 text-base font-semibold">
-                        See more
+                        Xem tất cả
                     </Text>
                 </TouchableOpacity>
             </View>
@@ -111,7 +117,7 @@ export default function TopPlaylists() {
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={{ paddingLeft: 16 }}
             >
-                {playlists.map((item) => (
+                {playlists.slice(0, 6).map((item) => (
                     <PlaylistItem key={item.id} item={item} />
                 ))}
             </ScrollView>

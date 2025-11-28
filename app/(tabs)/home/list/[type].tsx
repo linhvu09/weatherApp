@@ -54,7 +54,7 @@ export default function PlaylistListView({ onPressItem, onBack }: any) {
             pathname: `/(tabs)/home/playlist/${item.id}` as any,
             params: {
                 albumTitle: item.title,
-                subtitle: item.subtitle ?? "",
+                subtitle: item.subtitle,
                 image: item.imageUrl,
                 playlistId: item.playlistId,
             },
@@ -91,7 +91,7 @@ export default function PlaylistListView({ onPressItem, onBack }: any) {
                                 activeOpacity={0.7}
                                 style={{
                                     width: "48%",
-                                    marginBottom: 16,
+                                    marginBottom: 30,
                                 }}
                             >
                                 <Image
@@ -107,7 +107,7 @@ export default function PlaylistListView({ onPressItem, onBack }: any) {
                                 <Text
                                     style={{
                                         color: "white",
-                                        fontSize: 16,
+                                        fontSize: 14,
                                         fontWeight: "600",
                                     }}
                                     numberOfLines={2}

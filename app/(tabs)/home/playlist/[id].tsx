@@ -117,7 +117,6 @@ export default function AlbumDetailScreen() {
             <SafeAreaView
                 style={{
                     flex: 1,
-                    backgroundColor: "black",
                     justifyContent: "center",
                     alignItems: "center",
                 }}
@@ -135,7 +134,6 @@ export default function AlbumDetailScreen() {
             <SafeAreaView
                 style={{
                     flex: 1,
-                    backgroundColor: "black",
                     justifyContent: "center",
                     alignItems: "center",
                 }}
@@ -150,10 +148,7 @@ export default function AlbumDetailScreen() {
     }
 
     return (
-        <SafeAreaView
-            style={{ flex: 1, backgroundColor: "black" }}
-            edges={["bottom"]}
-        >
+        <SafeAreaView style={{ flex: 1 }} edges={["bottom"]}>
             <View>
                 <View style={{ position: "relative" }}>
                     <Image

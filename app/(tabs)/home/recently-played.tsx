@@ -119,10 +119,12 @@ export default function RecentlyPlayed() {
     return (
         <View className="bg-transparent py-4 dark:bg-transparent pl-2 pt-0">
             <View className="flex-row justify-between items-center mb-4 px-4">
-                <Text className="text-gray-200 text-3xl ">Recently Played</Text>
+                <Text className="text-gray-200 text-3xl ">
+                    Bài hát nghe gần đây
+                </Text>
                 <TouchableOpacity onPress={handleSeeMorePress}>
                     <Text className="text-gray-400 text-base font-semibold">
-                        See more
+                        Xem tất cả
                     </Text>
                 </TouchableOpacity>
             </View>
