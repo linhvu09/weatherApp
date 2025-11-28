@@ -9,44 +9,61 @@ export interface PlaylistData {
     title: string;
     imageUrl: string;
     playlistId: string;
+    subtitle?: string;
     tracks?: any[];
 }
 
 interface PlaylistListViewProps {
-    onPressItem?: (item: PlaylistData) => void; // callback khi nhấn vào playlist
-    onBack?: () => void; // callback khi nhấn back
+    onPressItem?: (item: PlaylistData) => void;
+    onBack?: () => void;
 }
 
-// Component hiển thị từng playlist
-const SongItem: React.FC<{
+const PlaylistItem: React.FC<{
     item: PlaylistData;
     onPress?: (item: PlaylistData) => void;
 }> = ({ item, onPress }) => (
     <TouchableOpacity
-        style={{ flex: 1, margin: 8, alignItems: "center" }}
         onPress={() => onPress && onPress(item)}
         activeOpacity={0.7}
+        style={{
+            width: "48%",
+            marginBottom: 4,
+            paddingTop: 16,
+        }}
     >
         <Image
             source={{ uri: item.imageUrl }}
             style={{
-                width: 150,
-                height: 150,
+                width: "100%",
+                aspectRatio: 1,
                 borderRadius: 12,
                 marginBottom: 8,
             }}
         />
+
         <Text
             style={{
                 color: "white",
                 fontSize: 16,
                 fontWeight: "600",
-                textAlign: "center",
             }}
             numberOfLines={2}
         >
             {item.title}
         </Text>
+
+        {item.subtitle && (
+            <Text
+                style={{
+                    color: "#9ca3af",
+                    fontSize: 14,
+                    marginTop: 2,
+                }}
+                numberOfLines={1}
+            >
+                {item.subtitle}
+            </Text>
+        )}
     </TouchableOpacity>
 );
 
@@ -69,22 +86,42 @@ export default function PlaylistListView({
         rows.push(parsedPlaylists.slice(i, i + 2));
     }
 
+    const handlePressItem = (item: PlaylistData) => {
+        if (onPressItem) {
+            onPressItem(item);
+            return;
+        }
+
+        router.push({
+            pathname: `/(tabs)/home/playlist/${item.id}` as any,
+            params: {
+                albumTitle: item.title,
+                subtitle: item.subtitle ?? "",
+                image: item.imageUrl,
+                playlistId: item.playlistId,
+            },
+        });
+    };
+
     return (
-        <SafeAreaView
-            style={{ flex: 1, backgroundColor: "black" }}
-            edges={["bottom"]}
-        >
-            <View style={{ paddingHorizontal: 16, paddingVertical: 12 }}>
+        <SafeAreaView style={{ flex: 1 }} edges={["bottom"]}>
+            <View
+                style={{
+                    paddingHorizontal: 16,
+                    paddingVertical: 12,
+                    position: "relative",
+                }}
+            >
                 <TouchableOpacity
                     onPress={onBack ? onBack : () => router.back()}
                     style={{
                         position: "absolute",
-                        top: 10,
-                        left: 10,
-                        zIndex: 10,
+                        top: 12,
+                        left: 12,
                         backgroundColor: "rgba(0,0,0,0.5)",
                         borderRadius: 999,
                         padding: 8,
+                        zIndex: 10,
                     }}
                 >
                     <Ionicons name="arrow-back" size={24} color="white" />
@@ -103,22 +140,30 @@ export default function PlaylistListView({
                 </Text>
             </View>
 
-            <ScrollView showsVerticalScrollIndicator={false}>
+            <ScrollView
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={{
+                    paddingHorizontal: 16,
+                    paddingBottom: 20,
+                }}
+            >
                 {rows.map((row, index) => (
                     <View
                         key={index}
-                        style={{ flexDirection: "row", paddingHorizontal: 8 }}
+                        style={{
+                            flexDirection: "row",
+                            justifyContent: "space-between",
+                        }}
                     >
                         {row.map((playlist) => (
-                            <SongItem
+                            <PlaylistItem
                                 key={playlist.id}
                                 item={playlist}
-                                onPress={onPressItem}
+                                onPress={() => handlePressItem(playlist)}
                             />
                         ))}
                     </View>
                 ))}
-                <View style={{ height: 20 }} />
             </ScrollView>
         </SafeAreaView>
     );

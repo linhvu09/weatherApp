@@ -1,5 +1,4 @@
 import { useRouter } from "expo-router";
-import React from "react";
 import { Image, ScrollView, Text, TouchableOpacity, View } from "react-native";
 
 interface PlaylistData {
@@ -98,7 +97,7 @@ export default function TopPlaylists() {
                             pathname:
                                 `/(tabs)/home/list/playlist-list-view` as any,
                             params: {
-                                title: "Top Playlists",
+                                title: "Playlists nổi bật",
                                 playlists: JSON.stringify(playlistsData),
                             },
                         });
