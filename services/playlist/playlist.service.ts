@@ -57,6 +57,30 @@ class PlaylistService {
             return [];
         }
     }
+    async getPlaylistInfo(
+        playlistId: string,
+    ): Promise<{ name: string | null; imageUrl: string | null }> {
+        try {
+            const endpoint = `/playlists/${playlistId}`;
+            const response = await apiClient.get(endpoint, {
+                params: {
+                    fields: "name,images",
+                },
+            });
+
+            const data = response.data;
+            return {
+                name: data.name || null,
+                imageUrl: data.images[0]?.url || null,
+            };
+        } catch (error) {
+            console.error("Lỗi khi lấy thông tin playlist:", error);
+            return {
+                name: null,
+                imageUrl: null,
+            };
+        }
+    }
 }
 
 export const playlistService = new PlaylistService();
