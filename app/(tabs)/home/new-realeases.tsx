@@ -73,11 +73,11 @@ export default function NewRealeases() {
         const fetchPreview = async () => {
             setIsLoading(true);
             try {
-                const tracks = await playlistService.getPlaylistTracks(
+                const result = await playlistService.getPlaylistTracksWithTotal(
                     SPOTIFY_NEW_RELEASES_PLAYLIST_ID,
                     PREVIEW_LIMIT,
                 );
-                setPreviewData(tracks.slice(0, 6));
+                setPreviewData(result.tracks);
             } catch (e) {
                 console.error("Failed to fetch new release preview:", e);
                 setPreviewData([]);

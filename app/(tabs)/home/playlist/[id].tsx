@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { formatDurationToHMS } from "@/data/formatTime";
 import { playlistService } from "@/services/playlist/playlist.service";
 import { SimplifiedTrack } from "@/types/playlist";
 
@@ -83,6 +84,7 @@ export default function AlbumDetailScreen() {
     const { albumTitle, subtitle, image, playlistId } = params;
 
     const [albumSongs, setAlbumSongs] = useState<SimplifiedTrack[]>([]);
+    const [totalDuration, setTotalDuration] = useState(0);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
@@ -95,11 +97,13 @@ export default function AlbumDetailScreen() {
             }
 
             try {
-                const songs = await playlistService.getPlaylistTracks(
-                    playlistId as string,
-                );
+                const trackData =
+                    await playlistService.getPlaylistTracksWithTotal(
+                        playlistId as string,
+                    );
 
-                setAlbumSongs(songs);
+                setAlbumSongs(trackData.tracks);
+                setTotalDuration(trackData.totalDuration);
                 setError(null);
             } catch (err: any) {
                 console.error("Lỗi khi tải Playlist Spotify:", err);
@@ -146,6 +150,7 @@ export default function AlbumDetailScreen() {
             </SafeAreaView>
         );
     }
+    const formattedDuration = formatDurationToHMS(totalDuration);
 
     return (
         <SafeAreaView style={{ flex: 1 }} edges={["bottom"]}>
@@ -188,13 +193,19 @@ export default function AlbumDetailScreen() {
                     </TouchableOpacity>
 
                     <View
-                        style={{ position: "absolute", bottom: 16, left: 16 }}
+                        style={{
+                            position: "absolute",
+                            bottom: 16,
+                            left: 16,
+                            right: 16,
+                        }}
                     >
                         <Text
                             style={{
                                 color: "#ccc",
                                 fontSize: 16,
                                 fontWeight: "500",
+                                textAlign: "left",
                             }}
                         >
                             {subtitle}
@@ -204,6 +215,7 @@ export default function AlbumDetailScreen() {
                                 color: "white",
                                 fontSize: 28,
                                 fontWeight: "800",
+                                textAlign: "left",
                             }}
                             numberOfLines={2}
                         >
@@ -215,36 +227,61 @@ export default function AlbumDetailScreen() {
                 <View
                     style={{
                         flexDirection: "row",
-                        justifyContent: "flex-end",
+                        justifyContent: "space-between",
                         alignItems: "center",
                         marginTop: 14,
-                        gap: 6,
                         paddingHorizontal: 16,
                     }}
                 >
-                    <TouchableOpacity>
-                        <Ionicons
-                            name="heart-outline"
-                            size={28}
-                            color="white"
-                        />
-                    </TouchableOpacity>
+                    <View
+                        style={{
+                            flexDirection: "column",
+                            justifyContent: "center",
+                        }}
+                    >
+                        <Text
+                            style={{
+                                color: "#aaa",
+                                fontSize: 14,
+                                fontWeight: "500",
+                            }}
+                        >
+                            {formattedDuration}
+                        </Text>
+                    </View>
 
-                    <TouchableOpacity>
-                        <Ionicons
-                            name="ellipsis-vertical"
-                            size={28}
-                            color="white"
-                        />
-                    </TouchableOpacity>
+                    <View
+                        style={{
+                            flexDirection: "row",
+                            justifyContent: "flex-end",
+                            alignItems: "center",
+                            gap: 6,
+                        }}
+                    >
+                        <TouchableOpacity>
+                            <Ionicons
+                                name="heart-outline"
+                                size={28}
+                                color="white"
+                            />
+                        </TouchableOpacity>
 
-                    <TouchableOpacity>
-                        <Ionicons
-                            name="play-circle-sharp"
-                            size={48}
-                            color="#1DB954"
-                        />
-                    </TouchableOpacity>
+                        <TouchableOpacity>
+                            <Ionicons
+                                name="ellipsis-vertical"
+                                size={28}
+                                color="white"
+                            />
+                        </TouchableOpacity>
+
+                        <TouchableOpacity>
+                            <Ionicons
+                                name="play-circle-sharp"
+                                size={48}
+                                color="#1DB954"
+                            />
+                        </TouchableOpacity>
+                    </View>
                 </View>
             </View>
 

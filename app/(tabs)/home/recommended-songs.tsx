@@ -1,7 +1,11 @@
+import { recommendedPlaylistIdsByCategory } from "@/data/recommendedPlaylistIds";
+import { playlistService } from "@/services/playlist/playlist.service";
 import { LinearGradient } from "expo-linear-gradient";
+import { useRouter } from "expo-router";
 import { Heart, MoreVertical, Play } from "lucide-react-native";
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
+    ActivityIndicator,
     Dimensions,
     Image,
     ImageSourcePropType,
@@ -10,12 +14,22 @@ import {
     TouchableOpacity,
     View,
 } from "react-native";
-import {
-    mockDataByCategory,
-    MockDataPlaylistContainer,
-    Playlist,
-    Song,
-} from "./_mockPlaylists";
+
+interface APIBasedSong {
+    id: string;
+    title: string;
+    artistName: string;
+    imageUrl: string | null;
+    duration: number;
+}
+
+interface APIBasedPlaylistInfo {
+    playlistId: string;
+    title: string | null;
+    imageUrl: string | null;
+    songCount: number;
+    tracks: APIBasedSong[];
+}
 
 interface RecommendedSongsProps {
     category: string;
@@ -24,7 +38,7 @@ interface RecommendedSongsProps {
 interface SongItemProps {
     title: string;
     artist: string;
-    imageSource: ImageSourcePropType;
+    imageSource: { uri: string } | ImageSourcePropType;
     onPress?: () => void;
 }
 
@@ -37,7 +51,7 @@ const SongItem: React.FC<SongItemProps> = ({
     <TouchableOpacity
         className="flex-row items-center py-1 h-16"
         onPress={onPress}
-        activeOpacity={0.7}
+        activeOpacity={0.2}
     >
         <View className="flex-row items-center flex-1">
             <Image
@@ -64,94 +78,131 @@ const SongItem: React.FC<SongItemProps> = ({
 );
 
 interface PlaylistCardProps {
-    playlist: Playlist;
-    songs: Song[];
+    playlistData: APIBasedPlaylistInfo;
+    category: string;
 }
 
 const SCREEN_WIDTH = Dimensions.get("window").width;
 
-const PlaylistCard: React.FC<PlaylistCardProps> = ({ playlist, songs }) => (
-    <LinearGradient
-        colors={["#1f1f1f", "#1b1b1b", "#000000"]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 0, y: 1 }}
-        style={{
-            width: SCREEN_WIDTH * 0.75,
-            borderRadius: 16,
-            padding: 16,
-            marginRight: 16,
-        }}
-    >
-        <View className="flex-col justify-between">
-            <View className="flex-row items-start justify-between mb-5">
-                <Image
-                    source={playlist.coverSource}
-                    className="w-32 h-32 rounded-lg mr-4"
-                    resizeMode="cover"
-                />
-                <View className="flex-1 h-32 justify-between">
-                    <Text
-                        className="text-white text-[20px] font-bold w-full leading-7"
-                        numberOfLines={2}
-                    >
-                        {playlist.title}
-                    </Text>
-                    <View className="flex-row items-center justify-between mt-2">
-                        <View>
-                            <Text className="text-gray-400 text-sm mb-2">
-                                {playlist.songCount} songs
-                            </Text>
-                            <View className="flex-row items-center">
-                                <TouchableOpacity className="p-2">
-                                    <Heart size={20} color="#9ca3af" />
-                                </TouchableOpacity>
-                                <TouchableOpacity className="p-2 ml-1">
-                                    <MoreVertical size={20} color="#9ca3af" />
-                                </TouchableOpacity>
+const PlaylistCard: React.FC<PlaylistCardProps> = ({
+    playlistData,
+    category,
+}) => {
+    const router = useRouter();
+
+    const handleSeeAll = () => {
+        router.push({
+            pathname: `/(tabs)/home/playlist/${playlistData.playlistId}` as any,
+            params: {
+                albumTitle: playlistData.title,
+                subtitle: category,
+                image: playlistData.imageUrl,
+                playlistId: playlistData.playlistId,
+            },
+        });
+    };
+
+    const tracksToShow = playlistData.tracks.slice(0, 4);
+    const placeholderCount = 4 - tracksToShow.length;
+
+    return (
+        <LinearGradient
+            colors={["#1f1f1f", "#1b1b1b", "#000000"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 0, y: 1 }}
+            style={{
+                width: SCREEN_WIDTH * 0.75,
+                borderRadius: 16,
+                padding: 16,
+                marginRight: 16,
+            }}
+        >
+            <View className="flex-col justify-between">
+                <View className="flex-row items-start justify-between mb-5">
+                    <Image
+                        source={{
+                            uri:
+                                playlistData.imageUrl ||
+                                "https://via.placeholder.com/400",
+                        }}
+                        className="w-32 h-32 rounded-lg mr-4"
+                        resizeMode="cover"
+                    />
+                    <View className="flex-1 h-32 justify-between">
+                        <Text
+                            className="text-white text-[20px] font-bold w-full leading-7"
+                            numberOfLines={2}
+                        >
+                            {playlistData.title || "Loading..."}
+                        </Text>
+                        <View className="flex-row items-center justify-between mt-2">
+                            <View>
+                                <Text className="text-gray-400 text-sm mb-2">
+                                    {playlistData.songCount} songs
+                                </Text>
+                                <View className="flex-row items-center">
+                                    <TouchableOpacity className="p-2">
+                                        <Heart size={20} color="#9ca3af" />
+                                    </TouchableOpacity>
+                                    <TouchableOpacity className="p-2 ml-1">
+                                        <MoreVertical
+                                            size={20}
+                                            color="#9ca3af"
+                                        />
+                                    </TouchableOpacity>
+                                </View>
                             </View>
+                            <TouchableOpacity className="bg-white rounded-full p-3 shadow shadow-black/50">
+                                <Play size={22} color="black" fill="black" />
+                            </TouchableOpacity>
                         </View>
-                        <TouchableOpacity className="bg-white rounded-full p-3 shadow shadow-black/50">
-                            <Play size={22} color="black" fill="black" />
-                        </TouchableOpacity>
                     </View>
                 </View>
-            </View>
-            <View className="mt-1">
-                {songs.slice(0, 4).map((song) => (
-                    <SongItem
-                        key={song.id}
-                        title={song.title}
-                        artist={song.artist}
-                        imageSource={song.imageSource}
-                    />
-                ))}
-                {Array(4 - Math.min(4, songs.length))
-                    .fill(0)
-                    .map((_, idx) => (
-                        <View key={`placeholder-${idx}`} className="h-16" />
+                <View className="mt-1">
+                    {tracksToShow.map((song) => (
+                        <SongItem
+                            key={song.id}
+                            title={song.title}
+                            artist={song.artistName}
+                            imageSource={{
+                                uri:
+                                    song.imageUrl ||
+                                    "https://via.placeholder.com/100",
+                            }}
+                        />
                     ))}
+                    {Array(placeholderCount)
+                        .fill(0)
+                        .map((_, idx) => (
+                            <View key={`placeholder-${idx}`} className="h-16" />
+                        ))}
+                </View>
+                <TouchableOpacity
+                    className="mt-5 self-end bg-white px-5 py-2 rounded-full"
+                    onPress={handleSeeAll}
+                >
+                    <Text className="text-black font-semibold">See All</Text>
+                </TouchableOpacity>
             </View>
-            <TouchableOpacity className="mt-5 self-end bg-white px-5 py-2 rounded-full">
-                <Text className="text-black font-semibold">See All</Text>
-            </TouchableOpacity>
-        </View>
-    </LinearGradient>
-);
+        </LinearGradient>
+    );
+};
 
 const HorizontalPlaylistList: React.FC<{
-    data: MockDataPlaylistContainer[];
-}> = ({ data }) => (
+    data: APIBasedPlaylistInfo[];
+    category: string;
+}> = ({ data, category }) => (
     <View className="mb-6">
         <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             className="px-4"
         >
-            {data.map((item, index) => (
+            {data.map((item) => (
                 <PlaylistCard
-                    key={index}
-                    playlist={item.playlist}
-                    songs={item.songs}
+                    key={item.playlistId}
+                    playlistData={item}
+                    category={category}
                 />
             ))}
         </ScrollView>
@@ -159,14 +210,87 @@ const HorizontalPlaylistList: React.FC<{
 );
 
 export default function RecommendedSongs({ category }: RecommendedSongsProps) {
-    const dataForCategory = mockDataByCategory[category] || [];
+    const [playlists, setPlaylists] = useState<APIBasedPlaylistInfo[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const playlistIds = recommendedPlaylistIdsByCategory[category] || [];
+
+        const fetchPlaylists = async () => {
+            if (playlistIds.length === 0) {
+                setLoading(false);
+                return;
+            }
+
+            const results = await Promise.all(
+                playlistIds.map(async (playlistId) => {
+                    try {
+                        const trackData =
+                            await playlistService.getPlaylistTracksWithTotal(
+                                playlistId,
+                                4,
+                            );
+
+                        const tracks = trackData.tracks;
+                        const totalSongs = trackData.total;
+
+                        const info =
+                            await playlistService.getPlaylistInfo(playlistId);
+
+                        return {
+                            playlistId,
+                            title: info.name,
+                            imageUrl: info.imageUrl,
+                            songCount: totalSongs,
+                            tracks: tracks.map((track) => ({
+                                id: track.id,
+                                title: track.title,
+                                artistName: track.artistName,
+                                imageUrl: track.imageUrl,
+                                duration: track.duration,
+                            })),
+                        } as APIBasedPlaylistInfo;
+                    } catch (error) {
+                        console.error(
+                            `Error fetching playlist ${playlistId}:`,
+                            error,
+                        );
+                        return null;
+                    }
+                }),
+            );
+
+            const validPlaylists = results.filter(
+                (p): p is APIBasedPlaylistInfo =>
+                    p !== null && p.title !== null,
+            );
+            setPlaylists(validPlaylists);
+            setLoading(false);
+        };
+
+        fetchPlaylists();
+    }, [category]);
+
+    if (loading) {
+        return (
+            <View
+                className="flex-1 bg-transparent justify-center items-center"
+                style={{ paddingTop: 50 }}
+            >
+                <ActivityIndicator size="large" color="#1DB954" />
+                <Text className="text-gray-400 text-lg px-4 mt-3">
+                    Đang tải danh sách phát ...
+                </Text>
+            </View>
+        );
+    }
 
     return (
         <ScrollView className="flex-1 bg-transparent pt-6 pl-2">
             <Text className="text-3xl text-gray-200 mb-6 px-4">
-                Recommended songs
+                Gợi ý cho bạn
             </Text>
-            <HorizontalPlaylistList data={dataForCategory} />
+            <HorizontalPlaylistList data={playlists} category={category} />
         </ScrollView>
     );
 }

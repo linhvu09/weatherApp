@@ -5,8 +5,15 @@ import {
 } from "@/types/playlist";
 import { apiClient } from "../api-client";
 
+interface PlaylistTracksResponse {
+    tracks: SimplifiedTrack[];
+    total: number;
+    totalDuration: number;
+}
+
 const mapToSimplifiedTrack = (
     trackItem: PlaylistTrackItem,
+    index: number,
 ): SimplifiedTrack | null => {
     const track = trackItem.track;
 
@@ -14,11 +21,12 @@ const mapToSimplifiedTrack = (
         return null;
     }
 
+    const uniqueId = `${track.id || "unknown"}-${index}`;
     const artistName = track.artists.map((artist) => artist.name).join(", ");
     const imageUrl = track.album.images[0]?.url || null;
 
     return {
-        id: track.id,
+        id: uniqueId,
         title: track.name,
         artistName: artistName,
         imageUrl: imageUrl,
@@ -27,34 +35,45 @@ const mapToSimplifiedTrack = (
 };
 
 class PlaylistService {
-    async getPlaylistTracks(
+    async getPlaylistTracksWithTotal(
         playlistId: string,
         limit?: number,
-    ): Promise<SimplifiedTrack[]> {
+    ): Promise<PlaylistTracksResponse> {
         try {
             const endpoint = `/playlists/${playlistId}`;
+            const actualLimit = limit ?? 100;
 
             const response = await apiClient.get<SpotifyPlaylist>(endpoint, {
                 params: {
-                    fields: "id,name,images,tracks(items(track(id,name,artists(name),album(images),duration_ms)))",
-                    limit: limit ?? 100,
+                    fields: "id,name,images,tracks(total,items(track(id,name,artists(name),album(images),duration_ms)))",
+                    limit: actualLimit,
                 },
             });
 
             const playlistData = response.data;
             const trackItems = playlistData.tracks.items;
+            const totalCount = playlistData.tracks.total;
 
             const simplifiedTracks: SimplifiedTrack[] = trackItems
-                .map(mapToSimplifiedTrack)
+                .map((item, index) => mapToSimplifiedTrack(item, index))
                 .filter((track): track is SimplifiedTrack => track !== null);
 
-            return simplifiedTracks;
+            const totalDuration = simplifiedTracks.reduce(
+                (sum, track) => sum + track.duration,
+                0,
+            );
+
+            return {
+                tracks: simplifiedTracks,
+                total: totalCount,
+                totalDuration: totalDuration,
+            };
         } catch (error) {
             console.error(
-                "Lỗi trong PlaylistService.getPlaylistTracks:",
+                "Lỗi trong PlaylistService.getPlaylistTracksWithTotal:",
                 error,
             );
-            return [];
+            return { tracks: [], total: 0, totalDuration: 0 };
         }
     }
     async getPlaylistInfo(

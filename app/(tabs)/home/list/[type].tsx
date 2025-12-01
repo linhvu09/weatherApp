@@ -31,7 +31,7 @@ export default function PlaylistListView({ onPressItem, onBack }: any) {
         requestAnimationFrame(() => setReady(true));
     }, []);
 
-    const { title, playlists, subtitle } = useLocalSearchParams();
+    const { title, playlists, subtitle: listSubtitle } = useLocalSearchParams();
 
     if (!ready || !insets.top) {
         return <View style={{ flex: 1 }} />;
@@ -54,7 +54,7 @@ export default function PlaylistListView({ onPressItem, onBack }: any) {
             pathname: `/(tabs)/home/playlist/${item.id}` as any,
             params: {
                 albumTitle: item.title,
-                subtitle: item.subtitle,
+                subtitle: title || listSubtitle,
                 image: item.imageUrl,
                 playlistId: item.playlistId,
             },
@@ -166,7 +166,7 @@ export default function PlaylistListView({ onPressItem, onBack }: any) {
                         {title}
                     </Text>
 
-                    {subtitle && (
+                    {listSubtitle && (
                         <Text
                             style={{
                                 color: "#9ca3af",
@@ -176,7 +176,7 @@ export default function PlaylistListView({ onPressItem, onBack }: any) {
                             }}
                             numberOfLines={1}
                         >
-                            {subtitle}
+                            {listSubtitle}
                         </Text>
                     )}
                 </View>

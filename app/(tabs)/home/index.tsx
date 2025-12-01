@@ -18,7 +18,7 @@ export default function HomeScreen() {
         "Du lịch",
         "Tập trung",
         "Ngủ",
-        "Di chuyển",
+        "Tiệc tùng",
     ];
     const isRecommendedCategory =
         categoriesWithRecommended.includes(activeCategory);

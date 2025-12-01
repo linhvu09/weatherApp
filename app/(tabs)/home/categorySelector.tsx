@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Animated, ScrollView, TouchableOpacity } from "react-native";
 
 interface CategorySelectorProps {
@@ -13,7 +13,7 @@ const categories = [
     "Du lịch",
     "Tập trung",
     "Ngủ",
-    "Di chuyển",
+    "Tiệc tùng",
 ];
 
 export default function CategorySelector({

@@ -108,9 +108,12 @@ export default function SongDetailScreen() {
                 }
             } else if (sourceType === "new-releases" && playlistId) {
                 try {
-                    const tracks =
-                        await playlistService.getPlaylistTracks(playlistId);
-                    setDisplayedSongs(tracks);
+                    const result =
+                        await playlistService.getPlaylistTracksWithTotal(
+                            playlistId,
+                        );
+
+                    setDisplayedSongs(result.tracks);
                     setIsLoading(false);
                 } catch (e) {
                     console.error("Lỗi tải dữ liệu thật Spotify:", e);
