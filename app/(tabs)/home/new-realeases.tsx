@@ -13,7 +13,6 @@ import {
 } from "react-native";
 
 const SPOTIFY_NEW_RELEASES_PLAYLIST_ID = "6jdTMw4K4W55JdRzzrxgei";
-const PREVIEW_LIMIT = 6;
 
 function PlaylistCard({ item }: { item: SimplifiedTrack }): React.JSX.Element {
     const ITEM_SIZE = 112;
@@ -75,7 +74,6 @@ export default function NewRealeases() {
             try {
                 const result = await playlistService.getPlaylistTracksWithTotal(
                     SPOTIFY_NEW_RELEASES_PLAYLIST_ID,
-                    PREVIEW_LIMIT,
                 );
                 setPreviewData(result.tracks);
             } catch (e) {
@@ -121,7 +119,7 @@ export default function NewRealeases() {
                 />
             ) : (
                 <FlatList
-                    data={previewData}
+                    data={previewData.slice(0, 6)}
                     renderItem={renderPlaylistItem}
                     keyExtractor={(item) => item.id}
                     horizontal

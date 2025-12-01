@@ -17,6 +17,8 @@ const artistsData: ArtistItemData[] = [
     { id: 4, playlistId: "7erVHWwv6kxb2iI8avkpHN" },
     { id: 5, playlistId: "2vRAVVZPHYkhLi6emhLGr4" },
     { id: 6, playlistId: "1uRKAJbQgaCTjErxUlQsTz" },
+    { id: 7, playlistId: "3qK2rMseClthZl1jCNPZFY" },
+    { id: 8, playlistId: "7DLfa099tFZVABgkPHPk9B" },
 ];
 
 export default function ArtistsYouFollow() {
@@ -72,7 +74,7 @@ export default function ArtistsYouFollow() {
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={{ paddingLeft: 16 }}
             >
-                {artists.map((item) => (
+                {artists.slice(0, 6).map((item) => (
                     <TouchableOpacity
                         key={item.id}
                         className="mr-6 w-40"

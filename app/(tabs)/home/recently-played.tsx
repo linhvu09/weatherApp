@@ -130,7 +130,7 @@ export default function RecentlyPlayed() {
             </View>
 
             <FlatList
-                data={data}
+                data={data.slice(0, 6)}
                 renderItem={renderPlaylistItem}
                 keyExtractor={(item) => item.id}
                 horizontal
