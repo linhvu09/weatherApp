@@ -62,7 +62,6 @@ export default function ArtistsScreen() {
         loadArtists();
     }, []);
 
-    // Reload count khi màn hình focus
     useFocusEffect(
         useCallback(() => {
             loadArtistsCount();

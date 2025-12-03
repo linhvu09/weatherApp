@@ -52,3 +52,30 @@ export type SimplifiedTrack = {
     imageUrl: string | null;
     duration: number;
 };
+
+export type Playlist = {
+    _id: string;
+    name: string;
+    description?: string;
+    coverImage?: string;
+    isPublic: boolean;
+    createdBy?: {
+        _id: string;
+        username: string;
+    };
+};
+
+export type BackendPlaylist = {
+    _id: string;
+    name: string;
+    description?: string;
+    owner: string;
+    isPublic: boolean;
+    collaborative: boolean;
+    collaborators: string[];
+    followers: string[];
+    songs: string[];
+    coverImage?: string;
+    createdAt: string;
+    updatedAt: string;
+};

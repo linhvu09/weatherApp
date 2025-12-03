@@ -1,14 +1,22 @@
 import {
+    BackendPlaylist,
     PlaylistTrackItem,
     SimplifiedTrack,
     SpotifyPlaylist,
 } from "@/types/playlist";
 import { apiClient } from "../api-client";
+import { userApiClient } from "../api-user-be";
 
 interface PlaylistTracksResponse {
     tracks: SimplifiedTrack[];
     total: number;
     totalDuration: number;
+}
+
+interface ApiResponse<T> {
+    success: boolean;
+    message: string;
+    data: T;
 }
 
 const mapToSimplifiedTrack = (
@@ -76,6 +84,7 @@ class PlaylistService {
             return { tracks: [], total: 0, totalDuration: 0 };
         }
     }
+
     async getPlaylistInfo(
         playlistId: string,
     ): Promise<{ name: string | null; imageUrl: string | null }> {
@@ -98,6 +107,141 @@ class PlaylistService {
                 name: null,
                 imageUrl: null,
             };
+        }
+    }
+
+    async createPlaylist(data: {
+        name: string;
+        description?: string;
+        isPublic?: boolean;
+    }): Promise<BackendPlaylist | null> {
+        try {
+            const response = await userApiClient.post<
+                ApiResponse<BackendPlaylist>
+            >("/api/playlists", data);
+            return response.data.data;
+        } catch (error) {
+            console.error("Lỗi khi tạo playlist:", error);
+            throw error;
+        }
+    }
+
+    async getUserPlaylists(): Promise<BackendPlaylist[]> {
+        try {
+            const response =
+                await userApiClient.get<ApiResponse<BackendPlaylist[]>>(
+                    "/api/playlists/my",
+                );
+            // ✅ Trả về data.data thay vì data
+            return response.data.data || [];
+        } catch (error) {
+            console.error("Lỗi khi lấy playlist của user:", error);
+            return [];
+        }
+    }
+
+    async getFollowedPlaylists(): Promise<BackendPlaylist[]> {
+        try {
+            const response = await userApiClient.get<
+                ApiResponse<BackendPlaylist[]>
+            >("/api/playlists/followed");
+            // ✅ Trả về data.data thay vì data
+            return response.data.data || [];
+        } catch (error) {
+            console.error("Lỗi khi lấy playlist đã follow:", error);
+            return [];
+        }
+    }
+
+    async getPlaylistByIdFromBackend(
+        playlistId: string,
+    ): Promise<BackendPlaylist | null> {
+        try {
+            const response = await userApiClient.get<
+                ApiResponse<BackendPlaylist>
+            >(`/api/playlists/${playlistId}`);
+            return response.data.data;
+        } catch (error) {
+            console.error("Lỗi khi lấy chi tiết playlist:", error);
+            throw error;
+        }
+    }
+
+    async updatePlaylist(
+        playlistId: string,
+        data: {
+            name?: string;
+            description?: string;
+            isPublic?: boolean;
+        },
+    ): Promise<BackendPlaylist | null> {
+        try {
+            const response = await userApiClient.put<
+                ApiResponse<BackendPlaylist>
+            >(`/api/playlists/${playlistId}`, data);
+            return response.data.data;
+        } catch (error) {
+            console.error("Lỗi khi cập nhật playlist:", error);
+            throw error;
+        }
+    }
+
+    async deletePlaylist(playlistId: string): Promise<void> {
+        try {
+            await userApiClient.delete(`/api/playlists/${playlistId}`);
+        } catch (error) {
+            console.error("Lỗi khi xóa playlist:", error);
+            throw error;
+        }
+    }
+
+    async addSongToPlaylist(
+        playlistId: string,
+        songId: string,
+    ): Promise<BackendPlaylist | null> {
+        try {
+            const response = await userApiClient.post<
+                ApiResponse<BackendPlaylist>
+            >(`/api/playlists/${playlistId}/songs`, { songId });
+            return response.data.data;
+        } catch (error) {
+            console.error("Lỗi khi thêm bài hát vào playlist:", error);
+            throw error;
+        }
+    }
+
+    async removeSongFromPlaylist(
+        playlistId: string,
+        songId: string,
+    ): Promise<void> {
+        try {
+            await userApiClient.delete(
+                `/api/playlists/${playlistId}/songs/${songId}`,
+            );
+        } catch (error) {
+            console.error("Lỗi khi xóa bài hát khỏi playlist:", error);
+            throw error;
+        }
+    }
+
+    async followPlaylist(playlistId: string): Promise<any> {
+        try {
+            const response = await userApiClient.post(
+                `/api/playlists/${playlistId}/follow`,
+            );
+            return response.data;
+        } catch (error) {
+            console.error("Lỗi khi follow playlist:", error);
+            throw error;
+        }
+    }
+
+    async unfollowPlaylist(playlistId: string): Promise<void> {
+        try {
+            await userApiClient.delete(`/api/playlists/${playlistId}/unfollow`);
+        } catch (error) {
+            console.error("Lỗi khi unfollow playlist:", error);
+            throw error;
         }
     }
 }
