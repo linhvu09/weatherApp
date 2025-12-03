@@ -3,6 +3,7 @@ import { useSearch } from "@/hooks/useSearch";
 import { useSearchHistory } from "@/hooks/useSearchHistory";
 import { artistService } from "@/services/artist/artist.service";
 import { trackService } from "@/services/track/track.service";
+import TrackMenuModal from "@/components/ui/TrackMenuModal";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
@@ -26,6 +27,8 @@ export default function SearchScreen() {
     const [trendingArtists, setTrendingArtists] = useState<any[]>([]);
     const [loadingTrending, setLoadingTrending] = useState(true);
     const [loadingTrackId, setLoadingTrackId] = useState<string | null>(null);
+    const [selectedTrack, setSelectedTrack] = useState<any>(null);
+    const [showMenu, setShowMenu] = useState(false);
 
     const { history, addHistory, removeHistoryItem, clearHistory } =
         useSearchHistory();
@@ -220,140 +223,167 @@ export default function SearchScreen() {
                                 </Text>
 
                                 {result.tracks.items.map((track: any) => (
-                                    <TouchableOpacity
+                                    <View
                                         key={track.id}
                                         className="flex-row items-center mb-4"
-                                        disabled={loadingTrackId === track.id}
-                                        onPress={async () => {
-                                            try {
-                                                setLoadingTrackId(track.id);
-                                                console.log(
-                                                    "🎵 Fetching preview_url from backend:",
-                                                    "🎵 === TRACK CLICKED ===",
-                                                );
-                                                console.log(
-                                                    "📝 Track Name:",
-                                                    track.name,
-                                                );
-                                                console.log(
-                                                    "🆔 Spotify Track ID:",
-                                                    track.id,
-                                                );
-                                                console.log(
-                                                    "🎤 Artists:",
-                                                    track.artists
-                                                        .map((a: any) => a.name)
-                                                        .join(", "),
-                                                );
-                                                console.log(
-                                                    "💿 Album:",
-                                                    track.album.name,
-                                                );
-                                                console.log(
-                                                    "🖼️ Album Image:",
-                                                    track.album.images?.[0]
-                                                        ?.url,
-                                                );
-                                                console.log(
-                                                    "📻 Spotify Preview URL:",
-                                                    track.preview_url || "null",
-                                                );
-                                                console.log("---");
-                                                console.log(
-                                                    "🔍 Fetching from backend with ID:",
-                                                    track.id,
-                                                );
-
-                                                // Chỉ lấy preview_url từ backend
-                                                const trackData =
-                                                    await trackService.getTrackById(
+                                    >
+                                        <TouchableOpacity
+                                            className="flex-row items-center flex-1"
+                                            disabled={
+                                                loadingTrackId === track.id
+                                            }
+                                            onPress={async () => {
+                                                try {
+                                                    setLoadingTrackId(track.id);
+                                                    console.log(
+                                                        "🎵 Fetching preview_url from backend:",
+                                                        "🎵 === TRACK CLICKED ===",
+                                                    );
+                                                    console.log(
+                                                        "📝 Track Name:",
+                                                        track.name,
+                                                    );
+                                                    console.log(
+                                                        "🆔 Spotify Track ID:",
+                                                        track.id,
+                                                    );
+                                                    console.log(
+                                                        "🎤 Artists:",
+                                                        track.artists
+                                                            .map(
+                                                                (a: any) =>
+                                                                    a.name,
+                                                            )
+                                                            .join(", "),
+                                                    );
+                                                    console.log(
+                                                        "💿 Album:",
+                                                        track.album.name,
+                                                    );
+                                                    console.log(
+                                                        "🖼️ Album Image:",
+                                                        track.album.images?.[0]
+                                                            ?.url,
+                                                    );
+                                                    console.log(
+                                                        "📻 Spotify Preview URL:",
+                                                        track.preview_url ||
+                                                            "null",
+                                                    );
+                                                    console.log("---");
+                                                    console.log(
+                                                        "🔍 Fetching from backend with ID:",
                                                         track.id,
                                                     );
 
-                                                console.log(
-                                                    "✅ Preview URL from backend:",
-                                                    "✅ Backend Response:",
-                                                );
-                                                console.log(
-                                                    "   - Backend Track ID:",
-                                                    trackData.id,
-                                                );
-                                                console.log(
-                                                    "   - Backend Track Name:",
-                                                    trackData.name,
-                                                );
-                                                console.log(
-                                                    "   - Backend Preview URL:",
-                                                    trackData.preview_url,
-                                                );
-                                                console.log(
-                                                    "   - ID Match:",
-                                                    trackData.id === track.id
-                                                        ? "✅ YES"
-                                                        : "❌ NO",
-                                                );
-                                                console.log(
-                                                    "======================",
-                                                );
+                                                    // Chỉ lấy preview_url từ backend
+                                                    const trackData =
+                                                        await trackService.getTrackById(
+                                                            track.id,
+                                                        );
 
-                                                // Dùng data từ Spotify API, chỉ thay preview_url từ backend
-                                                playTrack({
-                                                    id: track.id,
-                                                    name: track.name,
-                                                    artists: track.artists,
-                                                    album: track.album,
-                                                    duration_ms:
-                                                        track.duration_ms,
-                                                    preview_url:
+                                                    console.log(
+                                                        "✅ Preview URL from backend:",
+                                                        "✅ Backend Response:",
+                                                    );
+                                                    console.log(
+                                                        "   - Backend Track ID:",
+                                                        trackData.id,
+                                                    );
+                                                    console.log(
+                                                        "   - Backend Track Name:",
+                                                        trackData.name,
+                                                    );
+                                                    console.log(
+                                                        "   - Backend Preview URL:",
                                                         trackData.preview_url,
-                                                    uri: track.uri,
-                                                });
+                                                    );
+                                                    console.log(
+                                                        "   - ID Match:",
+                                                        trackData.id ===
+                                                            track.id
+                                                            ? "✅ YES"
+                                                            : "❌ NO",
+                                                    );
+                                                    console.log(
+                                                        "======================",
+                                                    );
 
-                                                router.push(
-                                                    `/player/${track.id}`,
-                                                );
-                                            } catch (error) {
-                                                console.error(
-                                                    "❌ Error loading track:",
-                                                    error,
-                                                );
+                                                    // Dùng data từ Spotify API, chỉ thay preview_url từ backend
+                                                    playTrack({
+                                                        id: track.id,
+                                                        name: track.name,
+                                                        artists: track.artists,
+                                                        album: track.album,
+                                                        duration_ms:
+                                                            track.duration_ms,
+                                                        preview_url:
+                                                            trackData.preview_url,
+                                                        uri: track.uri,
+                                                    });
 
-                                                // Fallback: dùng data từ Spotify API nếu backend fail
-                                                playTrack({
-                                                    id: track.id,
-                                                    name: track.name,
-                                                    artists: track.artists,
-                                                    album: track.album,
-                                                    duration_ms:
-                                                        track.duration_ms,
-                                                    preview_url:
-                                                        track.preview_url,
-                                                    uri: track.uri,
-                                                });
-                                                router.push(
-                                                    `/player/${track.id}`,
-                                                );
-                                            } finally {
-                                                setLoadingTrackId(null);
-                                            }
-                                        }}
-                                    >
-                                        <Image
-                                            source={{
-                                                uri: track.album.images?.[0]
-                                                    ?.url,
+                                                    setQuery("");
+                                                    router.push(
+                                                        `/player/${track.id}`,
+                                                    );
+                                                } catch (error) {
+                                                    console.error(
+                                                        "❌ Error loading track:",
+                                                        error,
+                                                    );
+
+                                                    // Fallback: dùng data từ Spotify API nếu backend fail
+                                                    playTrack({
+                                                        id: track.id,
+                                                        name: track.name,
+                                                        artists: track.artists,
+                                                        album: track.album,
+                                                        duration_ms:
+                                                            track.duration_ms,
+                                                        preview_url:
+                                                            track.preview_url,
+                                                        uri: track.uri,
+                                                    });
+                                                    setQuery("");
+                                                    router.push(
+                                                        `/player/${track.id}`,
+                                                    );
+                                                } finally {
+                                                    setLoadingTrackId(null);
+                                                }
                                             }}
-                                            className="w-14 h-14 rounded-lg mr-4"
-                                        />
-                                        <View className="flex-1">
-                                            <Text className="text-white text-base">
-                                                {track.name}
-                                            </Text>
-                                            <Text className="text-gray-400 text-sm">
-                                                {track.artists[0].name}
-                                            </Text>
-                                        </View>
-                                    </TouchableOpacity>
+                                        >
+                                            <Image
+                                                source={{
+                                                    uri: track.album.images?.[0]
+                                                        ?.url,
+                                                }}
+                                                className="w-14 h-14 rounded-lg mr-4"
+                                            />
+                                            <View className="flex-1">
+                                                <Text className="text-white text-base">
+                                                    {track.name}
+                                                </Text>
+                                                <Text className="text-gray-400 text-sm">
+                                                    {track.artists[0].name}
+                                                </Text>
+                                            </View>
+                                        </TouchableOpacity>
+
+                                        <TouchableOpacity
+                                            onPress={() => {
+                                                setSelectedTrack(track);
+                                                setShowMenu(true);
+                                            }}
+                                            className="p-2"
+                                        >
+                                            <Ionicons
+                                                name="ellipsis-vertical"
+                                                size={20}
+                                                color="gray"
+                                            />
+                                        </TouchableOpacity>
+                                    </View>
                                 ))}
                             </>
                         )}
@@ -478,6 +508,14 @@ export default function SearchScreen() {
                     </View>
                 )}
             </ScrollView>
+
+            {/* Track Menu Modal */}
+            <TrackMenuModal
+                visible={showMenu}
+                track={selectedTrack}
+                onClose={() => setShowMenu(false)}
+                onSuccess={() => setQuery("")}
+            />
         </SafeAreaView>
     );
 }
