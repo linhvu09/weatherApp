@@ -103,7 +103,7 @@ export default function ArtistsScreen() {
 
     const handleArtistPress = (artist: FollowedArtist) => {
         router.push({
-            pathname: "/(tabs)/search/artist/[name]" as any,
+            pathname: "/(tabs)/library/artist/[name]" as any,
             params: {
                 id: artist.id,
                 name: artist.name,
