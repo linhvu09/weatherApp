@@ -1,5 +1,5 @@
-import type { PlayerState, Track } from "@/types/player";
 import { lyricsService } from "@/services/lyrics";
+import type { PlayerState, Track } from "@/types/player";
 import { Audio, InterruptionModeAndroid, InterruptionModeIOS } from "expo-av";
 import {
     createContext,

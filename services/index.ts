@@ -3,7 +3,6 @@ export * from "./api-client";
 export * from "./api-user-be";
 export * from "./artist";
 export * from "./auth";
-export * from "./following/following.service";
 export * from "./lyrics";
 export * from "./playlist";
 export * from "./search/search";

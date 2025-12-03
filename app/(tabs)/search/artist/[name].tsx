@@ -3,7 +3,6 @@ import { getBackendTrackId } from "@/data/trackMapping";
 import { trackService } from "@/services";
 import { albumService } from "@/services/album/album.service";
 import { artistService } from "@/services/artist/artist.service";
-import { followingService } from "@/services/following/following.service";
 import type { SimplifiedAlbumObject } from "@/types/artist";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -11,7 +10,6 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
     ActivityIndicator,
-    Alert,
     FlatList,
     Image,
     Text,
@@ -42,42 +40,42 @@ export default function ArtistDetail() {
     useEffect(() => {
         if (id) {
             loadAlbums();
-            checkFollowStatus();
+            // checkFollowStatus();
         }
     }, [id]);
 
-    const checkFollowStatus = async () => {
-        try {
-            const status = await followingService.isFollowing(id);
-            setIsFollowing(status);
-        } catch (error) {
-            console.error("Error checking follow status:", error);
-        }
-    };
+    // const checkFollowStatus = async () => {
+    //     try {
+    //         const status = await followingService.isFollowing(id);
+    //         setIsFollowing(status);
+    //     } catch (error) {
+    //         console.error("Error checking follow status:", error);
+    //     }
+    // };
 
-    const handleFollowToggle = async () => {
-        try {
-            setFollowLoading(true);
+    // const handleFollowToggle = async () => {
+    //     try {
+    //         setFollowLoading(true);
 
-            const newStatus = await followingService.toggleFollow({
-                id,
-                name,
-                imageUrl: img,
-            });
+    //         const newStatus = await followingService.toggleFollow({
+    //             id,
+    //             name,
+    //             imageUrl: img,
+    //         });
 
-            setIsFollowing(newStatus);
+    //         setIsFollowing(newStatus);
 
-            Alert.alert(
-                "Thành công",
-                newStatus ? `Đã theo dõi ${name}` : `Đã bỏ theo dõi ${name}`,
-            );
-        } catch (error) {
-            console.error("Error toggling follow:", error);
-            Alert.alert("Lỗi", "Không thể cập nhật trạng thái theo dõi");
-        } finally {
-            setFollowLoading(false);
-        }
-    };
+    //         Alert.alert(
+    //             "Thành công",
+    //             newStatus ? `Đã theo dõi ${name}` : `Đã bỏ theo dõi ${name}`,
+    //         );
+    //     } catch (error) {
+    //         console.error("Error toggling follow:", error);
+    //         Alert.alert("Lỗi", "Không thể cập nhật trạng thái theo dõi");
+    //     } finally {
+    //         setFollowLoading(false);
+    //     }
+    // };
 
     const loadAlbums = async (loadMore = false) => {
         try {
@@ -260,7 +258,7 @@ export default function ArtistDetail() {
                 <View className="flex-row items-center space-x-4">
                     {/* Follow Button */}
                     <TouchableOpacity
-                        onPress={handleFollowToggle}
+                        // onPress={handleFollowToggle}
                         disabled={followLoading}
                         className={`rounded-full px-5 py-2 ${
                             isFollowing

@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
+import Toast from "react-native-toast-message";
 
 export default function PlaylistsScreen() {
     const router = useRouter();
@@ -40,10 +41,25 @@ export default function PlaylistsScreen() {
             setFollowedPlaylists(
                 Array.isArray(followedData) ? followedData : [],
             );
-        } catch (error) {
-            console.error("Error loading playlists:", error);
+
+            Toast.show({
+                type: "success",
+                text1: "Thành công",
+                text2: `Đã tải ${myData.length + followedData.length} playlist`,
+                position: "top",
+                visibilityTime: 2000,
+            });
+        } catch (error: any) {
+            console.error("Lỗi khi tải danh sách playlist:", error);
             setMyPlaylists([]);
             setFollowedPlaylists([]);
+
+            Toast.show({
+                type: "error",
+                text1: "Lỗi",
+                text2: error.message || "Không thể tải playlist",
+                position: "top",
+            });
         } finally {
             setLoading(false);
         }
@@ -55,14 +71,35 @@ export default function PlaylistsScreen() {
 
     const handlePlaylistCreated = () => {
         loadPlaylists();
+        Toast.show({
+            type: "success",
+            text1: "Thành công",
+            text2: "Playlist đã được tạo",
+            position: "bottom",
+            visibilityTime: 2000,
+        });
     };
 
     const handlePlaylistDeleted = () => {
         loadPlaylists();
+        Toast.show({
+            type: "success",
+            text1: "Đã xóa",
+            text2: "Playlist đã được xóa",
+            position: "bottom",
+            visibilityTime: 2000,
+        });
     };
 
     const handlePlaylistUnfollowed = () => {
         loadPlaylists();
+        Toast.show({
+            type: "info",
+            text1: "Đã bỏ theo dõi",
+            text2: "Bạn đã bỏ theo dõi playlist",
+            position: "bottom",
+            visibilityTime: 2000,
+        });
     };
 
     const currentPlaylists =
@@ -93,17 +130,23 @@ export default function PlaylistsScreen() {
                             color="#fff"
                         />
                     </TouchableOpacity>
-                    <Text className="text-white text-2xl font-bold">
-                        Playlists
+                    <Text className="text-white text-2xl font-bold flex-1">
+                        Danh Sách Phát
                     </Text>
+                    <TouchableOpacity onPress={loadPlaylists} className="ml-2">
+                        <IconSymbol
+                            name="arrow.clockwise"
+                            size={22}
+                            color="#1DB954"
+                        />
+                    </TouchableOpacity>
                 </View>
 
                 <Text className="text-gray-400 text-sm mb-4">
-                    {totalCount} playlists ({myPlaylists.length} created,{" "}
-                    {followedPlaylists.length} followed)
+                    {totalCount} playlist ({myPlaylists.length} đã tạo,{" "}
+                    {followedPlaylists.length} đang theo dõi)
                 </Text>
 
-                {/* Search Bar & Add Button */}
                 <View className="flex-row items-center gap-3">
                     <View className="flex-1 flex-row items-center bg-gray-800 rounded-lg px-4 py-3">
                         <IconSymbol
@@ -112,12 +155,23 @@ export default function PlaylistsScreen() {
                             color="#9ca3af"
                         />
                         <TextInput
-                            placeholder="Search playlists"
+                            placeholder="Tìm kiếm playlist"
                             placeholderTextColor="#9ca3af"
                             className="flex-1 ml-3 text-white text-base"
                             value={searchQuery}
                             onChangeText={setSearchQuery}
                         />
+                        {searchQuery.length > 0 && (
+                            <TouchableOpacity
+                                onPress={() => setSearchQuery("")}
+                            >
+                                <IconSymbol
+                                    name="xmark.circle.fill"
+                                    size={20}
+                                    color="#9ca3af"
+                                />
+                            </TouchableOpacity>
+                        )}
                     </View>
                     <TouchableOpacity
                         className="bg-green-600 rounded-lg p-3"
@@ -139,7 +193,7 @@ export default function PlaylistsScreen() {
                                         : "text-gray-400"
                                 }`}
                             >
-                                My Playlists ({myPlaylists.length})
+                                Của Tôi ({myPlaylists.length})
                             </Text>
                             {activeTab === "my" && (
                                 <Animated.View
@@ -158,7 +212,7 @@ export default function PlaylistsScreen() {
                                         : "text-gray-400"
                                 }`}
                             >
-                                Followed ({followedPlaylists.length})
+                                Đang Theo Dõi ({followedPlaylists.length})
                             </Text>
                             {activeTab === "followed" && (
                                 <Animated.View
@@ -180,7 +234,7 @@ export default function PlaylistsScreen() {
                     <View className="flex-1 items-center justify-center py-20">
                         <ActivityIndicator size="large" color="#1DB954" />
                         <Text className="text-gray-400 mt-4">
-                            Loading playlists...
+                            Đang tải playlist...
                         </Text>
                     </View>
                 ) : filteredPlaylists.length === 0 ? (
@@ -195,10 +249,10 @@ export default function PlaylistsScreen() {
                         />
                         <Text className="text-gray-400 mt-4 text-center text-base">
                             {searchQuery
-                                ? "No playlists found"
+                                ? "Không tìm thấy playlist"
                                 : activeTab === "my"
-                                  ? "You haven't created any playlists yet"
-                                  : "You haven't followed any playlists yet"}
+                                  ? "Bạn chưa tạo playlist nào"
+                                  : "Bạn chưa theo dõi playlist nào"}
                         </Text>
                         {activeTab === "my" && !searchQuery && (
                             <TouchableOpacity
@@ -207,7 +261,7 @@ export default function PlaylistsScreen() {
                                 activeOpacity={0.8}
                             >
                                 <Text className="text-white font-semibold text-base">
-                                    Create Your First Playlist
+                                    Tạo Playlist Đầu Tiên
                                 </Text>
                             </TouchableOpacity>
                         )}
@@ -230,12 +284,14 @@ export default function PlaylistsScreen() {
                 <View className="h-32" />
             </ScrollView>
 
-            {/* Create Playlist Modal */}
             <CreatePlaylistModal
                 visible={showCreateModal}
                 onClose={() => setShowCreateModal(false)}
                 onSuccess={handlePlaylistCreated}
             />
+
+            {/* Toast Component */}
+            <Toast />
         </SafeAreaView>
     );
 }

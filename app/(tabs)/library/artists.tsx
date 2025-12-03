@@ -1,13 +1,7 @@
 import { IconSymbol } from "@/components/ui/icon-symbol";
+import { Stack, useRouter } from "expo-router";
+import { useState } from "react";
 import {
-    FollowedArtist,
-    followingService,
-} from "@/services/following/following.service";
-import { Stack, useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
-import {
-    ActivityIndicator,
-    Alert,
     Image,
     ScrollView,
     Text,
@@ -15,142 +9,130 @@ import {
     TouchableOpacity,
     View,
 } from "react-native";
+import Animated, {
+    FadeIn,
+    FadeInDown,
+    FadeInUp,
+} from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
+import Toast from "react-native-toast-message";
+
+interface Artist {
+    id: string;
+    name: string;
+    imageUrl: string;
+}
+
+const MOCK_FOLLOWING_ARTISTS: Artist[] = [
+    {
+        id: "1",
+        name: "The Chainsmokers",
+        imageUrl: "https://picsum.photos/200/200?random=1",
+    },
+    {
+        id: "2",
+        name: "Imagine Dragons",
+        imageUrl: "https://picsum.photos/200/200?random=2",
+    },
+    {
+        id: "4",
+        name: "Marshmello",
+        imageUrl: "https://picsum.photos/200/200?random=4",
+    },
+    {
+        id: "6",
+        name: "Đen Vâu",
+        imageUrl: "https://picsum.photos/200/200?random=6",
+    },
+];
 
 function ArtistCard({
     artist,
-    onPress,
+    index,
     onUnfollow,
 }: {
-    artist: FollowedArtist;
-    onPress: () => void;
-    onUnfollow: () => void;
+    artist: Artist;
+    index: number;
+    onUnfollow: (id: string) => void;
 }) {
     return (
-        <View className="items-center mb-6 w-[30%]">
-            <TouchableOpacity
-                onPress={onPress}
-                onLongPress={onUnfollow}
-                activeOpacity={0.7}
-            >
+        <Animated.View
+            entering={FadeInUp.delay(index * 50)
+                .springify()
+                .damping(15)
+                .stiffness(100)}
+            className="items-center mb-6"
+        >
+            <TouchableOpacity activeOpacity={0.7} className="items-center">
                 <Image
                     source={{ uri: artist.imageUrl }}
-                    className="w-24 h-24 rounded-full mb-2"
+                    className="w-32 h-32 rounded-full mb-3"
                 />
                 <Text
-                    className="text-white font-medium text-sm text-center"
-                    numberOfLines={1}
+                    className="text-white font-semibold text-base text-center px-2"
+                    numberOfLines={2}
                 >
                     {artist.name}
                 </Text>
             </TouchableOpacity>
-        </View>
+
+            <TouchableOpacity
+                className="mt-3 px-6 py-2 rounded-full bg-transparent border border-gray-600"
+                onPress={() => onUnfollow(artist.id)}
+                activeOpacity={0.7}
+            >
+                <Text className="font-semibold text-sm text-white">
+                    Đang Theo Dõi
+                </Text>
+            </TouchableOpacity>
+        </Animated.View>
     );
 }
 
 export default function ArtistsScreen() {
     const router = useRouter();
-    const [artists, setArtists] = useState<FollowedArtist[]>([]);
-    const [filteredArtists, setFilteredArtists] = useState<FollowedArtist[]>(
-        [],
-    );
+    const [artists, setArtists] = useState<Artist[]>(MOCK_FOLLOWING_ARTISTS);
     const [searchQuery, setSearchQuery] = useState("");
-    const [loading, setLoading] = useState(true);
-    const [ArtistsCount, setArtistsCount] = useState(0);
 
-    useEffect(() => {
-        loadArtists();
-    }, []);
+    const handleUnfollow = (artistId: string) => {
+        const artist = artists.find((a) => a.id === artistId);
+        if (!artist) return;
 
-    useFocusEffect(
-        useCallback(() => {
-            loadArtistsCount();
-        }, []),
-    );
+        Toast.show({
+            type: "info",
+            text1: "Xác nhận",
+            text2: `Bỏ theo dõi ${artist.name}?`,
+            position: "top",
+            visibilityTime: 3000,
+            props: {
+                onPress: () => {
+                    setArtists((prev) => prev.filter((a) => a.id !== artistId));
+                    Toast.hide();
 
-    useEffect(() => {
-        if (searchQuery.trim()) {
-            const filtered = artists.filter((artist) =>
-                artist.name.toLowerCase().includes(searchQuery.toLowerCase()),
-            );
-            setFilteredArtists(filtered);
-        } else {
-            setFilteredArtists(artists);
-        }
-    }, [searchQuery, artists]);
-
-    const loadArtists = async () => {
-        try {
-            setLoading(true);
-            const followedArtists = await followingService.getFollowedArtists();
-            setArtists(followedArtists);
-            setFilteredArtists(followedArtists);
-        } catch (error) {
-            console.error("Error loading artists:", error);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const loadArtistsCount = async () => {
-        try {
-            const count = await followingService.getFollowingCount();
-            setArtistsCount(count);
-        } catch (error) {
-            console.error("Error loading Artists count:", error);
-        }
-    };
-
-    const handleArtistPress = (artist: FollowedArtist) => {
-        router.push({
-            pathname: "/(tabs)/search/artist/[name]" as any,
-            params: {
-                id: artist.id,
-                name: artist.name,
-                img: artist.imageUrl,
+                    Toast.show({
+                        type: "success",
+                        text1: "Đã bỏ theo dõi",
+                        text2: `Bạn đã bỏ theo dõi ${artist.name}`,
+                        position: "bottom",
+                        visibilityTime: 2000,
+                    });
+                },
             },
         });
     };
 
-    const handleUnfollow = (artist: FollowedArtist) => {
-        Alert.alert(
-            "Bỏ theo dõi",
-            `Bạn có chắc muốn bỏ theo dõi ${artist.name}?`,
-            [
-                {
-                    text: "Hủy",
-                    style: "cancel",
-                },
-                {
-                    text: "Bỏ theo dõi",
-                    style: "destructive",
-                    onPress: async () => {
-                        try {
-                            await followingService.unfollowArtist(artist.id);
-                            await loadArtists();
-                            Alert.alert(
-                                "Thành công",
-                                `Đã bỏ theo dõi ${artist.name}`,
-                            );
-                        } catch (error) {
-                            Alert.alert("Lỗi", "Không thể bỏ theo dõi");
-                        }
-                    },
-                },
-            ],
-        );
-    };
-
-    const handleAddMore = () => {
-        router.push("/(tabs)/search");
-    };
+    const filteredArtists = artists.filter((artist) =>
+        artist.name.toLowerCase().includes(searchQuery.toLowerCase()),
+    );
 
     return (
         <SafeAreaView className="flex-1 bg-black" edges={["top"]}>
             <Stack.Screen options={{ headerShown: false }} />
 
-            {/* Header */}
-            <View className="px-5 pt-3 pb-4">
+            <Animated.View
+                entering={FadeInDown.duration(300)}
+                className="px-5 pt-3 pb-4"
+            >
                 <View className="flex-row items-center mb-4">
                     <TouchableOpacity
                         onPress={() => router.back()}
@@ -162,117 +144,83 @@ export default function ArtistsScreen() {
                             color="#fff"
                         />
                     </TouchableOpacity>
-                    <Text className="text-white text-2xl font-bold">
-                        Artists Following
+                    <Text className="text-white text-2xl font-bold flex-1">
+                        Nghệ Sĩ Đang Theo Dõi
                     </Text>
                 </View>
 
-                <Text className="text-blue-500 text-sm mb-4">
-                    {artists.length} nghệ sĩ đang theo dõi
+                <Text className="text-gray-400 text-sm mb-4">
+                    {filteredArtists.length} nghệ sĩ
+                    {searchQuery &&
+                        ` • Tìm thấy ${filteredArtists.length} kết quả`}
                 </Text>
 
                 {/* Search Bar */}
-                <View className="flex-row items-center gap-3">
-                    <View className="flex-1 flex-row items-center bg-gray-800 rounded-lg px-4 py-3">
-                        <IconSymbol
-                            name="magnifyingglass"
-                            size={20}
-                            color="#9ca3af"
-                        />
-                        <TextInput
-                            placeholder="Tìm kiếm"
-                            placeholderTextColor="#9ca3af"
-                            value={searchQuery}
-                            onChangeText={setSearchQuery}
-                            className="flex-1 ml-3 text-white text-base"
-                        />
-                        {searchQuery.length > 0 && (
-                            <TouchableOpacity
-                                onPress={() => setSearchQuery("")}
-                            >
-                                <IconSymbol
-                                    name="xmark.circle.fill"
-                                    size={18}
-                                    color="#9ca3af"
-                                />
-                            </TouchableOpacity>
-                        )}
-                    </View>
-                    <TouchableOpacity className="bg-gray-800 rounded-lg p-3">
-                        <IconSymbol
-                            name="arrow.up.arrow.down"
-                            size={20}
-                            color="#fff"
-                        />
-                    </TouchableOpacity>
-                </View>
-            </View>
-
-            {/* Artist Grid */}
-            {loading ? (
-                <View className="flex-1 justify-center items-center">
-                    <ActivityIndicator size="large" color="#1DB954" />
-                    <Text className="text-gray-400 mt-4">Đang tải...</Text>
-                </View>
-            ) : filteredArtists.length === 0 ? (
-                <View className="flex-1 justify-center items-center px-8">
+                <View className="flex-row items-center bg-gray-800 rounded-lg px-4 py-3">
                     <IconSymbol
-                        name="person.crop.circle.badge.plus"
-                        size={64}
-                        color="#666"
+                        name="magnifyingglass"
+                        size={20}
+                        color="#9ca3af"
                     />
-                    <Text className="text-gray-400 text-center mt-4 text-base">
-                        {searchQuery
-                            ? "Không tìm thấy nghệ sĩ"
-                            : "Bạn chưa theo dõi nghệ sĩ nào"}
-                    </Text>
-                    {!searchQuery && (
-                        <TouchableOpacity
-                            onPress={handleAddMore}
-                            className="bg-white rounded-full px-6 py-3 mt-6"
-                        >
-                            <Text className="text-black font-semibold">
-                                Khám phá nghệ sĩ
-                            </Text>
+                    <TextInput
+                        placeholder="Tìm kiếm nghệ sĩ..."
+                        placeholderTextColor="#9ca3af"
+                        className="flex-1 ml-3 text-white text-base"
+                        value={searchQuery}
+                        onChangeText={setSearchQuery}
+                    />
+                    {searchQuery.length > 0 && (
+                        <TouchableOpacity onPress={() => setSearchQuery("")}>
+                            <IconSymbol
+                                name="xmark.circle.fill"
+                                size={20}
+                                color="#9ca3af"
+                            />
                         </TouchableOpacity>
                     )}
                 </View>
-            ) : (
-                <ScrollView
-                    className="flex-1 px-5"
-                    showsVerticalScrollIndicator={false}
-                >
-                    <View className="flex-row flex-wrap justify-between">
-                        {filteredArtists.map((artist) => (
-                            <ArtistCard
-                                key={artist.id}
-                                artist={artist}
-                                onPress={() => handleArtistPress(artist)}
-                                onUnfollow={() => handleUnfollow(artist)}
-                            />
-                        ))}
+            </Animated.View>
 
-                        {/* Add More Button */}
-                        <View className="items-center mb-6 w-[30%]">
-                            <TouchableOpacity
-                                className="w-24 h-24 rounded-full bg-gray-800 items-center justify-center mb-2"
-                                onPress={handleAddMore}
-                            >
-                                <IconSymbol
-                                    name="plus"
-                                    size={32}
-                                    color="#fff"
-                                />
-                            </TouchableOpacity>
-                            <Text className="text-white font-medium text-sm">
-                                Thêm mới
+            <ScrollView
+                className="flex-1 px-5"
+                showsVerticalScrollIndicator={false}
+            >
+                {filteredArtists.length === 0 ? (
+                    <Animated.View
+                        entering={FadeIn.duration(300)}
+                        className="flex-1 items-center justify-center py-20"
+                    >
+                        <IconSymbol name="person.2" size={64} color="#666" />
+                        <Text className="text-gray-400 mt-4 text-center text-base">
+                            {searchQuery
+                                ? "Không tìm thấy nghệ sĩ"
+                                : "Bạn chưa theo dõi nghệ sĩ nào"}
+                        </Text>
+                        {!searchQuery && (
+                            <Text className="text-gray-500 mt-2 text-center text-sm px-8">
+                                Khám phá và theo dõi nghệ sĩ yêu thích của bạn
                             </Text>
-                        </View>
+                        )}
+                    </Animated.View>
+                ) : (
+                    <View className="flex-row flex-wrap justify-between">
+                        {filteredArtists.map((artist, index) => (
+                            <View key={artist.id} className="w-[48%]">
+                                <ArtistCard
+                                    artist={artist}
+                                    index={index}
+                                    onUnfollow={handleUnfollow}
+                                />
+                            </View>
+                        ))}
                     </View>
+                )}
 
-                    <View className="h-24" />
-                </ScrollView>
-            )}
+                <View className="h-32" />
+            </ScrollView>
+
+            {/* Toast Component */}
+            <Toast />
         </SafeAreaView>
     );
 }

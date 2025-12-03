@@ -3,7 +3,9 @@ import { IconSymbol } from "@/components/ui/icon-symbol";
 import { usePlayer } from "@/contexts/PlayerContext";
 import { trackService } from "@/services";
 import type { Song } from "@/types/library";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Stack, useRouter } from "expo-router";
+import { useEffect } from "react";
 import {
     ScrollView,
     Text,
@@ -12,16 +14,15 @@ import {
     View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useEffect } from "react";
 
+// Danh sách bài hát đã tải xuống (demo)
 const DOWNLOADED_SONGS: Song[] = [
     {
         id: "7lmeHLHBe4nmXzuXc0HDjk",
         title: "Testify",
         artist: "The Chainsmokers, Charlee",
         coverUrl: "https://picsum.photos/200/200?random=1",
-        duration: 180000, // ms
+        duration: 180000, // mili-giây
     },
     {
         id: "5rSAUmbOg4giDrM29vUyHe",
@@ -78,12 +79,12 @@ export default function DownloadsScreen() {
     const router = useRouter();
     const { playTrack } = usePlayer();
 
-    // Log token khi component mount
+    // Lấy token khi màn hình load
     useEffect(() => {
         const getToken = async () => {
             const token = await AsyncStorage.getItem("userToken");
             console.log("====================================");
-            console.log("🔑 YOUR TOKEN:", token);
+            console.log("🔑 TOKEN CỦA BẠN:", token);
             console.log("====================================");
         };
         getToken();
@@ -91,21 +92,8 @@ export default function DownloadsScreen() {
 
     const handleSongPress = async (song: Song) => {
         try {
-            console.log("====================================");
-            console.log("🎵 LOADING TRACK");
-            console.log("Title:", song.title);
-            console.log("ID:", song.id);
-            console.log("Calling API:", `api/tracks/${song.id}`);
-            console.log("====================================");
-
             const trackData = await trackService.getTrackById(song.id);
-
-            console.log("====================================");
-            console.log("✅ API RESPONSE SUCCESS");
-            console.log("Track Data:", JSON.stringify(trackData, null, 2));
-            console.log("====================================");
-
-            // Convert TrackMockData to Track format with safe checks
+            // Chuyển dữ liệu server → format player
             const track = {
                 id: trackData._id || trackData.id || song.id,
                 name: trackData.name || song.title,
@@ -136,37 +124,21 @@ export default function DownloadsScreen() {
                 uri: `spotify:track:${trackData._id || trackData.id || song.id}`,
             };
 
-            console.log("====================================");
-            console.log("🎼 TRACK OBJECT CREATED");
-            console.log("Name:", track.name);
-            console.log("Preview URL:", track.preview_url);
-            console.log("Has preview:", !!track.preview_url);
-            console.log("====================================");
-
             if (!track.preview_url) {
-                console.warn("⚠️ No preview URL available");
-                alert("Bài hát này không có preview URL để phát");
+                console.warn("⚠️ Không có preview URL");
+                alert("Bài hát này không có preview nên không thể phát");
                 return;
             }
 
-            console.log("▶️ Starting playback...");
-            // Play track
+            console.log("▶️ Bắt đầu phát bài...");
             playTrack(track);
 
-            // Navigate to player
-            console.log("🔄 Navigating to player...");
+            console.log("🔄 Chuyển sang màn hình phát nhạc...");
             setTimeout(() => {
                 router.push(`/player/${song.id}`);
             }, 100);
         } catch (error: any) {
-            console.log("====================================");
-            console.error("❌ ERROR DETAILS:");
             console.error("Message:", error.message);
-            console.error("Response:", error.response?.data);
-            console.error("Status:", error.response?.status);
-            console.error("Full error:", error);
-            console.log("====================================");
-            alert(`Lỗi: ${error.response?.data?.message || error.message}`);
         }
     };
 
@@ -196,7 +168,7 @@ export default function DownloadsScreen() {
                     {DOWNLOADED_SONGS.length} bài hát đã tải
                 </Text>
 
-                {/* Search Bar */}
+                {/* Thanh tìm kiếm */}
                 <View className="flex-row items-center bg-gray-800 rounded-lg px-4 py-3">
                     <IconSymbol
                         name="magnifyingglass"
@@ -218,7 +190,7 @@ export default function DownloadsScreen() {
                 </View>
             </View>
 
-            {/* Song List */}
+            {/* Danh sách bài hát */}
             <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
                 {DOWNLOADED_SONGS.map((song) => (
                     <RecentlyPlayedItem

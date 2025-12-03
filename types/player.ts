@@ -34,11 +34,6 @@ export interface TrackMockData {
     album_id: string;
     artists: string[]; // mảng string
     artist_ids: string[]; // mảng string
-    track_number: number;
-    disc_number: number;
-    explicit: boolean;
-    year: number;
-    release_date: string; // ISO date dạng string
     preview_url: string;
     lyrics?: LyricLine[];
 }
@@ -52,4 +47,13 @@ export interface PlayerState {
     volume: number;
     repeat: "off" | "track" | "context";
     shuffle: boolean;
+}
+
+export interface LikedSong {
+    _id: string;
+    user: string;
+    track: TrackMockData;
+    addedAt: string;
+    createdAt: string;
+    updatedAt: string;
 }

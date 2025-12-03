@@ -9,28 +9,28 @@ import { SafeAreaView } from "react-native-safe-area-context";
 const LIBRARY_CATEGORIES = [
     {
         id: "1",
-        title: "Liked Songs",
+        title: "Bài hát đã thích",
         count: 120,
         icon: "heart.fill",
         route: "/library/liked-songs",
     },
     {
         id: "2",
-        title: "Downloads",
+        title: "Đã tải xuống",
         count: 210,
         icon: "arrow.down.circle.fill",
         route: "/library/downloads",
     },
     {
         id: "3",
-        title: "Playlists",
+        title: "Danh sách phát",
         count: 12,
         icon: "music.note.list",
         route: "/library/playlists",
     },
     {
         id: "4",
-        title: "Artists",
+        title: "Nghệ sĩ",
         count: 9,
         icon: "person.fill",
         route: "/library/artists",
@@ -74,7 +74,6 @@ export default function LibraryScreen() {
             <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
                 <LibraryHeader />
 
-                {/* Library Categories Grid */}
                 <View className="px-4 mb-6">
                     <View className="flex-row mb-3">
                         <LibraryCard {...LIBRARY_CATEGORIES[0]} />
@@ -86,15 +85,14 @@ export default function LibraryScreen() {
                     </View>
                 </View>
 
-                {/* Recently Played Section */}
                 <View className="mb-6">
                     <View className="flex-row justify-between items-center px-5 mb-3">
                         <Text className="text-white text-xl font-bold">
-                            Recently Played
+                            Đã nghe gần đây
                         </Text>
                         <TouchableOpacity>
                             <Text className="text-gray-400 text-sm font-medium">
-                                See more
+                                Xem thêm
                             </Text>
                         </TouchableOpacity>
                     </View>
@@ -103,13 +101,12 @@ export default function LibraryScreen() {
                         <RecentlyPlayedItem
                             key={song.id}
                             song={song}
-                            onPress={() => console.log("Play:", song.title)}
-                            onMorePress={() => console.log("More:", song.title)}
+                            onPress={() => console.log("Phát:", song.title)}
+                            onMorePress={() => console.log("Thêm:", song.title)}
                         />
                     ))}
                 </View>
 
-                {/* Bottom padding for tab bar */}
                 <View className="h-24" />
             </ScrollView>
         </SafeAreaView>
