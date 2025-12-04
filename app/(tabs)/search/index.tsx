@@ -1,3 +1,4 @@
+import FollowButton from "@/components/artist/FollowButton";
 import TrackMenuModal from "@/components/ui/TrackMenuModal";
 import { usePlayer } from "@/contexts/PlayerContext";
 import { searchCategoryPlaylistIds } from "@/data/searchCategoryPlaylistIds";
@@ -31,10 +32,13 @@ export default function SearchScreen() {
     const [loadingTrackId, setLoadingTrackId] = useState<string | null>(null);
     const [selectedTrack, setSelectedTrack] = useState<any>(null);
     const [showMenu, setShowMenu] = useState(false);
+    const [activeFilter, setActiveFilter] = useState<string>("all");
 
     const { history, addHistory, removeHistoryItem, clearHistory } =
         useSearchHistory();
     const { result, loading, onSearch } = useSearch();
+
+    const filters = ["Bài hát", "Danh sách phát", "Nghệ sĩ", "Podcast"];
 
     // Load trending artists khi component mount
     useEffect(() => {
@@ -141,9 +145,40 @@ export default function SearchScreen() {
                     )}
                 </View>
 
+                {/* FILTERS - Hiển thị khi có focus vào ô tìm kiếm */}
+                {focused && (
+                    <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        className="mt-4"
+                    >
+                        {filters.map((filter, index) => (
+                            <TouchableOpacity
+                                key={index}
+                                onPress={() => setActiveFilter(filter)}
+                                className={`px-4 py-2 rounded-full mr-2 ${
+                                    activeFilter === filter
+                                        ? "bg-white"
+                                        : "bg-neutral-800"
+                                }`}
+                            >
+                                <Text
+                                    className={`${
+                                        activeFilter === filter
+                                            ? "text-black font-semibold"
+                                            : "text-white"
+                                    }`}
+                                >
+                                    {filter}
+                                </Text>
+                            </TouchableOpacity>
+                        ))}
+                    </ScrollView>
+                )}
+
                 {/* LỊCH SỬ TÌM KIẾM */}
                 {query.trim().length === 0 && focused && history.length > 0 && (
-                    <View className="mt-8">
+                    <View className="mt-6">
                         <View className="flex-row justify-between mb-3">
                             <Text className="text-white text-lg font-semibold">
                                 Lịch sử tìm kiếm
@@ -192,6 +227,68 @@ export default function SearchScreen() {
                     </View>
                 )}
 
+                {/* TRENDING ARTISTS KHI FOCUS VÀO Ô TÌM KIẾM */}
+                {query.trim().length === 0 && focused && (
+                    <View className="mt-6">
+                        <Text className="text-white text-xl font-bold mb-4">
+                            Nghệ sĩ hàng đầu
+                        </Text>
+
+                        {loadingTrending ? (
+                            <ActivityIndicator color="#1DB954" size="small" />
+                        ) : (
+                            <>
+                                {trendingArtists
+                                    .slice(0, 5)
+                                    .map((artist, index) => (
+                                        <TouchableOpacity
+                                            key={artist.id || index}
+                                            className="flex-row items-center mb-5"
+                                            onPress={() =>
+                                                router.push({
+                                                    pathname:
+                                                        "/(tabs)/search/artist/[name]" as any,
+                                                    params: {
+                                                        id: artist.id,
+                                                        name: artist.name,
+                                                        img:
+                                                            artist.images?.[0]
+                                                                ?.url || "",
+                                                    },
+                                                })
+                                            }
+                                        >
+                                            <Image
+                                                source={{
+                                                    uri:
+                                                        artist.images?.[0]
+                                                            ?.url ||
+                                                        "https://via.placeholder.com/100",
+                                                }}
+                                                className="w-14 h-14 rounded-full mr-4"
+                                            />
+                                            <View className="flex-1">
+                                                <Text className="text-white text-base font-medium">
+                                                    {artist.name}
+                                                </Text>
+                                                <Text className="text-gray-400 text-sm">
+                                                    Nghệ sĩ
+                                                </Text>
+                                            </View>
+                                            <FollowButton
+                                                artistId={artist.id}
+                                                artistName={artist.name}
+                                                artistImage={
+                                                    artist.images?.[0]?.url
+                                                }
+                                            />
+                                        </TouchableOpacity>
+                                    ))}
+                            </>
+                        )}
+                    </View>
+                )}
+
                 {/* LOADING */}
                 {loading && (
                     <View className="mt-4">
@@ -202,11 +299,71 @@ export default function SearchScreen() {
                 {/* SEARCH RESULT */}
                 {result && query.trim().length > 0 && (
                     <View className="mt-6">
-                        {/* Tracks */}
+                        {/* Artists - ĐƯA LÊN TRƯỚC VÀ CUỘN NGANG */}
+                        {result.artists?.items?.length > 0 && (
+                            <>
+                                <Text className="text-white text-lg font-semibold mb-3">
+                                    Nghệ sĩ
+                                </Text>
+
+                                <ScrollView
+                                    horizontal
+                                    showsHorizontalScrollIndicator={false}
+                                    className="mb-6"
+                                >
+                                    {result.artists.items.map((artist: any) => (
+                                        <TouchableOpacity
+                                            key={artist.id}
+                                            className="bg-neutral-900 rounded-lg p-4 mr-3 w-52"
+                                            onPress={() =>
+                                                router.push({
+                                                    pathname:
+                                                        "/(tabs)/search/artist/[name]" as any,
+                                                    params: {
+                                                        id: artist.id,
+                                                        name: artist.name,
+                                                        img: artist.images?.[0]
+                                                            ?.url,
+                                                    },
+                                                })
+                                            }
+                                        >
+                                            <Image
+                                                source={{
+                                                    uri:
+                                                        artist.images?.[0]
+                                                            ?.url ||
+                                                        "https://via.placeholder.com/100",
+                                                }}
+                                                className="w-16 h-16 rounded-full mb-3"
+                                            />
+                                            <Text
+                                                className="text-white text-base font-semibold mb-1"
+                                                numberOfLines={1}
+                                            >
+                                                {artist.name}
+                                            </Text>
+                                            <Text className="text-gray-400 text-xs mb-3">
+                                                Nghệ sĩ
+                                            </Text>
+                                            <FollowButton
+                                                artistId={artist.id}
+                                                artistName={artist.name}
+                                                artistImage={
+                                                    artist.images?.[0]?.url
+                                                }
+                                            />
+                                        </TouchableOpacity>
+                                    ))}
+                                </ScrollView>
+                            </>
+                        )}
+
+                        {/* Tracks - ĐƯA XUỐNG SAU */}
                         {result.tracks?.items?.length > 0 && (
                             <>
                                 <Text className="text-white text-lg font-semibold mb-3">
-                                    Tracks
+                                    Bài hát
                                 </Text>
 
                                 {result.tracks.items.map((track: any) => (
@@ -371,44 +528,6 @@ export default function SearchScreen() {
                                             />
                                         </TouchableOpacity>
                                     </View>
-                                ))}
-                            </>
-                        )}
-
-                        {/* Artists */}
-                        {result.artists?.items?.length > 0 && (
-                            <>
-                                <Text className="text-white text-lg font-semibold mt-5 mb-3">
-                                    Artists
-                                </Text>
-
-                                {result.artists.items.map((artist: any) => (
-                                    <TouchableOpacity
-                                        key={artist.id}
-                                        className="flex-row items-center mb-4"
-                                        onPress={() =>
-                                            router.push({
-                                                pathname:
-                                                    "/(tabs)/search/artist/[name]" as any,
-                                                params: {
-                                                    id: artist.id,
-                                                    name: artist.name,
-                                                    img: artist.images?.[0]
-                                                        ?.url,
-                                                },
-                                            })
-                                        }
-                                    >
-                                        <Image
-                                            source={{
-                                                uri: artist.images?.[0]?.url,
-                                            }}
-                                            className="w-16 h-16 rounded-full mr-4"
-                                        />
-                                        <Text className="text-white text-base">
-                                            {artist.name}
-                                        </Text>
-                                    </TouchableOpacity>
                                 ))}
                             </>
                         )}
