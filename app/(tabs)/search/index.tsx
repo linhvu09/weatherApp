@@ -8,12 +8,13 @@ import { artistService } from "@/services/artist/artist.service";
 import { playlistService } from "@/services/playlist/playlist.service";
 import { trackService } from "@/services/track/track.service";
 import { Ionicons } from "@expo/vector-icons";
+import { useFocusEffect } from "@react-navigation/native";
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+
 import {
     ActivityIndicator,
     Image,
-    PanResponder,
     ScrollView,
     Text,
     TextInput,
@@ -39,6 +40,19 @@ export default function SearchScreen() {
     const { result, loading, onSearch } = useSearch();
 
     const filters = ["Bài hát", "Danh sách phát", "Nghệ sĩ", "Podcast"];
+
+    // Reset trang tìm kiếm khi chuyển tab
+    useFocusEffect(
+        useCallback(() => {
+            // Reset khi vào trang
+            return () => {
+                // Cleanup khi rời trang
+                setQuery("");
+                setFocused(false);
+                setActiveFilter("all");
+            };
+        }, []),
+    );
 
     // Load trending artists khi component mount
     useEffect(() => {
@@ -69,18 +83,6 @@ export default function SearchScreen() {
         return () => clearTimeout(timeout);
     }, [query]);
 
-    // SWIPE BACK – CHỈ NHẬN VUỐT NGANG, HẠN CHẾ VUỐT CHÉO
-    const panResponder = PanResponder.create({
-        onMoveShouldSetPanResponder: (_, g) => {
-            return Math.abs(g.dx) > 20 && Math.abs(g.dx) > Math.abs(g.dy);
-        },
-        onPanResponderRelease: (_, g) => {
-            if (g.dx > 80 && Math.abs(g.dy) < 30) {
-                router.back();
-            }
-        },
-    });
-
     const categories = Object.keys(searchCategoryPlaylistIds).map((name) => {
         const playlistIds = searchCategoryPlaylistIds[name];
 
@@ -110,10 +112,7 @@ export default function SearchScreen() {
     });
 
     return (
-        <SafeAreaView
-            className="flex-1 bg-[#080808]"
-            {...panResponder.panHandlers}
-        >
+        <SafeAreaView className="flex-1 bg-[#080808]">
             <ScrollView
                 className="flex-1 px-4"
                 keyboardShouldPersistTaps="handled"
@@ -335,7 +334,7 @@ export default function SearchScreen() {
                                                             ?.url ||
                                                         "https://via.placeholder.com/100",
                                                 }}
-                                                className="w-16 h-16 rounded-full mb-3"
+                                                className="w-20 h-20 rounded-full mb-3"
                                             />
                                             <Text
                                                 className="text-white text-base font-semibold mb-1"
