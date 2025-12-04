@@ -1,7 +1,15 @@
 import { playlistService } from "@/services/playlist/playlist.service";
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Image, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import {
+    Dimensions,
+    Image,
+    ScrollView,
+    Text,
+    TouchableOpacity,
+    View,
+} from "react-native";
 
 interface ArtistItemData {
     id: number;
@@ -20,6 +28,70 @@ const artistsData: ArtistItemData[] = [
     { id: 7, playlistId: "3qK2rMseClthZl1jCNPZFY" },
     { id: 8, playlistId: "7DLfa099tFZVABgkPHPk9B" },
 ];
+
+const screenWidth = Dimensions.get("window").width;
+const itemSize = (screenWidth - 4 * 16) / 2.8;
+
+const ArtistCard = ({
+    item,
+    router,
+}: {
+    item: ArtistItemData;
+    router: any;
+}) => {
+    return (
+        <TouchableOpacity
+            key={item.id}
+            style={{ width: itemSize }}
+            className="mr-5 items-start"
+            activeOpacity={0.8}
+            onPress={() =>
+                router.push({
+                    pathname: `/(tabs)/home/playlist/${item.id}` as any,
+                    params: {
+                        albumTitle: item.title,
+                        subtitle: "Từ ca sĩ bạn theo dõi",
+                        image: item.imageUrl,
+                        playlistId: item.playlistId,
+                    },
+                })
+            }
+        >
+            <View
+                style={{ width: itemSize, height: itemSize }}
+                className="bg-white/10 rounded-xl overflow-hidden mb-2 shadow-lg"
+            >
+                {item.imageUrl ? (
+                    <Image
+                        source={{ uri: item.imageUrl }}
+                        className="w-full h-full"
+                        resizeMode="cover"
+                    />
+                ) : (
+                    <View className="w-full h-full bg-gray-600 justify-center items-center">
+                        <Text className="text-white text-xl font-bold">♫</Text>
+                    </View>
+                )}
+            </View>
+
+            <View className="h-[36px] justify-start">
+                <Text
+                    className="text-white text-sm font-semibold tracking-tight"
+                    numberOfLines={2}
+                >
+                    {item.title}
+                </Text>
+            </View>
+
+            <Text
+                className="text-gray-500 text-xs font-medium mt-1"
+                numberOfLines={1}
+            >
+                Playlist
+            </Text>
+        </TouchableOpacity>
+    );
+};
 
 export default function ArtistsYouFollow() {
     const router = useRouter();
@@ -45,68 +117,46 @@ export default function ArtistsYouFollow() {
         fetchPlaylistInfo();
     }, []);
 
+    const handleSeeAllPress = () => {
+        router.push({
+            pathname: `/(tabs)/home/list/playlist-list-view` as any,
+            params: {
+                title: "Từ ca sĩ bạn theo dõi",
+                playlists: JSON.stringify(artists),
+            },
+        });
+    };
+
     return (
-        <View className="bg-transparent py-4 pl-2 pt-0">
+        <View className="bg-transparent pt-4 pl-2">
             <View className="flex-row justify-between items-center mb-4 px-4">
-                <Text className="text-gray-200 text-3xl">
+                <Text className="text-white text-2xl font-bold">
                     Từ ca sĩ bạn theo dõi
                 </Text>
+
                 <TouchableOpacity
-                    onPress={() => {
-                        router.push({
-                            pathname:
-                                `/(tabs)/home/list/playlist-list-view` as any,
-                            params: {
-                                title: "Từ ca sĩ bạn theo dõi",
-                                playlists: JSON.stringify(artists),
-                            },
-                        });
-                    }}
+                    onPress={handleSeeAllPress}
+                    className="flex-row items-center py-1 pr-1"
+                    activeOpacity={0.6}
                 >
-                    <Text className="text-gray-400 text-base font-semibold">
+                    <Text className="text-gray-400 text-sm font-semibold mr-1">
                         Xem tất cả
                     </Text>
+                    <Ionicons
+                        name="chevron-forward"
+                        size={16}
+                        color="rgb(156 163 175)"
+                    />
                 </TouchableOpacity>
             </View>
 
             <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ paddingLeft: 16 }}
+                contentContainerStyle={{ paddingHorizontal: 16 }}
             >
                 {artists.slice(0, 6).map((item) => (
-                    <TouchableOpacity
-                        key={item.id}
-                        className="mr-6 w-40"
-                        activeOpacity={0.6}
-                        onPress={() =>
-                            router.push({
-                                pathname:
-                                    `/(tabs)/home/playlist/${item.id}` as any,
-                                params: {
-                                    albumTitle: item.title,
-                                    subtitle: "Từ ca sĩ bạn theo dõi",
-                                    image: item.imageUrl,
-                                    playlistId: item.playlistId,
-                                },
-                            })
-                        }
-                    >
-                        <View className="w-full aspect-square rounded-lg overflow-hidden mb-2">
-                            {item.imageUrl ? (
-                                <Image
-                                    source={{ uri: item.imageUrl }}
-                                    className="w-full h-full"
-                                    resizeMode="cover"
-                                />
-                            ) : (
-                                <View className="w-full h-full bg-gray-700" />
-                            )}
-                        </View>
-                        <Text className="text-white text-sm" numberOfLines={2}>
-                            {item.title}
-                        </Text>
-                    </TouchableOpacity>
+                    <ArtistCard key={item.id} item={item} router={router} />
                 ))}
             </ScrollView>
         </View>

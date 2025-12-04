@@ -1,3 +1,4 @@
+import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import {
     FlatList,
@@ -9,8 +10,8 @@ import {
     View,
 } from "react-native";
 
-const CARD_WIDTH = 360;
-const CARD_HEIGHT = 192;
+const CARD_WIDTH = 320;
+const CARD_HEIGHT = 180;
 
 interface AlbumData {
     id: string;
@@ -88,7 +89,7 @@ function AlbumItem({ item }: { item: AlbumData }) {
         <TouchableOpacity
             onPress={handlePress}
             style={{ width: CARD_WIDTH, height: CARD_HEIGHT }}
-            className="mr-3 rounded-3xl overflow-hidden relative"
+            className="mr-4 rounded-2xl overflow-hidden relative shadow-lg shadow-black/50"
         >
             <Image
                 source={item.image}
@@ -96,24 +97,31 @@ function AlbumItem({ item }: { item: AlbumData }) {
                 resizeMode="cover"
             />
 
-            <View className="absolute inset-0 flex-row bg-black/30">
-                <View className="flex-1 justify-center p-4">
-                    <Text
-                        className="text-gray-300 text-lg font-semibold mb-1"
-                        numberOfLines={1}
-                    >
-                        {item.subtitle}
-                    </Text>
+            <LinearGradient
+                colors={["transparent", "rgba(0,0,0,0.8)"]}
+                style={{
+                    position: "absolute",
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    height: "80%",
+                }}
+            />
 
-                    <Text
-                        className="text-white text-3xl font-extrabold leading-9 drop-shadow-lg"
-                        numberOfLines={3}
-                    >
-                        {item.title}
-                    </Text>
-                </View>
+            <View className="absolute bottom-0 left-0 right-0 p-4">
+                <Text
+                    className="text-gray-200 text-sm font-medium mb-1"
+                    numberOfLines={1}
+                >
+                    {item.subtitle}
+                </Text>
 
-                <View className="flex-1" />
+                <Text
+                    className="text-white text-2xl font-bold leading-7"
+                    numberOfLines={2}
+                >
+                    {item.title}
+                </Text>
             </View>
         </TouchableOpacity>
     );
@@ -125,8 +133,8 @@ const renderAlbumItem: ListRenderItem<AlbumData> = ({ item }) => (
 
 export default function FeaturingToday() {
     return (
-        <View className="bg-transparent py-4 dark:bg-transparent pl-2 pt-6">
-            <Text className="text-gray-200 text-3xl mb-4 px-4 ">
+        <View className="bg-transparent pt-6">
+            <Text className="text-white text-2xl font-bold mb-4 px-4 ">
                 Nổi bật hôm nay
             </Text>
 
@@ -140,7 +148,7 @@ export default function FeaturingToday() {
                     paddingHorizontal: 16,
                     paddingBottom: 10,
                 }}
-                snapToInterval={CARD_WIDTH + 12}
+                snapToInterval={CARD_WIDTH + 16}
                 decelerationRate="fast"
             />
         </View>

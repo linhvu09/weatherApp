@@ -138,7 +138,7 @@ const PlaylistCard: React.FC<PlaylistCardProps> = ({
                         <View className="flex-row items-center justify-between mt-2">
                             <View>
                                 <Text className="text-gray-400 text-sm mb-2">
-                                    {playlistData.songCount} songs
+                                    {playlistData.songCount} bài hát
                                 </Text>
                                 <View className="flex-row items-center">
                                     <TouchableOpacity className="p-2">
@@ -152,8 +152,8 @@ const PlaylistCard: React.FC<PlaylistCardProps> = ({
                                     </TouchableOpacity>
                                 </View>
                             </View>
-                            <TouchableOpacity className="bg-white rounded-full p-3 shadow shadow-black/50">
-                                <Play size={22} color="black" fill="black" />
+                            <TouchableOpacity className="bg-[#1DB954] rounded-full p-3 shadow shadow-black/50">
+                                <Play size={22} color="white" fill="white" />
                             </TouchableOpacity>
                         </View>
                     </View>
@@ -181,7 +181,7 @@ const PlaylistCard: React.FC<PlaylistCardProps> = ({
                     className="mt-5 self-end bg-white px-5 py-2 rounded-full"
                     onPress={handleSeeAll}
                 >
-                    <Text className="text-black font-semibold">See All</Text>
+                    <Text className="text-black font-semibold">Xem tất cả</Text>
                 </TouchableOpacity>
             </View>
         </LinearGradient>

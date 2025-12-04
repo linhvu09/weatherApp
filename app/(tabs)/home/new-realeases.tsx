@@ -1,5 +1,6 @@
 import { playlistService } from "@/services/playlist/playlist.service";
 import { SimplifiedTrack } from "@/types/playlist";
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
@@ -13,54 +14,62 @@ import {
 } from "react-native";
 
 const SPOTIFY_NEW_RELEASES_PLAYLIST_ID = "6jdTMw4K4W55JdRzzrxgei";
+const TRACK_CARD_HEIGHT = 75;
+const FLOATING_CARD_BG = "#2A2A2A";
 
-function PlaylistCard({ item }: { item: SimplifiedTrack }): React.JSX.Element {
-    const ITEM_SIZE = 112;
-    const PLAY_BUTTON_SIZE = 35;
+function TrackPillCard({ item }: { item: SimplifiedTrack }): React.JSX.Element {
     const imageUrl =
         item.imageUrl || "https://via.placeholder.com/160.png?text=No+Image";
+    const artistName = item.artistName || "Unknown Artist";
+    const title = item.title || "Unknown Title";
 
     return (
-        <TouchableOpacity className="mr-4 w-[112px]">
+        <TouchableOpacity
+            style={{
+                height: TRACK_CARD_HEIGHT,
+                backgroundColor: FLOATING_CARD_BG,
+            }}
+            className="flex-row items-center p-3 mx-5 mb-4 rounded-xl shadow-2xl shadow-black/80 border border-white/5"
+            activeOpacity={0.8}
+        >
             <View
-                style={{ width: ITEM_SIZE, height: ITEM_SIZE }}
-                className="rounded-lg overflow-hidden relative shadow-lg"
+                style={{
+                    width: TRACK_CARD_HEIGHT - 20,
+                    height: TRACK_CARD_HEIGHT - 20,
+                }}
+                className="rounded-lg overflow-hidden border border-gray-600"
             >
                 <Image
                     source={{ uri: imageUrl }}
                     className="w-full h-full"
                     resizeMode="cover"
                 />
-
-                <View className="absolute bottom-2 left-2">
-                    <View
-                        style={{
-                            width: PLAY_BUTTON_SIZE,
-                            height: PLAY_BUTTON_SIZE,
-                        }}
-                        className="bg-white rounded-full items-center justify-center"
-                    >
-                        <Text className="text-black text-2xl font-bold ml-[2px]">
-                            ▶
-                        </Text>
-                    </View>
-                </View>
-
-                <View className="absolute inset-0 border-white/20 border-[0.5px] rounded-lg" />
             </View>
 
-            <Text
-                className="text-white text-base mt-2 text-left"
-                numberOfLines={1}
-            >
-                {item.title}
-            </Text>
+            <View className="flex-1 ml-4 justify-center py-1">
+                <Text
+                    className="text-white text-base font-bold tracking-tight"
+                    numberOfLines={1}
+                >
+                    {title}
+                </Text>
+                <Text
+                    className="text-gray-400 text-sm font-medium mt-1"
+                    numberOfLines={1}
+                >
+                    {artistName}
+                </Text>
+            </View>
+
+            <View className="ml-3 mr-1 p-2 bg-gray-600 rounded-full shadow-lg shadow-black/60">
+                <Ionicons name="play" size={18} color="#FFF" />
+            </View>
         </TouchableOpacity>
     );
 }
 
-const renderPlaylistItem: ListRenderItem<SimplifiedTrack> = ({ item }) => (
-    <PlaylistCard item={item} />
+const renderTrackPill: ListRenderItem<SimplifiedTrack> = ({ item }) => (
+    <TrackPillCard item={item} />
 );
 
 export default function NewRealeases() {
@@ -75,7 +84,7 @@ export default function NewRealeases() {
                 const result = await playlistService.getPlaylistTracksWithTotal(
                     SPOTIFY_NEW_RELEASES_PLAYLIST_ID,
                 );
-                setPreviewData(result.tracks);
+                setPreviewData(result.tracks.slice(0, 5));
             } catch (e) {
                 console.error("Failed to fetch new release preview:", e);
                 setPreviewData([]);
@@ -83,7 +92,6 @@ export default function NewRealeases() {
                 setIsLoading(false);
             }
         };
-
         fetchPreview();
     }, []);
 
@@ -91,7 +99,7 @@ export default function NewRealeases() {
         router.push({
             pathname: `/(tabs)/home/song/list-view` as any,
             params: {
-                title: "Bài hát mới ra mắt",
+                title: "Bai hat moi ra mat",
                 playlistId: SPOTIFY_NEW_RELEASES_PLAYLIST_ID,
                 sourceType: "new-releases",
             },
@@ -99,13 +107,17 @@ export default function NewRealeases() {
     };
 
     return (
-        <View className="bg-transparent py-4 dark:bg-transparent pl-2 pt-2">
-            <View className="flex-row justify-between items-center mb-4 px-4">
-                <Text className="text-gray-200 text-3xl ">
+        <View className="bg-transparent pb-6 pt-4">
+            <View className="flex-row justify-between items-end mb-6 px-5">
+                <Text className="text-white text-4xl font-extrabold tracking-tight">
                     Bài hát mới ra mắt
                 </Text>
-                <TouchableOpacity onPress={handleSeeMorePress}>
-                    <Text className="text-gray-400 text-base font-semibold">
+
+                <TouchableOpacity
+                    onPress={handleSeeMorePress}
+                    activeOpacity={0.6}
+                >
+                    <Text className="text-gray-600 text-base font-normal">
                         Xem tất cả
                     </Text>
                 </TouchableOpacity>
@@ -114,18 +126,17 @@ export default function NewRealeases() {
             {isLoading ? (
                 <ActivityIndicator
                     size="large"
-                    color="#1DB954"
-                    className="my-4"
+                    color="#AAA"
+                    className="my-10"
                 />
             ) : (
                 <FlatList
-                    data={previewData.slice(0, 6)}
-                    renderItem={renderPlaylistItem}
+                    data={previewData}
+                    renderItem={renderTrackPill}
                     keyExtractor={(item) => item.id}
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
+                    showsVerticalScrollIndicator={false}
+                    scrollEnabled={false}
                     contentContainerStyle={{
-                        paddingHorizontal: 16,
                         paddingBottom: 10,
                     }}
                 />

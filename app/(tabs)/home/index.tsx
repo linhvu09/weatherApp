@@ -36,8 +36,8 @@ export default function HomeScreen() {
                 <>
                     <FeaturingToday />
                     <RecentlyPlayed />
-                    <ArtistsYouFollow />
                     <NewRealeases />
+                    <ArtistsYouFollow />
                     <TopPlaylists />
                 </>
             )}
