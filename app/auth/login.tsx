@@ -294,7 +294,7 @@ export default function LoginScreen() {
                         >
                             {/* Back Button */}
                             <TouchableOpacity
-                                onPress={() => router.back()}
+                                onPress={() => router.push("/auth/welcome")}
                                 className="mb-8"
                                 style={{
                                     shadowColor: "#fff",

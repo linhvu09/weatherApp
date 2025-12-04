@@ -1,7 +1,9 @@
-import { IconSymbol } from "@/components/ui/icon-symbol";
+import { artistService } from "@/services";
+import { Ionicons } from "@expo/vector-icons";
 import { Stack, useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
+    ActivityIndicator,
     Image,
     ScrollView,
     Text,
@@ -20,41 +22,25 @@ import Toast from "react-native-toast-message";
 interface Artist {
     id: string;
     name: string;
-    imageUrl: string;
+    images: { url: string }[];
+    followers?: { total: number };
+    followedAt?: string;
 }
-
-const MOCK_FOLLOWING_ARTISTS: Artist[] = [
-    {
-        id: "1",
-        name: "The Chainsmokers",
-        imageUrl: "https://picsum.photos/200/200?random=1",
-    },
-    {
-        id: "2",
-        name: "Imagine Dragons",
-        imageUrl: "https://picsum.photos/200/200?random=2",
-    },
-    {
-        id: "4",
-        name: "Marshmello",
-        imageUrl: "https://picsum.photos/200/200?random=4",
-    },
-    {
-        id: "6",
-        name: "Đen Vâu",
-        imageUrl: "https://picsum.photos/200/200?random=6",
-    },
-];
 
 function ArtistCard({
     artist,
     index,
     onUnfollow,
+    onPress,
 }: {
     artist: Artist;
     index: number;
     onUnfollow: (id: string) => void;
+    onPress: (artist: Artist) => void;
 }) {
+    const imageUrl =
+        artist.images?.[0]?.url || "https://picsum.photos/200/200?random=1";
+
     return (
         <Animated.View
             entering={FadeInUp.delay(index * 50)
@@ -63,9 +49,13 @@ function ArtistCard({
                 .stiffness(100)}
             className="items-center mb-6"
         >
-            <TouchableOpacity activeOpacity={0.7} className="items-center">
+            <TouchableOpacity
+                activeOpacity={0.7}
+                className="items-center"
+                onPress={() => onPress(artist)}
+            >
                 <Image
-                    source={{ uri: artist.imageUrl }}
+                    source={{ uri: imageUrl }}
                     className="w-32 h-32 rounded-full mb-3"
                 />
                 <Text
@@ -74,6 +64,11 @@ function ArtistCard({
                 >
                     {artist.name}
                 </Text>
+                {artist.followers && (
+                    <Text className="text-gray-400 text-xs mt-1">
+                        {artist.followers.total.toLocaleString()} người theo dõi
+                    </Text>
+                )}
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -91,39 +86,83 @@ function ArtistCard({
 
 export default function ArtistsScreen() {
     const router = useRouter();
-    const [artists, setArtists] = useState<Artist[]>(MOCK_FOLLOWING_ARTISTS);
+    const [artists, setArtists] = useState<Artist[]>([]);
     const [searchQuery, setSearchQuery] = useState("");
+    const [loading, setLoading] = useState(true);
 
-    const handleUnfollow = (artistId: string) => {
+    useEffect(() => {
+        loadFollowedArtists();
+    }, []);
+
+    const loadFollowedArtists = async () => {
+        try {
+            setLoading(true);
+            const followedArtists = await artistService.getFollowedArtists();
+            setArtists(followedArtists);
+
+            Toast.show({
+                type: "success",
+                text1: "Thành công",
+                text2: `Đã tải ${followedArtists.length} nghệ sĩ`,
+                position: "top",
+                visibilityTime: 2000,
+            });
+        } catch (error: any) {
+            console.error("Lỗi tải danh sách nghệ sĩ:", error);
+            Toast.show({
+                type: "error",
+                text1: "Lỗi",
+                text2: error.message || "Không thể tải danh sách nghệ sĩ",
+                position: "top",
+            });
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleUnfollow = async (artistId: string) => {
         const artist = artists.find((a) => a.id === artistId);
         if (!artist) return;
 
-        Toast.show({
-            type: "info",
-            text1: "Xác nhận",
-            text2: `Bỏ theo dõi ${artist.name}?`,
-            position: "top",
-            visibilityTime: 3000,
-            props: {
-                onPress: () => {
-                    setArtists((prev) => prev.filter((a) => a.id !== artistId));
-                    Toast.hide();
+        try {
+            await artistService.unfollowArtist(artistId);
+            setArtists((prev) => prev.filter((a) => a.id !== artistId));
 
-                    Toast.show({
-                        type: "success",
-                        text1: "Đã bỏ theo dõi",
-                        text2: `Bạn đã bỏ theo dõi ${artist.name}`,
-                        position: "bottom",
-                        visibilityTime: 2000,
-                    });
-                },
-            },
-        });
+            Toast.show({
+                type: "success",
+                text1: "Đã bỏ theo dõi",
+                text2: `Bạn đã bỏ theo dõi ${artist.name}`,
+                position: "bottom",
+                visibilityTime: 2000,
+            });
+        } catch (error: any) {
+            Toast.show({
+                type: "error",
+                text1: "Lỗi",
+                text2: error.message || "Không thể bỏ theo dõi nghệ sĩ",
+                position: "top",
+            });
+        }
+    };
+
+    const handleArtistPress = (artist: Artist) => {
+        router.push(`/(tabs)/library/artist/${artist.name}?id=${artist.id}`);
     };
 
     const filteredArtists = artists.filter((artist) =>
         artist.name.toLowerCase().includes(searchQuery.toLowerCase()),
     );
+
+    if (loading) {
+        return (
+            <SafeAreaView className="flex-1 bg-black items-center justify-center">
+                <ActivityIndicator size="large" color="#1DB954" />
+                <Text className="text-gray-400 mt-4 text-base">
+                    Đang tải...
+                </Text>
+            </SafeAreaView>
+        );
+    }
 
     return (
         <SafeAreaView className="flex-1 bg-black" edges={["top"]}>
@@ -138,11 +177,7 @@ export default function ArtistsScreen() {
                         onPress={() => router.back()}
                         className="mr-4"
                     >
-                        <IconSymbol
-                            name="chevron.left"
-                            size={24}
-                            color="#fff"
-                        />
+                        <Ionicons name="chevron-back" size={24} color="#fff" />
                     </TouchableOpacity>
                     <Text className="text-white text-2xl font-bold flex-1">
                         Nghệ Sĩ Đang Theo Dõi
@@ -157,11 +192,7 @@ export default function ArtistsScreen() {
 
                 {/* Search Bar */}
                 <View className="flex-row items-center bg-gray-800 rounded-lg px-4 py-3">
-                    <IconSymbol
-                        name="magnifyingglass"
-                        size={20}
-                        color="#9ca3af"
-                    />
+                    <Ionicons name="search" size={20} color="#9ca3af" />
                     <TextInput
                         placeholder="Tìm kiếm nghệ sĩ..."
                         placeholderTextColor="#9ca3af"
@@ -171,8 +202,8 @@ export default function ArtistsScreen() {
                     />
                     {searchQuery.length > 0 && (
                         <TouchableOpacity onPress={() => setSearchQuery("")}>
-                            <IconSymbol
-                                name="xmark.circle.fill"
+                            <Ionicons
+                                name="close-circle"
                                 size={20}
                                 color="#9ca3af"
                             />
@@ -190,17 +221,19 @@ export default function ArtistsScreen() {
                         entering={FadeIn.duration(300)}
                         className="flex-1 items-center justify-center py-20"
                     >
-                        <IconSymbol name="person.2" size={64} color="#666" />
-                        <Text className="text-gray-400 mt-4 text-center text-base">
+                        <View className="bg-neutral-900 rounded-full p-8 mb-6">
+                            <Ionicons name="person" size={64} color="#666" />
+                        </View>
+                        <Text className="text-white text-xl font-bold mb-2">
                             {searchQuery
                                 ? "Không tìm thấy nghệ sĩ"
-                                : "Bạn chưa theo dõi nghệ sĩ nào"}
+                                : "Chưa theo dõi nghệ sĩ nào"}
                         </Text>
-                        {!searchQuery && (
-                            <Text className="text-gray-500 mt-2 text-center text-sm px-8">
-                                Khám phá và theo dõi nghệ sĩ yêu thích của bạn
-                            </Text>
-                        )}
+                        <Text className="text-gray-400 text-center text-base px-8">
+                            {searchQuery
+                                ? "Thử tìm kiếm với từ khóa khác"
+                                : "Khám phá và theo dõi nghệ sĩ yêu thích của bạn"}
+                        </Text>
                     </Animated.View>
                 ) : (
                     <View className="flex-row flex-wrap justify-between">
@@ -210,6 +243,7 @@ export default function ArtistsScreen() {
                                     artist={artist}
                                     index={index}
                                     onUnfollow={handleUnfollow}
+                                    onPress={handleArtistPress}
                                 />
                             </View>
                         ))}
@@ -219,7 +253,6 @@ export default function ArtistsScreen() {
                 <View className="h-32" />
             </ScrollView>
 
-            {/* Toast Component */}
             <Toast />
         </SafeAreaView>
     );
