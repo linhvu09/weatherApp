@@ -6,7 +6,6 @@ import type {
 } from "@/types/auth";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as WebBrowser from "expo-web-browser";
-import { Alert } from "react-native";
 import { userApiClient } from "../api-user-be";
 
 WebBrowser.maybeCompleteAuthSession();
@@ -68,7 +67,7 @@ class AuthService {
         }
     }
 
-    async loginWithGoogle(): Promise<AuthResponse> {
+    async loginWithGoogle(): Promise<AuthResponse | any> {
         try {
             const baseUrl = userApiClient.defaults.baseURL;
             const authUrl = `${baseUrl}/api/auth/google`;
@@ -102,14 +101,13 @@ class AuthService {
 
                 return { token, user };
             } else if (result.type === "cancel") {
-                Alert.alert("Đã hủy đăng nhập");
                 return null as any;
             } else {
-                throw new Error("Đăng nhập Google thất bại");
+                return null as any;
             }
         } catch (error: any) {
             console.error("Lỗi đăng nhập Google:", error.message);
-            throw error;
+            return null as any;
         }
     }
 
@@ -148,13 +146,13 @@ class AuthService {
 
                 return { token, user };
             } else if (result.type === "cancel") {
-                throw new Error("Đã hủy đăng nhập");
+                return null as any;
             } else {
-                throw new Error("Đăng nhập Facebook thất bại");
+                return null as any;
             }
         } catch (error: any) {
             console.error("Lỗi đăng nhập Facebook:", error.message);
-            throw error;
+            return null as any;
         }
     }
 

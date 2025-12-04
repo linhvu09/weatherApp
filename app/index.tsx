@@ -20,7 +20,7 @@ export default function App() {
                 if (isLoggedIn) {
                     router.replace("/(tabs)/home");
                 } else {
-                    router.replace("/auth/login");
+                    router.replace("/auth/welcome");
                 }
             }, 1300);
         } catch (error) {

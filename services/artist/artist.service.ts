@@ -100,7 +100,7 @@ class ArtistService {
             console.log("Lấy liked songs thành công:", response.data.length);
             return response.data;
         } catch (error: any) {
-            console.error("❌ Lỗi khi tải bài hát đã thích:", error);
+            console.error("Lỗi khi tải bài hát đã thích:", error);
 
             if (error.response?.status === 403) {
                 throw new Error(
@@ -121,10 +121,10 @@ class ArtistService {
             const response = await userApiClient.post(
                 `/api/songs/${songId}/like`,
             );
-            console.log("✅ Thích bài hát thành công");
+            console.log("Thích bài hát thành công");
             return response.data;
         } catch (error: any) {
-            console.error("❌ Lỗi khi thích bài hát:", error);
+            console.error("Lỗi khi thích bài hát:", error);
 
             if (error.response?.status === 403) {
                 throw new Error("Không có quyền thực hiện thao tác này");
@@ -143,10 +143,10 @@ class ArtistService {
             const response = await userApiClient.delete(
                 `/api/songs/${songId}/unlike`,
             );
-            console.log("✅ Bỏ thích bài hát thành công");
+            console.log("Bỏ thích bài hát thành công");
             return response.data;
         } catch (error: any) {
-            console.error("❌ Lỗi khi bỏ thích bài hát:", error);
+            console.error("Lỗi khi bỏ thích bài hát:", error);
 
             if (error.response?.status === 403) {
                 throw new Error("Không có quyền thực hiện thao tác này");
