@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useFocusEffect } from "@react-navigation/native";
 import { useCallback } from "react";
 import {
+    Alert,
     Image,
     ScrollView,
     Text,
@@ -25,10 +26,12 @@ function ArtistCard({
     artist,
     index,
     onUnfollow,
+    onPress,
 }: {
     artist: FollowingArtist;
     index: number;
     onUnfollow: (id: string) => void;
+    onPress: (id: string) => void;
 }) {
     return (
         <Animated.View
@@ -38,7 +41,11 @@ function ArtistCard({
                 .stiffness(100)}
             className="items-center mb-6"
         >
-            <TouchableOpacity activeOpacity={0.7} className="items-center">
+            <TouchableOpacity
+                activeOpacity={0.7}
+                className="items-center"
+                onPress={() => onPress(artist.id)}
+            >
                 <Image
                     source={{ uri: artist.imageUrl }}
                     className="w-32 h-32 rounded-full mb-3"
@@ -100,41 +107,26 @@ export default function ArtistsScreen() {
         const artist = artists.find((a) => a.id === artistId);
         if (!artist) return;
 
-        Toast.show({
-            type: "info",
-            text1: "Xác nhận",
-            text2: `Bỏ theo dõi ${artist.name}?`,
-            position: "top",
-            visibilityTime: 3000,
-            props: {
-                onPress: async () => {
-                    try {
-                        await followingService.unfollowArtist(artistId);
-                        setArtists((prev) =>
-                            prev.filter((a) => a.id !== artistId),
-                        );
-                        Toast.hide();
+        try {
+            await followingService.unfollowArtist(artistId);
+            setArtists((prev) => prev.filter((a) => a.id !== artistId));
+        } catch (error) {
+            console.error("Error unfollowing artist:", error);
+        }
+    };
 
-                        Toast.show({
-                            type: "success",
-                            text1: "Đã bỏ theo dõi",
-                            text2: `Bạn đã bỏ theo dõi ${artist.name}`,
-                            position: "bottom",
-                            visibilityTime: 2000,
-                        });
-                    } catch (error) {
-                        console.error("Error unfollowing artist:", error);
-                        Toast.show({
-                            type: "error",
-                            text1: "Lỗi",
-                            text2: "Không thể bỏ theo dõi nghệ sĩ",
-                            position: "bottom",
-                            visibilityTime: 2000,
-                        });
-                    }
+    const handleArtistPress = (artistId: string) => {
+        const artist = artists.find((a) => a.id === artistId);
+        if (artist) {
+            router.push({
+                pathname: `/(tabs)/library/artist/[name]`,
+                params: {
+                    name: artist.name,
+                    img: artist.imageUrl,
+                    id: artist.id,
                 },
-            },
-        });
+            } as any);
+        }
     };
 
     const filteredArtists = artists.filter((artist) =>
@@ -231,6 +223,7 @@ export default function ArtistsScreen() {
                                     artist={artist}
                                     index={index}
                                     onUnfollow={handleUnfollow}
+                                    onPress={handleArtistPress}
                                 />
                             </View>
                         ))}
