@@ -17,6 +17,7 @@ import {
     View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import FollowButton from "@/components/artist/FollowButton";
 
 interface ArtistDetailViewProps {
     artistId: string;
@@ -39,8 +40,6 @@ export default function ArtistDetailView({
     const [loading, setLoading] = useState(true);
     const [loadingMore, setLoadingMore] = useState(false);
     const [offset, setOffset] = useState(0);
-    const [isFollowing, setIsFollowing] = useState(false);
-    const [followLoading, setFollowLoading] = useState(false);
 
     const limit = 20;
     const maxTotal = 50;
@@ -48,42 +47,8 @@ export default function ArtistDetailView({
     useEffect(() => {
         if (id) {
             loadAlbums();
-            // checkFollowStatus();
         }
     }, [id]);
-
-    // const checkFollowStatus = async () => {
-    //     try {
-    //         const status = await followingService.isFollowing(id);
-    //         setIsFollowing(status);
-    //     } catch (error) {
-    //         console.error("Error checking follow status:", error);
-    //     }
-    // };
-
-    // const handleFollowToggle = async () => {
-    //     try {
-    //         setFollowLoading(true);
-
-    //         const newStatus = await followingService.toggleFollow({
-    //             id,
-    //             name,
-    //             imageUrl: img,
-    //         });
-
-    //         setIsFollowing(newStatus);
-
-    //         Alert.alert(
-    //             "Thành công",
-    //             newStatus ? `Đã theo dõi ${name}` : `Đã bỏ theo dõi ${name}`,
-    //         );
-    //     } catch (error) {
-    //         console.error("Error toggling follow:", error);
-    //         Alert.alert("Lỗi", "Không thể cập nhật trạng thái theo dõi");
-    //     } finally {
-    //         setFollowLoading(false);
-    //     }
-    // };
 
     const loadAlbums = async (loadMore = false) => {
         try {
@@ -266,30 +231,11 @@ export default function ArtistDetailView({
                 </Text>
                 <View className="flex-row items-center space-x-4">
                     {/* Follow Button */}
-                    <TouchableOpacity
-                        // onPress={handleFollowToggle}
-                        disabled={followLoading}
-                        className={`rounded-full px-5 py-2 ${
-                            isFollowing
-                                ? "bg-neutral-800 border border-white/20"
-                                : "bg-white"
-                        }`}
-                    >
-                        {followLoading ? (
-                            <ActivityIndicator
-                                size="small"
-                                color={isFollowing ? "white" : "black"}
-                            />
-                        ) : (
-                            <Text
-                                className={`font-semibold ${
-                                    isFollowing ? "text-white" : "text-black"
-                                }`}
-                            >
-                                {isFollowing ? "Following" : "Follow"}
-                            </Text>
-                        )}
-                    </TouchableOpacity>
+                    <FollowButton
+                        artistId={id}
+                        artistName={name}
+                        artistImage={img}
+                    />
 
                     <TouchableOpacity className="p-2">
                         <Ionicons

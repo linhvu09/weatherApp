@@ -4,6 +4,7 @@ import { useSearchHistory } from "@/hooks/useSearchHistory";
 import { artistService } from "@/services/artist/artist.service";
 import { trackService } from "@/services/track/track.service";
 import TrackMenuModal from "@/components/ui/TrackMenuModal";
+import FollowButton from "@/components/artist/FollowButton";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
@@ -287,17 +288,13 @@ export default function SearchScreen() {
                                                     Nghệ sĩ
                                                 </Text>
                                             </View>
-                                            <TouchableOpacity
-                                                className="border border-gray-500 px-4 py-1.5 rounded-full"
-                                                onPress={(e) => {
-                                                    e.stopPropagation();
-                                                    // TODO: Implement follow/unfollow logic
-                                                }}
-                                            >
-                                                <Text className="text-white text-xs font-medium">
-                                                    Theo dõi
-                                                </Text>
-                                            </TouchableOpacity>
+                                            <FollowButton
+                                                artistId={artist.id}
+                                                artistName={artist.name}
+                                                artistImage={
+                                                    artist.images?.[0]?.url
+                                                }
+                                            />
                                         </TouchableOpacity>
                                     ))}
                             </>
@@ -315,11 +312,71 @@ export default function SearchScreen() {
                 {/* SEARCH RESULT */}
                 {result && query.trim().length > 0 && (
                     <View className="mt-6">
-                        {/* Tracks */}
+                        {/* Artists - ĐƯA LÊN TRƯỚC VÀ CUỘN NGANG */}
+                        {result.artists?.items?.length > 0 && (
+                            <>
+                                <Text className="text-white text-lg font-semibold mb-3">
+                                    Nghệ sĩ
+                                </Text>
+
+                                <ScrollView
+                                    horizontal
+                                    showsHorizontalScrollIndicator={false}
+                                    className="mb-6"
+                                >
+                                    {result.artists.items.map((artist: any) => (
+                                        <TouchableOpacity
+                                            key={artist.id}
+                                            className="bg-neutral-900 rounded-lg p-4 mr-3 w-52"
+                                            onPress={() =>
+                                                router.push({
+                                                    pathname:
+                                                        "/(tabs)/search/artist/[name]" as any,
+                                                    params: {
+                                                        id: artist.id,
+                                                        name: artist.name,
+                                                        img: artist.images?.[0]
+                                                            ?.url,
+                                                    },
+                                                })
+                                            }
+                                        >
+                                            <Image
+                                                source={{
+                                                    uri:
+                                                        artist.images?.[0]
+                                                            ?.url ||
+                                                        "https://via.placeholder.com/100",
+                                                }}
+                                                className="w-16 h-16 rounded-full mb-3"
+                                            />
+                                            <Text
+                                                className="text-white text-base font-semibold mb-1"
+                                                numberOfLines={1}
+                                            >
+                                                {artist.name}
+                                            </Text>
+                                            <Text className="text-gray-400 text-xs mb-3">
+                                                Nghệ sĩ
+                                            </Text>
+                                            <FollowButton
+                                                artistId={artist.id}
+                                                artistName={artist.name}
+                                                artistImage={
+                                                    artist.images?.[0]?.url
+                                                }
+                                            />
+                                        </TouchableOpacity>
+                                    ))}
+                                </ScrollView>
+                            </>
+                        )}
+
+                        {/* Tracks - ĐƯA XUỐNG SAU */}
                         {result.tracks?.items?.length > 0 && (
                             <>
                                 <Text className="text-white text-lg font-semibold mb-3">
-                                    Tracks
+                                    Bài hát
                                 </Text>
 
                                 {result.tracks.items.map((track: any) => (
@@ -484,44 +541,6 @@ export default function SearchScreen() {
                                             />
                                         </TouchableOpacity>
                                     </View>
-                                ))}
-                            </>
-                        )}
-
-                        {/* Artists */}
-                        {result.artists?.items?.length > 0 && (
-                            <>
-                                <Text className="text-white text-lg font-semibold mt-5 mb-3">
-                                    Artists
-                                </Text>
-
-                                {result.artists.items.map((artist: any) => (
-                                    <TouchableOpacity
-                                        key={artist.id}
-                                        className="flex-row items-center mb-4"
-                                        onPress={() =>
-                                            router.push({
-                                                pathname:
-                                                    "/(tabs)/search/artist/[name]" as any,
-                                                params: {
-                                                    id: artist.id,
-                                                    name: artist.name,
-                                                    img: artist.images?.[0]
-                                                        ?.url,
-                                                },
-                                            })
-                                        }
-                                    >
-                                        <Image
-                                            source={{
-                                                uri: artist.images?.[0]?.url,
-                                            }}
-                                            className="w-16 h-16 rounded-full mr-4"
-                                        />
-                                        <Text className="text-white text-base">
-                                            {artist.name}
-                                        </Text>
-                                    </TouchableOpacity>
                                 ))}
                             </>
                         )}

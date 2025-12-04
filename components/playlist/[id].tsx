@@ -16,6 +16,7 @@ import { formatDurationToHMS } from "@/data/formatTime";
 import { albumService } from "@/services/album/album.service";
 import { playlistService } from "@/services/playlist/playlist.service";
 import { SimplifiedTrack } from "@/types/playlist";
+import FollowButton from "@/components/artist/FollowButton";
 
 const SongItem: React.FC<{ item: SimplifiedTrack }> = ({ item }) => {
     const handleTrackPress = () => {};
@@ -383,7 +384,7 @@ export default function PlaylistDetailScreen() {
                             gap: 6,
                         }}
                     >
-                        {/* ✅ Conditional button: Delete for user playlist, Heart for Spotify */}
+                        {/* ✅ Conditional button: Delete for user playlist, Follow for Spotify */}
                         {isUserPlaylist ? (
                             <TouchableOpacity
                                 onPress={handleDeletePlaylist}
@@ -396,13 +397,11 @@ export default function PlaylistDetailScreen() {
                                 />
                             </TouchableOpacity>
                         ) : (
-                            <TouchableOpacity onPress={handleLikeToggle}>
-                                <Ionicons
-                                    name="heart-outline"
-                                    size={28}
-                                    color="white"
-                                />
-                            </TouchableOpacity>
+                            <FollowButton
+                                artistId={playlistId as string}
+                                artistName={albumTitle as string}
+                                artistImage={image as string}
+                            />
                         )}
 
                         <TouchableOpacity>
