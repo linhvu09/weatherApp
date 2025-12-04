@@ -29,10 +29,13 @@ export default function SearchScreen() {
     const [loadingTrackId, setLoadingTrackId] = useState<string | null>(null);
     const [selectedTrack, setSelectedTrack] = useState<any>(null);
     const [showMenu, setShowMenu] = useState(false);
+    const [activeFilter, setActiveFilter] = useState<string>("all");
 
     const { history, addHistory, removeHistoryItem, clearHistory } =
         useSearchHistory();
     const { result, loading, onSearch } = useSearch();
+
+    const filters = ["Bài hát", "Danh sách phát", "Nghệ sĩ", "Podcast"];
 
     // Load trending artists khi component mount
     useEffect(() => {
@@ -154,9 +157,40 @@ export default function SearchScreen() {
                     )}
                 </View>
 
+                {/* FILTERS - Hiển thị khi có focus vào ô tìm kiếm */}
+                {focused && (
+                    <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        className="mt-4"
+                    >
+                        {filters.map((filter, index) => (
+                            <TouchableOpacity
+                                key={index}
+                                onPress={() => setActiveFilter(filter)}
+                                className={`px-4 py-2 rounded-full mr-2 ${
+                                    activeFilter === filter
+                                        ? "bg-white"
+                                        : "bg-neutral-800"
+                                }`}
+                            >
+                                <Text
+                                    className={`${
+                                        activeFilter === filter
+                                            ? "text-black font-semibold"
+                                            : "text-white"
+                                    }`}
+                                >
+                                    {filter}
+                                </Text>
+                            </TouchableOpacity>
+                        ))}
+                    </ScrollView>
+                )}
+
                 {/* LỊCH SỬ TÌM KIẾM */}
                 {query.trim().length === 0 && focused && history.length > 0 && (
-                    <View className="mt-8">
+                    <View className="mt-6">
                         <View className="flex-row justify-between mb-3">
                             <Text className="text-white text-lg font-semibold">
                                 Lịch sử tìm kiếm
@@ -202,6 +236,72 @@ export default function SearchScreen() {
                                 </TouchableOpacity>
                             </View>
                         ))}
+                    </View>
+                )}
+
+                {/* TRENDING ARTISTS KHI FOCUS VÀO Ô TÌM KIẾM */}
+                {query.trim().length === 0 && focused && (
+                    <View className="mt-6">
+                        <Text className="text-white text-xl font-bold mb-4">
+                            Nghệ sĩ hàng đầu
+                        </Text>
+
+                        {loadingTrending ? (
+                            <ActivityIndicator color="#1DB954" size="small" />
+                        ) : (
+                            <>
+                                {trendingArtists
+                                    .slice(0, 5)
+                                    .map((artist, index) => (
+                                        <TouchableOpacity
+                                            key={artist.id || index}
+                                            className="flex-row items-center mb-5"
+                                            onPress={() =>
+                                                router.push({
+                                                    pathname:
+                                                        "/(tabs)/search/artist/[name]" as any,
+                                                    params: {
+                                                        id: artist.id,
+                                                        name: artist.name,
+                                                        img:
+                                                            artist.images?.[0]
+                                                                ?.url || "",
+                                                    },
+                                                })
+                                            }
+                                        >
+                                            <Image
+                                                source={{
+                                                    uri:
+                                                        artist.images?.[0]
+                                                            ?.url ||
+                                                        "https://via.placeholder.com/100",
+                                                }}
+                                                className="w-14 h-14 rounded-full mr-4"
+                                            />
+                                            <View className="flex-1">
+                                                <Text className="text-white text-base font-medium">
+                                                    {artist.name}
+                                                </Text>
+                                                <Text className="text-gray-400 text-sm">
+                                                    Nghệ sĩ
+                                                </Text>
+                                            </View>
+                                            <TouchableOpacity
+                                                className="border border-gray-500 px-4 py-1.5 rounded-full"
+                                                onPress={(e) => {
+                                                    e.stopPropagation();
+                                                    // TODO: Implement follow/unfollow logic
+                                                }}
+                                            >
+                                                <Text className="text-white text-xs font-medium">
+                                                    Theo dõi
+                                                </Text>
+                                            </TouchableOpacity>
+                                        </TouchableOpacity>
+                                    ))}
+                            </>
+                        )}
                     </View>
                 )}
 

@@ -6,7 +6,7 @@ import { artistService } from "@/services/artist/artist.service";
 import type { SimplifiedAlbumObject } from "@/types/artist";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
     ActivityIndicator,
@@ -18,14 +18,22 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-export default function ArtistDetail() {
+interface ArtistDetailViewProps {
+    artistId: string;
+    artistName: string;
+    artistImage: string;
+}
+
+export default function ArtistDetailView({
+    artistId,
+    artistName,
+    artistImage,
+}: ArtistDetailViewProps) {
     const router = useRouter();
     const { playTrack } = usePlayer();
-    const { name, img, id } = useLocalSearchParams<{
-        name: string;
-        img: string;
-        id: string;
-    }>();
+    const name = artistName;
+    const img = artistImage;
+    const id = artistId;
 
     const [albums, setAlbums] = useState<SimplifiedAlbumObject[]>([]);
     const [loading, setLoading] = useState(true);
