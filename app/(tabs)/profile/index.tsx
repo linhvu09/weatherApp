@@ -1,4 +1,4 @@
-import { authService } from "@/services";
+import { authService, followingService } from "@/services";
 import { User } from "@/types";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
@@ -40,7 +40,7 @@ export default function ProfileScreen() {
 
     useFocusEffect(
         useCallback(() => {
-            // loadFollowingCount();
+            loadFollowingCount();
         }, []),
     );
 
@@ -67,14 +67,14 @@ export default function ProfileScreen() {
         }
     };
 
-    // const loadFollowingCount = async () => {
-    //     try {
-    //         const count = await followingService.getFollowingCount();
-    //         setFollowingCount(count);
-    //     } catch (error) {
-    //         console.error("Error loading following count:", error);
-    //     }
-    // };
+    const loadFollowingCount = async () => {
+        try {
+            const count = await followingService.getFollowingCount();
+            setFollowingCount(count);
+        } catch (error) {
+            console.error("Error loading following count:", error);
+        }
+    };
 
     const handleLogout = () => {
         Alert.alert("Đăng xuất", "Bạn có chắc chắn muốn đăng xuất?", [

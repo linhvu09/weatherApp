@@ -1,6 +1,8 @@
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { Stack, useRouter } from "expo-router";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useFocusEffect } from "@react-navigation/native";
+import { useCallback } from "react";
 import {
     Image,
     ScrollView,
@@ -8,6 +10,7 @@ import {
     TextInput,
     TouchableOpacity,
     View,
+    ActivityIndicator,
 } from "react-native";
 import Animated, {
     FadeIn,
@@ -16,42 +19,14 @@ import Animated, {
 } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
-
-interface Artist {
-    id: string;
-    name: string;
-    imageUrl: string;
-}
-
-const MOCK_FOLLOWING_ARTISTS: Artist[] = [
-    {
-        id: "1",
-        name: "The Chainsmokers",
-        imageUrl: "https://picsum.photos/200/200?random=1",
-    },
-    {
-        id: "2",
-        name: "Imagine Dragons",
-        imageUrl: "https://picsum.photos/200/200?random=2",
-    },
-    {
-        id: "4",
-        name: "Marshmello",
-        imageUrl: "https://picsum.photos/200/200?random=4",
-    },
-    {
-        id: "6",
-        name: "Đen Vâu",
-        imageUrl: "https://picsum.photos/200/200?random=6",
-    },
-];
+import { followingService, FollowingArtist } from "@/services/following";
 
 function ArtistCard({
     artist,
     index,
     onUnfollow,
 }: {
-    artist: Artist;
+    artist: FollowingArtist;
     index: number;
     onUnfollow: (id: string) => void;
 }) {
@@ -91,10 +66,37 @@ function ArtistCard({
 
 export default function ArtistsScreen() {
     const router = useRouter();
-    const [artists, setArtists] = useState<Artist[]>(MOCK_FOLLOWING_ARTISTS);
+    const [artists, setArtists] = useState<FollowingArtist[]>([]);
     const [searchQuery, setSearchQuery] = useState("");
+    const [loading, setLoading] = useState(true);
 
-    const handleUnfollow = (artistId: string) => {
+    // Load danh sách nghệ sĩ đã theo dõi
+    const loadFollowingArtists = async () => {
+        try {
+            setLoading(true);
+            const followingArtists =
+                await followingService.getFollowingArtists();
+            setArtists(followingArtists);
+        } catch (error) {
+            console.error("Error loading following artists:", error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // Load khi component mount
+    useEffect(() => {
+        loadFollowingArtists();
+    }, []);
+
+    // Reload khi focus vào trang
+    useFocusEffect(
+        useCallback(() => {
+            loadFollowingArtists();
+        }, []),
+    );
+
+    const handleUnfollow = async (artistId: string) => {
         const artist = artists.find((a) => a.id === artistId);
         if (!artist) return;
 
@@ -105,17 +107,31 @@ export default function ArtistsScreen() {
             position: "top",
             visibilityTime: 3000,
             props: {
-                onPress: () => {
-                    setArtists((prev) => prev.filter((a) => a.id !== artistId));
-                    Toast.hide();
+                onPress: async () => {
+                    try {
+                        await followingService.unfollowArtist(artistId);
+                        setArtists((prev) =>
+                            prev.filter((a) => a.id !== artistId),
+                        );
+                        Toast.hide();
 
-                    Toast.show({
-                        type: "success",
-                        text1: "Đã bỏ theo dõi",
-                        text2: `Bạn đã bỏ theo dõi ${artist.name}`,
-                        position: "bottom",
-                        visibilityTime: 2000,
-                    });
+                        Toast.show({
+                            type: "success",
+                            text1: "Đã bỏ theo dõi",
+                            text2: `Bạn đã bỏ theo dõi ${artist.name}`,
+                            position: "bottom",
+                            visibilityTime: 2000,
+                        });
+                    } catch (error) {
+                        console.error("Error unfollowing artist:", error);
+                        Toast.show({
+                            type: "error",
+                            text1: "Lỗi",
+                            text2: "Không thể bỏ theo dõi nghệ sĩ",
+                            position: "bottom",
+                            visibilityTime: 2000,
+                        });
+                    }
                 },
             },
         });
@@ -185,7 +201,12 @@ export default function ArtistsScreen() {
                 className="flex-1 px-5"
                 showsVerticalScrollIndicator={false}
             >
-                {filteredArtists.length === 0 ? (
+                {loading ? (
+                    <View className="flex-1 items-center justify-center py-20">
+                        <ActivityIndicator size="large" color="#1DB954" />
+                        <Text className="text-gray-400 mt-4">Đang tải...</Text>
+                    </View>
+                ) : filteredArtists.length === 0 ? (
                     <Animated.View
                         entering={FadeIn.duration(300)}
                         className="flex-1 items-center justify-center py-20"
