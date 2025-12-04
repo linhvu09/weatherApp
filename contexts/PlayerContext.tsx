@@ -10,12 +10,13 @@ import {
 } from "react";
 
 interface PlayerContextValue extends PlayerState {
-    playTrack: (track: Track | null) => void;
+    playTrack: (track: Track | null, autoPlay?: boolean) => void;
     togglePlayPause: () => void;
     playNext: () => void;
     playPrevious: () => void;
     seekTo: (position: number) => void;
     addToQueue: (track: Track) => void;
+    addMultipleToQueue: (tracks: Track[]) => void;
     removeFromQueue: (trackId: string) => void;
     toggleShuffle: () => void;
     toggleRepeat: () => void;
@@ -36,7 +37,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     const [sound, setSound] = useState<Audio.Sound | null>(null);
 
     const playTrack = useCallback(
-        async (track: Track | null) => {
+        async (track: Track | null, autoPlay: boolean = true) => {
             if (sound) {
                 await sound.unloadAsync();
                 setSound(null);
@@ -76,13 +77,11 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
                 }
             })();
 
-            // Chỉ phát audio nếu có preview_url
+            // Chỉ phát audio nếu có preview_url VÀ autoPlay = true
             if (!track.preview_url) {
                 setIsPlaying(false);
                 return;
             }
-
-            setIsPlaying(true);
 
             await Audio.setAudioModeAsync({
                 allowsRecordingIOS: false,
@@ -96,9 +95,15 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 
             const { sound: newSound } = await Audio.Sound.createAsync(
                 { uri: track.preview_url },
-                { shouldPlay: true },
+                { shouldPlay: autoPlay },
             );
-            await newSound.playAsync();
+
+            if (autoPlay) {
+                await newSound.playAsync();
+                setIsPlaying(true);
+            } else {
+                setIsPlaying(false);
+            }
 
             setSound(newSound);
         },
@@ -193,6 +198,11 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         setQueue((prev) => [...prev, track]);
     }, []);
 
+    const addMultipleToQueue = useCallback((tracks: Track[]) => {
+        console.log("➕ Add multiple to queue:", tracks.length, "tracks");
+        setQueue((prev) => [...prev, ...tracks]);
+    }, []);
+
     const removeFromQueue = useCallback((trackId: string) => {
         setQueue((prev) => prev.filter((t) => t.id !== trackId));
     }, []);
@@ -226,6 +236,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
                 playPrevious,
                 seekTo,
                 addToQueue,
+                addMultipleToQueue,
                 removeFromQueue,
                 toggleShuffle,
                 toggleRepeat,

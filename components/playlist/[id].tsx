@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { formatDurationToHMS } from "@/data/formatTime";
+import { albumService } from "@/services/album/album.service";
 import { playlistService } from "@/services/playlist/playlist.service";
 import { SimplifiedTrack } from "@/types/playlist";
 
@@ -82,7 +83,7 @@ const SongItem: React.FC<{ item: SimplifiedTrack }> = ({ item }) => {
 
 export default function PlaylistDetailScreen() {
     const params = useLocalSearchParams();
-    const { albumTitle, subtitle, image, playlistId } = params;
+    const { albumTitle, subtitle, image, playlistId, type } = params;
 
     const [albumSongs, setAlbumSongs] = useState<SimplifiedTrack[]>([]);
     const [totalDuration, setTotalDuration] = useState(0);
@@ -139,8 +140,35 @@ export default function PlaylistDetailScreen() {
                         setAlbumSongs([]);
                         setTotalDuration(0);
                     }
+                } else if (type === "album") {
+                    setIsUserPlaylist(false);
+                    const albumTracks = await albumService.getAlbumTracks(
+                        playlistId as string,
+                    );
+
+                    const simplifiedTracks: SimplifiedTrack[] = albumTracks.map(
+                        (track: any, index: number) => ({
+                            id: `${track.id || "unknown"}-${index}`,
+                            title: track.name || track.title || "Unknown",
+                            artistName: track.artists
+                                ? track.artists
+                                      .map((a: any) => a.name)
+                                      .join(", ")
+                                : "Unknown Artist",
+                            imageUrl:
+                                track.album?.images[0]?.url ||
+                                "https://picsum.photos/200/200",
+                            duration: track.duration_ms || 180000,
+                        }),
+                    );
+
+                    setAlbumSongs(simplifiedTracks);
+                    const total = simplifiedTracks.reduce(
+                        (sum, t) => sum + t.duration,
+                        0,
+                    );
+                    setTotalDuration(total);
                 } else {
-                    // Spotify playlist
                     setIsUserPlaylist(false);
                     const trackData =
                         await playlistService.getPlaylistTracksWithTotal(
@@ -160,7 +188,7 @@ export default function PlaylistDetailScreen() {
         };
 
         fetchPlaylistSongs();
-    }, [playlistId]);
+    }, [playlistId, type]);
 
     const handleDeletePlaylist = () => {
         Alert.alert(
