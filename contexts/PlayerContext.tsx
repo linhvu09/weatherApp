@@ -1,11 +1,13 @@
 import { lyricsService } from "@/services/lyrics";
 import type { PlayerState, Track } from "@/types/player";
 import { Audio, InterruptionModeAndroid, InterruptionModeIOS } from "expo-av";
+import { Alert } from "react-native";
 import {
     createContext,
     useCallback,
     useContext,
     useEffect,
+    useRef,
     useState,
 } from "react";
 
@@ -35,6 +37,15 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     const [repeat, setRepeat] = useState<"off" | "track" | "context">("off");
     const [shuffle, setShuffle] = useState(false);
     const [sound, setSound] = useState<Audio.Sound | null>(null);
+
+    const queueRef = useRef<Track[]>([]);
+    const playTrackRef = useRef<
+        ((track: Track, autoPlay?: boolean) => void) | null
+    >(null);
+
+    useEffect(() => {
+        queueRef.current = queue;
+    }, [queue]);
 
     const playTrack = useCallback(
         async (track: Track | null, autoPlay: boolean = true) => {
@@ -96,6 +107,30 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             const { sound: newSound } = await Audio.Sound.createAsync(
                 { uri: track.preview_url },
                 { shouldPlay: autoPlay },
+                // Add onPlaybackStatusUpdate listener
+                (status) => {
+                    if (status.isLoaded && status.didJustFinish) {
+                        console.log(
+                            "🎵 Bài hát kết thúc, queue length:",
+                            queueRef.current.length,
+                        );
+                        if (queueRef.current.length > 0) {
+                            const nextTrack = queueRef.current[0];
+                            console.log(
+                                "▶️ Chuyển sang bài tiếp theo:",
+                                nextTrack.name,
+                            );
+                            setQueue((prev) => prev.slice(1));
+                            // Call playTrack for next song
+                            if (playTrackRef.current) {
+                                playTrackRef.current(nextTrack, true);
+                            }
+                        } else {
+                            console.log("⏹️ Không còn bài trong queue");
+                            setIsPlaying(false);
+                        }
+                    }
+                },
             );
 
             if (autoPlay) {
@@ -110,6 +145,11 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         [sound],
     );
 
+    // Update ref when playTrack changes
+    useEffect(() => {
+        playTrackRef.current = playTrack as any;
+    }, [playTrack]);
+
     // Cập nhật position theo thời gian thực
     useEffect(() => {
         let interval: any = null;
@@ -121,15 +161,6 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
                     if (status.isLoaded) {
                         setPosition(status.positionMillis);
                         setDuration(status.durationMillis || 0);
-
-                        // Tự động chuyển bài khi hết
-                        if (status.didJustFinish) {
-                            if (queue.length > 0) {
-                                const nextTrack = queue[0];
-                                setQueue((prev) => prev.slice(1));
-                                playTrack(nextTrack);
-                            }
-                        }
                     }
                 } catch (error) {
                     console.error("Error getting sound status:", error);
@@ -140,7 +171,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         return () => {
             if (interval) clearInterval(interval);
         };
-    }, [sound, isPlaying, queue, playTrack]);
+    }, [sound, isPlaying]);
 
     const clearPlayer = useCallback(async () => {
         if (sound) {
@@ -195,12 +226,50 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 
     const addToQueue = useCallback((track: Track) => {
         console.log("➕ Add to queue:", track.name);
-        setQueue((prev) => [...prev, track]);
+
+        setQueue((prev) => {
+            // Kiểm tra xem bài hát đã có trong queue chưa
+            const isDuplicate = prev.some((t) => t.id === track.id);
+            if (isDuplicate) {
+                console.log("⚠️ Bài hát đã có trong hàng đợi, bỏ qua");
+                // Delay Alert để đảm bảo nó hiển thị sau khi state update
+                setTimeout(() => {
+                    Alert.alert(
+                        "Đã có trong hàng đợi",
+                        `"${track.name}" đã có trong hàng đợi rồi`,
+                    );
+                }, 100);
+                return prev;
+            }
+            return [...prev, track];
+        });
     }, []);
 
     const addMultipleToQueue = useCallback((tracks: Track[]) => {
         console.log("➕ Add multiple to queue:", tracks.length, "tracks");
-        setQueue((prev) => [...prev, ...tracks]);
+
+        setQueue((prev) => {
+            // Lọc ra những bài chưa có trong queue
+            const newTracks = tracks.filter(
+                (track) => !prev.some((t) => t.id === track.id),
+            );
+            const duplicateCount = tracks.length - newTracks.length;
+
+            console.log(
+                `✅ Thêm ${newTracks.length}/${tracks.length} bài (loại bỏ trùng lặp)`,
+            );
+
+            if (duplicateCount > 0) {
+                setTimeout(() => {
+                    Alert.alert(
+                        "Thông báo",
+                        `Đã thêm ${newTracks.length} bài. ${duplicateCount} bài đã có trong hàng đợi`,
+                    );
+                }, 100);
+            }
+
+            return [...prev, ...newTracks];
+        });
     }, []);
 
     const removeFromQueue = useCallback((trackId: string) => {
