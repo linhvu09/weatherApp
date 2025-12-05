@@ -1,7 +1,8 @@
-import { artistService } from "@/services";
-import { Ionicons } from "@expo/vector-icons";
+import { IconSymbol } from "@/components/ui/icon-symbol";
+import { FollowingArtist, followingService } from "@/services/following";
+import { useFocusEffect } from "@react-navigation/native";
 import { Stack, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
     ActivityIndicator,
     Image,
@@ -19,28 +20,17 @@ import Animated, {
 import { SafeAreaView } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
 
-interface Artist {
-    id: string;
-    name: string;
-    images: { url: string }[];
-    followers?: { total: number };
-    followedAt?: string;
-}
-
 function ArtistCard({
     artist,
     index,
     onUnfollow,
     onPress,
 }: {
-    artist: Artist;
+    artist: FollowingArtist;
     index: number;
     onUnfollow: (id: string) => void;
-    onPress: (artist: Artist) => void;
+    onPress: (id: string) => void;
 }) {
-    const imageUrl =
-        artist.images?.[0]?.url || "https://picsum.photos/200/200?random=1";
-
     return (
         <Animated.View
             entering={FadeInUp.delay(index * 50)
@@ -52,10 +42,10 @@ function ArtistCard({
             <TouchableOpacity
                 activeOpacity={0.7}
                 className="items-center"
-                onPress={() => onPress(artist)}
+                onPress={() => onPress(artist.id)}
             >
                 <Image
-                    source={{ uri: imageUrl }}
+                    source={{ uri: artist.imageUrl }}
                     className="w-32 h-32 rounded-full mb-3"
                 />
                 <Text
@@ -64,11 +54,6 @@ function ArtistCard({
                 >
                     {artist.name}
                 </Text>
-                {artist.followers && (
-                    <Text className="text-gray-400 text-xs mt-1">
-                        {artist.followers.total.toLocaleString()} người theo dõi
-                    </Text>
-                )}
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -86,83 +71,65 @@ function ArtistCard({
 
 export default function ArtistsScreen() {
     const router = useRouter();
-    const [artists, setArtists] = useState<Artist[]>([]);
+    const [artists, setArtists] = useState<FollowingArtist[]>([]);
     const [searchQuery, setSearchQuery] = useState("");
     const [loading, setLoading] = useState(true);
 
-    useEffect(() => {
-        loadFollowedArtists();
-    }, []);
-
-    const loadFollowedArtists = async () => {
+    // Load danh sách nghệ sĩ đã theo dõi
+    const loadFollowingArtists = async () => {
         try {
             setLoading(true);
-            const followedArtists = await artistService.getFollowedArtists();
-            setArtists(followedArtists);
-
-            Toast.show({
-                type: "success",
-                text1: "Thành công",
-                text2: `Đã tải ${followedArtists.length} nghệ sĩ`,
-                position: "top",
-                visibilityTime: 2000,
-            });
-        } catch (error: any) {
-            console.error("Lỗi tải danh sách nghệ sĩ:", error);
-            Toast.show({
-                type: "error",
-                text1: "Lỗi",
-                text2: error.message || "Không thể tải danh sách nghệ sĩ",
-                position: "top",
-            });
+            const followingArtists =
+                await followingService.getFollowingArtists();
+            setArtists(followingArtists);
+        } catch (error) {
+            console.error("Error loading following artists:", error);
         } finally {
             setLoading(false);
         }
     };
+
+    // Load khi component mount
+    useEffect(() => {
+        loadFollowingArtists();
+    }, []);
+
+    // Reload khi focus vào trang
+    useFocusEffect(
+        useCallback(() => {
+            loadFollowingArtists();
+        }, []),
+    );
 
     const handleUnfollow = async (artistId: string) => {
         const artist = artists.find((a) => a.id === artistId);
         if (!artist) return;
 
         try {
-            await artistService.unfollowArtist(artistId);
+            await followingService.unfollowArtist(artistId);
             setArtists((prev) => prev.filter((a) => a.id !== artistId));
-
-            Toast.show({
-                type: "success",
-                text1: "Đã bỏ theo dõi",
-                text2: `Bạn đã bỏ theo dõi ${artist.name}`,
-                position: "bottom",
-                visibilityTime: 2000,
-            });
-        } catch (error: any) {
-            Toast.show({
-                type: "error",
-                text1: "Lỗi",
-                text2: error.message || "Không thể bỏ theo dõi nghệ sĩ",
-                position: "top",
-            });
+        } catch (error) {
+            console.error("Error unfollowing artist:", error);
         }
     };
 
-    const handleArtistPress = (artist: Artist) => {
-        router.push(`/(tabs)/library/artist/${artist.name}?id=${artist.id}`);
+    const handleArtistPress = (artistId: string) => {
+        const artist = artists.find((a) => a.id === artistId);
+        if (artist) {
+            router.push({
+                pathname: `/(tabs)/library/artist/[name]`,
+                params: {
+                    name: artist.name,
+                    img: artist.imageUrl,
+                    id: artist.id,
+                },
+            } as any);
+        }
     };
 
     const filteredArtists = artists.filter((artist) =>
         artist.name.toLowerCase().includes(searchQuery.toLowerCase()),
     );
-
-    if (loading) {
-        return (
-            <SafeAreaView className="flex-1 bg-black items-center justify-center">
-                <ActivityIndicator size="large" color="#1DB954" />
-                <Text className="text-gray-400 mt-4 text-base">
-                    Đang tải...
-                </Text>
-            </SafeAreaView>
-        );
-    }
 
     return (
         <SafeAreaView className="flex-1 bg-black" edges={["top"]}>
@@ -177,7 +144,11 @@ export default function ArtistsScreen() {
                         onPress={() => router.back()}
                         className="mr-4"
                     >
-                        <Ionicons name="chevron-back" size={24} color="#fff" />
+                        <IconSymbol
+                            name="chevron.left"
+                            size={24}
+                            color="#fff"
+                        />
                     </TouchableOpacity>
                     <Text className="text-white text-2xl font-bold flex-1">
                         Nghệ Sĩ Đang Theo Dõi
@@ -192,7 +163,11 @@ export default function ArtistsScreen() {
 
                 {/* Search Bar */}
                 <View className="flex-row items-center bg-gray-800 rounded-lg px-4 py-3">
-                    <Ionicons name="search" size={20} color="#9ca3af" />
+                    <IconSymbol
+                        name="magnifyingglass"
+                        size={20}
+                        color="#9ca3af"
+                    />
                     <TextInput
                         placeholder="Tìm kiếm nghệ sĩ..."
                         placeholderTextColor="#9ca3af"
@@ -202,8 +177,8 @@ export default function ArtistsScreen() {
                     />
                     {searchQuery.length > 0 && (
                         <TouchableOpacity onPress={() => setSearchQuery("")}>
-                            <Ionicons
-                                name="close-circle"
+                            <IconSymbol
+                                name="xmark.circle.fill"
                                 size={20}
                                 color="#9ca3af"
                             />
@@ -216,24 +191,27 @@ export default function ArtistsScreen() {
                 className="flex-1 px-5"
                 showsVerticalScrollIndicator={false}
             >
-                {filteredArtists.length === 0 ? (
+                {loading ? (
+                    <View className="flex-1 items-center justify-center py-20">
+                        <ActivityIndicator size="large" color="#1DB954" />
+                        <Text className="text-gray-400 mt-4">Đang tải...</Text>
+                    </View>
+                ) : filteredArtists.length === 0 ? (
                     <Animated.View
                         entering={FadeIn.duration(300)}
                         className="flex-1 items-center justify-center py-20"
                     >
-                        <View className="bg-neutral-900 rounded-full p-8 mb-6">
-                            <Ionicons name="person" size={64} color="#666" />
-                        </View>
-                        <Text className="text-white text-xl font-bold mb-2">
+                        <IconSymbol name="person.2" size={64} color="#666" />
+                        <Text className="text-gray-400 mt-4 text-center text-base">
                             {searchQuery
                                 ? "Không tìm thấy nghệ sĩ"
-                                : "Chưa theo dõi nghệ sĩ nào"}
+                                : "Bạn chưa theo dõi nghệ sĩ nào"}
                         </Text>
-                        <Text className="text-gray-400 text-center text-base px-8">
-                            {searchQuery
-                                ? "Thử tìm kiếm với từ khóa khác"
-                                : "Khám phá và theo dõi nghệ sĩ yêu thích của bạn"}
-                        </Text>
+                        {!searchQuery && (
+                            <Text className="text-gray-500 mt-2 text-center text-sm px-8">
+                                Khám phá và theo dõi nghệ sĩ yêu thích của bạn
+                            </Text>
+                        )}
                     </Animated.View>
                 ) : (
                     <View className="flex-row flex-wrap justify-between">
@@ -253,6 +231,7 @@ export default function ArtistsScreen() {
                 <View className="h-32" />
             </ScrollView>
 
+            {/* Toast Component */}
             <Toast />
         </SafeAreaView>
     );
