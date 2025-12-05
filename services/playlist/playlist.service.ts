@@ -4,8 +4,10 @@ import {
     SimplifiedTrack,
     SpotifyPlaylist,
 } from "@/types/playlist";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { apiClient } from "../api-client";
 import { userApiClient } from "../api-user-be";
+import { authService } from "../auth/auth.service";
 
 interface PlaylistTracksResponse {
     tracks: SimplifiedTrack[];
@@ -18,6 +20,19 @@ interface ApiResponse<T> {
     message: string;
     data: T;
 }
+
+export interface FollowedPlaylist {
+    id: string;
+    name: string;
+    imageUrl: string;
+    owner?: string;
+    followedAt: string;
+}
+
+const getFollowedPlaylistsKey = async (): Promise<string> => {
+    const userId = await authService.getCurrentUserId();
+    return `followedPlaylists_${userId}`;
+};
 
 const mapToSimplifiedTrack = (
     trackItem: PlaylistTrackItem,
@@ -110,6 +125,7 @@ class PlaylistService {
         }
     }
 
+    // ✅ Backend Playlist Methods
     async createPlaylist(data: {
         name: string;
         description?: string;
@@ -132,7 +148,6 @@ class PlaylistService {
                 await userApiClient.get<ApiResponse<BackendPlaylist[]>>(
                     "/api/playlists/my",
                 );
-            // ✅ Trả về data.data thay vì data
             return response.data.data || [];
         } catch (error) {
             console.error("Lỗi khi lấy playlist của user:", error);
@@ -145,7 +160,6 @@ class PlaylistService {
             const response = await userApiClient.get<
                 ApiResponse<BackendPlaylist[]>
             >("/api/playlists/followed");
-            // ✅ Trả về data.data thay vì data
             return response.data.data || [];
         } catch (error) {
             console.error("Lỗi khi lấy playlist đã follow:", error);
@@ -167,25 +181,6 @@ class PlaylistService {
         }
     }
 
-    async updatePlaylist(
-        playlistId: string,
-        data: {
-            name?: string;
-            description?: string;
-            isPublic?: boolean;
-        },
-    ): Promise<BackendPlaylist | null> {
-        try {
-            const response = await userApiClient.put<
-                ApiResponse<BackendPlaylist>
-            >(`/api/playlists/${playlistId}`, data);
-            return response.data.data;
-        } catch (error) {
-            console.error("Lỗi khi cập nhật playlist:", error);
-            throw error;
-        }
-    }
-
     async deletePlaylist(playlistId: string): Promise<void> {
         try {
             await userApiClient.delete(`/api/playlists/${playlistId}`);
@@ -195,53 +190,135 @@ class PlaylistService {
         }
     }
 
-    async addSongToPlaylist(
-        playlistId: string,
-        songId: string,
-    ): Promise<BackendPlaylist | null> {
+    async getLocalFollowedPlaylists(): Promise<FollowedPlaylist[]> {
         try {
-            const response = await userApiClient.post<
-                ApiResponse<BackendPlaylist>
-            >(`/api/playlists/${playlistId}/songs`, { songId });
-            return response.data.data;
+            const key = await getFollowedPlaylistsKey();
+            const data = await AsyncStorage.getItem(key);
+            const playlists = data ? JSON.parse(data) : [];
+            console.log(
+                ` [${key}] Local followed playlists:`,
+                playlists.length,
+            );
+            return playlists;
         } catch (error) {
-            console.error("Lỗi khi thêm bài hát vào playlist:", error);
-            throw error;
+            console.error("Error getting followed playlists:", error);
+            return [];
         }
     }
 
-    async removeSongFromPlaylist(
+    async checkFollowStatus(playlistId: string): Promise<boolean> {
+        try {
+            const playlists = await this.getLocalFollowedPlaylists();
+            const isFollowing = playlists.some((p) => p.id === playlistId);
+            console.log(`Check follow status for ${playlistId}:`, isFollowing);
+            return isFollowing;
+        } catch (error) {
+            console.error("Error checking follow status:", error);
+            return false;
+        }
+    }
+
+    async followPlaylist(
         playlistId: string,
-        songId: string,
+        playlistData?: {
+            name: string;
+            imageUrl: string;
+            owner?: string;
+        },
     ): Promise<void> {
         try {
-            await userApiClient.delete(
-                `/api/playlists/${playlistId}/songs/${songId}`,
-            );
-        } catch (error) {
-            console.error("Lỗi khi xóa bài hát khỏi playlist:", error);
-            throw error;
-        }
-    }
+            const playlists = await this.getLocalFollowedPlaylists();
 
-    async followPlaylist(playlistId: string): Promise<any> {
-        try {
-            const response = await userApiClient.post(
-                `/api/playlists/${playlistId}/follow`,
-            );
-            return response.data;
+            if (playlists.some((p) => p.id === playlistId)) {
+                console.log("⚠️ Playlist đã được follow rồi");
+                return;
+            }
+
+            // Nếu không truyền data, lấy từ backend
+            let name = playlistData?.name || "Unknown Playlist";
+            let imageUrl = playlistData?.imageUrl || "";
+            let owner = playlistData?.owner;
+
+            if (!playlistData) {
+                const playlist =
+                    await this.getPlaylistByIdFromBackend(playlistId);
+                if (playlist) {
+                    name = playlist.name;
+                    imageUrl = playlist.coverImage || "";
+                    owner =
+                        typeof playlist.owner === "string"
+                            ? playlist.owner
+                            : (playlist.owner as any)?._id;
+                }
+            }
+
+            const newPlaylist: FollowedPlaylist = {
+                id: playlistId,
+                name,
+                imageUrl,
+                owner,
+                followedAt: new Date().toISOString(),
+            };
+
+            const updatedPlaylists = [newPlaylist, ...playlists];
+            const key = await getFollowedPlaylistsKey();
+            await AsyncStorage.setItem(key, JSON.stringify(updatedPlaylists));
+
+            console.log("💚 Followed playlist:", name);
         } catch (error) {
-            console.error("Lỗi khi follow playlist:", error);
+            console.error("Error following playlist:", error);
             throw error;
         }
     }
 
     async unfollowPlaylist(playlistId: string): Promise<void> {
         try {
-            await userApiClient.delete(`/api/playlists/${playlistId}/unfollow`);
+            const playlists = await this.getLocalFollowedPlaylists();
+            const updatedPlaylists = playlists.filter(
+                (p) => p.id !== playlistId,
+            );
+
+            const key = await getFollowedPlaylistsKey();
+            await AsyncStorage.setItem(key, JSON.stringify(updatedPlaylists));
+
+            console.log("💔 Unfollowed playlist:", playlistId);
         } catch (error) {
-            console.error("Lỗi khi unfollow playlist:", error);
+            console.error("Error unfollowing playlist:", error);
             throw error;
+        }
+    }
+
+    async toggleFollow(
+        playlistId: string,
+        playlistData?: {
+            name: string;
+            imageUrl: string;
+            owner?: string;
+        },
+    ): Promise<boolean> {
+        const isFollowing = await this.checkFollowStatus(playlistId);
+
+        if (isFollowing) {
+            await this.unfollowPlaylist(playlistId);
+            return false;
+        } else {
+            await this.followPlaylist(playlistId, playlistData);
+            return true;
+        }
+    }
+
+    async getFollowingCount(): Promise<number> {
+        const playlists = await this.getLocalFollowedPlaylists();
+        return playlists.length;
+    }
+
+    async clearAllFollowedPlaylists(): Promise<void> {
+        try {
+            const key = await getFollowedPlaylistsKey();
+            await AsyncStorage.removeItem(key);
+            console.log(`🗑️ Cleared all followed playlists for key: ${key}`);
+        } catch (error) {
+            console.error("Error clearing followed playlists:", error);
         }
     }
 }

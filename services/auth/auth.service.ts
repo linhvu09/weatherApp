@@ -196,6 +196,16 @@ class AuthService {
             console.error("Lỗi cập nhật user:", error);
         }
     }
+
+    async getCurrentUserId(): Promise<string | null> {
+        try {
+            const user = await this.getStoredUser();
+            return user?._id || null;
+        } catch (error) {
+            console.error("Lỗi lấy user ID:", error);
+            return null;
+        }
+    }
 }
 
 export const authService = new AuthService();

@@ -1,19 +1,17 @@
 import FollowButton from "@/components/artist/FollowButton";
 import TrackMenuModal from "@/components/ui/TrackMenuModal";
 import { usePlayer } from "@/contexts/PlayerContext";
-import { searchCategoryPlaylistIds } from "@/data/searchCategoryPlaylistIds";
 import { useSearch } from "@/hooks/useSearch";
 import { useSearchHistory } from "@/hooks/useSearchHistory";
 import { artistService } from "@/services/artist/artist.service";
-import { playlistService } from "@/services/playlist/playlist.service";
 import { trackService } from "@/services/track/track.service";
 import { Ionicons } from "@expo/vector-icons";
+import { useFocusEffect } from "@react-navigation/native";
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
     ActivityIndicator,
     Image,
-    PanResponder,
     ScrollView,
     Text,
     TextInput,
@@ -39,6 +37,19 @@ export default function SearchScreen() {
     const { result, loading, onSearch } = useSearch();
 
     const filters = ["Bài hát", "Danh sách phát", "Nghệ sĩ", "Podcast"];
+
+    // Reset trang tìm kiếm khi chuyển tab
+    useFocusEffect(
+        useCallback(() => {
+            // Reset khi vào trang
+            return () => {
+                // Cleanup khi rời trang
+                setQuery("");
+                setFocused(false);
+                setActiveFilter("all");
+            };
+        }, []),
+    );
 
     // Load trending artists khi component mount
     useEffect(() => {
@@ -69,51 +80,51 @@ export default function SearchScreen() {
         return () => clearTimeout(timeout);
     }, [query]);
 
-    // SWIPE BACK – CHỈ NHẬN VUỐT NGANG, HẠN CHẾ VUỐT CHÉO
-    const panResponder = PanResponder.create({
-        onMoveShouldSetPanResponder: (_, g) => {
-            return Math.abs(g.dx) > 20 && Math.abs(g.dx) > Math.abs(g.dy);
+    const categories = [
+        {
+            name: "Chill",
+            img: "https://hoanghamobile.com/tin-tuc/wp-content/uploads/2023/07/anh-chill-2-2.jpg",
         },
-        onPanResponderRelease: (_, g) => {
-            if (g.dx > 80 && Math.abs(g.dy) < 30) {
-                router.back();
-            }
+        {
+            name: "Tâm Trạng",
+            img: "https://cdn-media.sforum.vn/storage/app/media/thanhhuyen/th%C6%A1%20bu%E1%BB%93n%20ng%E1%BA%AFn%202%20c%C3%A2u/tho-buon-ngan-2-cau-thumb.jpg",
         },
-    });
-
-    const categories = Object.keys(searchCategoryPlaylistIds).map((name) => {
-        const playlistIds = searchCategoryPlaylistIds[name];
-
-        // Map category names to images
-        const categoryImages: Record<string, string> = {
-            Chill: "https://hoanghamobile.com/tin-tuc/wp-content/uploads/2023/07/anh-chill-2-2.jpg",
-            "Tâm Trạng":
-                "https://cdn-media.sforum.vn/storage/app/media/thanhhuyen/th%C6%A1%20bu%E1%BB%93n%20ng%E1%BA%AFn%202%20c%C3%A2u/tho-buon-ngan-2-cau-thumb.jpg",
-            POP: "https://cdn2.fptshop.com.vn/unsafe/800x0/nhac_pop_la_gi_1_d4c8bbe2c9.png",
-            "HIP-HOP":
-                "https://vanhoaduongpho.com/storage/news/cac-phong-cach-nhac-hip-hop-phan-3_2020.png",
-            DANCE: "https://cdn2.fptshop.com.vn/unsafe/1920x0/filters:format(webp):quality(75)/nhac_dance_42b5e42487.jpg",
-            COUNTRY:
-                "https://media.vneconomy.vn/images/upload/2021/04/21/img20170525174015531.jpg",
-            "Cổ Điển":
-                "https://thienvu.com.vn/image/catalog/image2/tin-tuc/nhac-co-dien/nhac-co-dien.jpg",
-            JAZZ: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ0BvdDDGez-jMBU71Z3UXAxgi2v5IBqpUYzA&s",
-            Blues: "https://cdn2.fptshop.com.vn/unsafe/nhac_blues_6_293cd83ac7.png",
-            Ballad: "https://file.hstatic.net/200000433953/file/nhac_ballad_la_gi_9968e4c40f92449bb35e980e58f06fb6.jpg",
-        };
-
-        return {
-            name,
-            playlistIds,
-            img: categoryImages[name] || "https://via.placeholder.com/200",
-        };
-    });
+        {
+            name: "POP",
+            img: "https://cdn2.fptshop.com.vn/unsafe/800x0/nhac_pop_la_gi_1_d4c8bbe2c9.png",
+        },
+        {
+            name: "HIP-HOP",
+            img: "https://vanhoaduongpho.com/storage/news/cac-phong-cach-nhac-hip-hop-phan-3_2020.png",
+        },
+        {
+            name: "DANCE",
+            img: "https://cdn2.fptshop.com.vn/unsafe/1920x0/filters:format(webp):quality(75)/nhac_dance_42b5e42487.jpg",
+        },
+        {
+            name: "COUNTRY",
+            img: "https://media.vneconomy.vn/images/upload/2021/04/21/img20170525174015531.jpg",
+        },
+        {
+            name: "Cổ Điển",
+            img: "https://thienvu.com.vn/image/catalog/image2/tin-tuc/nhac-co-dien/nhac-co-dien.jpg",
+        },
+        {
+            name: "JAZZ",
+            img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ0BvdDDGez-jMBU71Z3UXAxgi2v5IBqpUYzA&s",
+        },
+        {
+            name: "Blues",
+            img: "https://cdn2.fptshop.com.vn/unsafe/nhac_blues_6_293cd83ac7.png",
+        },
+        {
+            name: "Ballad",
+            img: "https://file.hstatic.net/200000433953/file/nhac_ballad_la_gi_9968e4c40f92449bb35e980e58f06fb6.jpg",
+        },
+    ];
 
     return (
-        <SafeAreaView
-            className="flex-1 bg-[#080808]"
-            {...panResponder.panHandlers}
-        >
+        <SafeAreaView className="flex-1 bg-[#080808]">
             <ScrollView
                 className="flex-1 px-4"
                 keyboardShouldPersistTaps="handled"
@@ -335,7 +346,7 @@ export default function SearchScreen() {
                                                             ?.url ||
                                                         "https://via.placeholder.com/100",
                                                 }}
-                                                className="w-16 h-16 rounded-full mb-3"
+                                                className="w-20 h-20 rounded-full mb-3"
                                             />
                                             <Text
                                                 className="text-white text-base font-semibold mb-1"
@@ -599,51 +610,6 @@ export default function SearchScreen() {
                                 <TouchableOpacity
                                     key={index}
                                     className="w-[48%] h-28 mb-6 rounded-xl overflow-hidden"
-                                    onPress={async () => {
-                                        try {
-                                            // Load playlist info
-                                            const playlists = await Promise.all(
-                                                cat.playlistIds.map(
-                                                    async (
-                                                        id: string,
-                                                        idx: number,
-                                                    ) => {
-                                                        const info =
-                                                            await playlistService.getPlaylistInfo(
-                                                                id,
-                                                            );
-                                                        return {
-                                                            id: idx + 1,
-                                                            playlistId: id,
-                                                            title:
-                                                                info.name ||
-                                                                `${cat.name} Playlist ${idx + 1}`,
-                                                            imageUrl:
-                                                                info.imageUrl ||
-                                                                "https://via.placeholder.com/200",
-                                                        };
-                                                    },
-                                                ),
-                                            );
-
-                                            router.push({
-                                                pathname:
-                                                    "/(tabs)/home/list/[type]" as any,
-                                                params: {
-                                                    title: cat.name,
-                                                    playlists:
-                                                        JSON.stringify(
-                                                            playlists,
-                                                        ),
-                                                },
-                                            });
-                                        } catch (error) {
-                                            console.error(
-                                                "Error loading playlists:",
-                                                error,
-                                            );
-                                        }
-                                    }}
                                 >
                                     <Image
                                         source={{ uri: cat.img }}

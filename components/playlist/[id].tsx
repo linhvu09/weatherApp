@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
     ActivityIndicator,
     Alert,
@@ -12,75 +12,13 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import TrackMenuModal from "@/components/ui/TrackMenuModal";
 import { formatDurationToHMS } from "@/data/formatTime";
 import { albumService } from "@/services/album/album.service";
+import { authService } from "@/services/auth/auth.service";
 import { playlistService } from "@/services/playlist/playlist.service";
 import { SimplifiedTrack } from "@/types/playlist";
-import FollowButton from "@/components/artist/FollowButton";
-
-const SongItem: React.FC<{ item: SimplifiedTrack }> = ({ item }) => {
-    const handleTrackPress = () => {};
-    const handleMenuPress = () => {};
-
-    return (
-        <View
-            style={{
-                flexDirection: "row",
-                alignItems: "center",
-                paddingHorizontal: 16,
-            }}
-        >
-            <TouchableOpacity
-                onPress={handleTrackPress}
-                style={{
-                    flex: 1,
-                    flexDirection: "row",
-                    alignItems: "center",
-                    paddingVertical: 8,
-                }}
-            >
-                <Image
-                    source={{
-                        uri:
-                            item.imageUrl ||
-                            "https://via.placeholder.com/80x80.png?text=New",
-                    }}
-                    style={{
-                        width: 48,
-                        height: 48,
-                        borderRadius: 8,
-                        marginRight: 12,
-                    }}
-                />
-                <View style={{ flex: 1 }}>
-                    <Text
-                        style={{
-                            color: "white",
-                            fontSize: 16,
-                            fontWeight: "600",
-                        }}
-                        numberOfLines={1}
-                    >
-                        {item.title}
-                    </Text>
-                    <Text
-                        style={{ color: "#888", fontSize: 14 }}
-                        numberOfLines={1}
-                    >
-                        {item.artistName}
-                    </Text>
-                </View>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-                onPress={handleMenuPress}
-                style={{ paddingVertical: 8, paddingLeft: 12 }}
-            >
-                <Ionicons name="ellipsis-vertical" size={20} color="gray" />
-            </TouchableOpacity>
-        </View>
-    );
-};
+import SongItem from "./songItem";
 
 export default function PlaylistDetailScreen() {
     const params = useLocalSearchParams();
@@ -92,6 +30,10 @@ export default function PlaylistDetailScreen() {
     const [error, setError] = useState<string | null>(null);
     const [isUserPlaylist, setIsUserPlaylist] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
+    const [isFollowing, setIsFollowing] = useState(false);
+    const [isFollowLoading, setIsFollowLoading] = useState(false);
+    const [selectedTrack, setSelectedTrack] = useState<any>(null);
+    const [menuVisible, setMenuVisible] = useState(false);
 
     useEffect(() => {
         const fetchPlaylistSongs = async () => {
@@ -102,44 +44,59 @@ export default function PlaylistDetailScreen() {
             }
 
             try {
-                // ✅ Check if it's a User Backend Playlist (MongoDB ObjectId format)
                 const isMongoId = /^[0-9a-fA-F]{24}$/.test(
                     playlistId as string,
                 );
 
                 if (isMongoId) {
-                    // User playlist from backend
-                    setIsUserPlaylist(true);
-                    const playlistData =
-                        await playlistService.getPlaylistByIdFromBackend(
-                            playlistId as string,
-                        );
+                    const [playlistData, currentUserId, followStatus] =
+                        await Promise.all([
+                            playlistService.getPlaylistByIdFromBackend(
+                                playlistId as string,
+                            ),
+                            authService.getCurrentUserId(),
+                            playlistService.checkFollowStatus(
+                                playlistId as string,
+                            ),
+                        ]);
 
-                    if (playlistData && playlistData.songs) {
-                        // Convert backend songs to SimplifiedTrack format
-                        const tracks: SimplifiedTrack[] =
-                            playlistData.songs.map(
-                                (song: any, index: number) => ({
-                                    id: song._id || `song-${index}`,
-                                    title: song.title || song.name || "Unknown",
-                                    artistName: song.artist || "Unknown Artist",
-                                    imageUrl:
-                                        song.coverImage ||
-                                        song.coverUrl ||
-                                        "https://picsum.photos/200/200",
-                                    duration: song.duration || 180000,
-                                }),
+                    if (playlistData) {
+                        const ownerId =
+                            typeof playlistData.owner === "string"
+                                ? playlistData.owner
+                                : (playlistData.owner as any)?._id ||
+                                  (playlistData.owner as any)?.id;
+
+                        setIsUserPlaylist(currentUserId === ownerId);
+                        setIsFollowing(followStatus);
+
+                        if (playlistData.songs?.length) {
+                            const tracks: SimplifiedTrack[] =
+                                playlistData.songs.map(
+                                    (song: any, index: number) => ({
+                                        id: song._id || `song-${index}`,
+                                        title:
+                                            song.title ||
+                                            song.name ||
+                                            "Unknown",
+                                        artistName:
+                                            song.artist || "Unknown Artist",
+                                        imageUrl:
+                                            song.coverImage ||
+                                            song.coverUrl ||
+                                            "https://picsum.photos/200/200",
+                                        duration: song.duration || 180000,
+                                    }),
+                                );
+
+                            setAlbumSongs(tracks);
+                            setTotalDuration(
+                                tracks.reduce((sum, t) => sum + t.duration, 0),
                             );
-
-                        setAlbumSongs(tracks);
-                        const total = tracks.reduce(
-                            (sum, t) => sum + t.duration,
-                            0,
-                        );
-                        setTotalDuration(total);
-                    } else {
-                        setAlbumSongs([]);
-                        setTotalDuration(0);
+                        } else {
+                            setAlbumSongs([]);
+                            setTotalDuration(0);
+                        }
                     }
                 } else if (type === "album") {
                     setIsUserPlaylist(false);
@@ -164,11 +121,12 @@ export default function PlaylistDetailScreen() {
                     );
 
                     setAlbumSongs(simplifiedTracks);
-                    const total = simplifiedTracks.reduce(
-                        (sum, t) => sum + t.duration,
-                        0,
+                    setTotalDuration(
+                        simplifiedTracks.reduce(
+                            (sum, t) => sum + t.duration,
+                            0,
+                        ),
                     );
-                    setTotalDuration(total);
                 } else {
                     setIsUserPlaylist(false);
                     const trackData =
@@ -180,8 +138,7 @@ export default function PlaylistDetailScreen() {
                 }
 
                 setError(null);
-            } catch (err: any) {
-                console.error("Lỗi khi tải Playlist:", err);
+            } catch (err) {
                 setError("Không thể tải dữ liệu bài hát.");
             } finally {
                 setIsLoading(false);
@@ -193,15 +150,12 @@ export default function PlaylistDetailScreen() {
 
     const handleDeletePlaylist = () => {
         Alert.alert(
-            "Delete Playlist",
-            `Are you sure you want to delete "${albumTitle}"? This action cannot be undone.`,
+            "Xóa Playlist",
+            `Bạn có chắc muốn xóa "${albumTitle}"? Hành động này không thể hoàn tác.`,
             [
+                { text: "Hủy", style: "cancel" },
                 {
-                    text: "Cancel",
-                    style: "cancel",
-                },
-                {
-                    text: "Delete",
+                    text: "Xóa",
                     style: "destructive",
                     onPress: async () => {
                         try {
@@ -209,19 +163,11 @@ export default function PlaylistDetailScreen() {
                             await playlistService.deletePlaylist(
                                 playlistId as string,
                             );
-                            Alert.alert(
-                                "Success",
-                                "Playlist deleted successfully",
-                                [
-                                    {
-                                        text: "OK",
-                                        onPress: () => router.back(),
-                                    },
-                                ],
-                            );
+                            Alert.alert("Thành công", "Playlist đã được xóa", [
+                                { text: "OK", onPress: () => router.back() },
+                            ]);
                         } catch (error) {
-                            console.error("Error deleting playlist:", error);
-                            Alert.alert("Error", "Failed to delete playlist");
+                            Alert.alert("Lỗi", "Không thể xóa playlist");
                         } finally {
                             setIsDeleting(false);
                         }
@@ -231,9 +177,59 @@ export default function PlaylistDetailScreen() {
         );
     };
 
-    const handleLikeToggle = () => {
-        // TODO: Implement like/unlike for Spotify playlists
-        Alert.alert("Coming Soon", "Like feature will be available soon!");
+    const handleFollowToggle = async () => {
+        if (!playlistId) {
+            Alert.alert("Lỗi", "Không tìm thấy ID playlist");
+            return;
+        }
+
+        if (isUserPlaylist) {
+            Alert.alert(
+                "Không thể thực hiện",
+                "Bạn không thể follow playlist của chính mình!",
+            );
+            return;
+        }
+
+        try {
+            setIsFollowLoading(true);
+
+            const playlistData = {
+                name: albumTitle as string,
+                imageUrl: image as string,
+            };
+
+            const newFollowStatus = await playlistService.toggleFollow(
+                playlistId as string,
+                playlistData,
+            );
+
+            setIsFollowing(newFollowStatus);
+
+            Alert.alert(
+                "Thành công",
+                newFollowStatus
+                    ? "Đã theo dõi playlist"
+                    : "Đã bỏ theo dõi playlist",
+            );
+        } catch (error) {
+            Alert.alert("Lỗi", "Có lỗi xảy ra");
+        } finally {
+            setIsFollowLoading(false);
+        }
+    };
+
+    const handleSongMenuPress = (song: SimplifiedTrack) => {
+        setSelectedTrack({
+            id: song.id,
+            name: song.title,
+            artists: [{ name: song.artistName }],
+            album: { images: [{ url: song.imageUrl }] },
+            duration_ms: song.duration,
+            preview_url: null,
+            uri: null,
+        });
+        setMenuVisible(true);
     };
 
     if (isLoading) {
@@ -284,11 +280,7 @@ export default function PlaylistDetailScreen() {
                 <View style={{ position: "relative" }}>
                     <Image
                         source={{ uri: image as string }}
-                        style={{
-                            width: "100%",
-                            height: 260,
-                            borderRadius: 0,
-                        }}
+                        style={{ width: "100%", height: 260 }}
                         resizeMode="cover"
                     />
 
@@ -300,7 +292,6 @@ export default function PlaylistDetailScreen() {
                             right: 0,
                             bottom: 0,
                             backgroundColor: "rgba(0,0,0,0.3)",
-                            borderRadius: 0,
                         }}
                     />
 
@@ -331,7 +322,6 @@ export default function PlaylistDetailScreen() {
                                 color: "#ccc",
                                 fontSize: 16,
                                 fontWeight: "500",
-                                textAlign: "left",
                             }}
                         >
                             {subtitle}
@@ -341,7 +331,6 @@ export default function PlaylistDetailScreen() {
                                 color: "white",
                                 fontSize: 28,
                                 fontWeight: "800",
-                                textAlign: "left",
                             }}
                             numberOfLines={2}
                         >
@@ -359,32 +348,17 @@ export default function PlaylistDetailScreen() {
                         paddingHorizontal: 16,
                     }}
                 >
-                    <View
-                        style={{
-                            flexDirection: "column",
-                            justifyContent: "center",
-                        }}
-                    >
-                        <Text
-                            style={{
-                                color: "#aaa",
-                                fontSize: 14,
-                                fontWeight: "500",
-                            }}
-                        >
-                            {formattedDuration}
-                        </Text>
-                    </View>
+                    <Text style={{ color: "#aaa", fontSize: 14 }}>
+                        {formattedDuration}
+                    </Text>
 
                     <View
                         style={{
                             flexDirection: "row",
-                            justifyContent: "flex-end",
                             alignItems: "center",
                             gap: 6,
                         }}
                     >
-                        {/* ✅ Conditional button: Delete for user playlist, Follow for Spotify */}
                         {isUserPlaylist ? (
                             <TouchableOpacity
                                 onPress={handleDeletePlaylist}
@@ -397,11 +371,18 @@ export default function PlaylistDetailScreen() {
                                 />
                             </TouchableOpacity>
                         ) : (
-                            <FollowButton
-                                artistId={playlistId as string}
-                                artistName={albumTitle as string}
-                                artistImage={image as string}
-                            />
+                            <TouchableOpacity
+                                onPress={handleFollowToggle}
+                                disabled={isFollowLoading}
+                            >
+                                <Ionicons
+                                    name={
+                                        isFollowing ? "heart" : "heart-outline"
+                                    }
+                                    size={28}
+                                    color={isFollowing ? "#1DB954" : "white"}
+                                />
+                            </TouchableOpacity>
                         )}
 
                         <TouchableOpacity>
@@ -446,12 +427,22 @@ export default function PlaylistDetailScreen() {
                         </View>
                     ) : (
                         albumSongs.map((song) => (
-                            <SongItem key={song.id} item={song} />
+                            <SongItem
+                                key={song.id}
+                                item={song}
+                                onMenuPress={() => handleSongMenuPress(song)}
+                            />
                         ))
                     )}
                     <View style={{ height: 20 }} />
                 </ScrollView>
             </View>
+
+            <TrackMenuModal
+                visible={menuVisible}
+                track={selectedTrack}
+                onClose={() => setMenuVisible(false)}
+            />
         </SafeAreaView>
     );
 }

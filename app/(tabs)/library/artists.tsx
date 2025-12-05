@@ -1,7 +1,10 @@
 import { IconSymbol } from "@/components/ui/icon-symbol";
+import { FollowingArtist, followingService } from "@/services/following";
+import { useFocusEffect } from "@react-navigation/native";
 import { Stack, useRouter } from "expo-router";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
+    ActivityIndicator,
     Image,
     ScrollView,
     Text,
@@ -17,43 +20,16 @@ import Animated, {
 import { SafeAreaView } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
 
-interface Artist {
-    id: string;
-    name: string;
-    imageUrl: string;
-}
-
-const MOCK_FOLLOWING_ARTISTS: Artist[] = [
-    {
-        id: "1",
-        name: "The Chainsmokers",
-        imageUrl: "https://picsum.photos/200/200?random=1",
-    },
-    {
-        id: "2",
-        name: "Imagine Dragons",
-        imageUrl: "https://picsum.photos/200/200?random=2",
-    },
-    {
-        id: "4",
-        name: "Marshmello",
-        imageUrl: "https://picsum.photos/200/200?random=4",
-    },
-    {
-        id: "6",
-        name: "Đen Vâu",
-        imageUrl: "https://picsum.photos/200/200?random=6",
-    },
-];
-
 function ArtistCard({
     artist,
     index,
     onUnfollow,
+    onPress,
 }: {
-    artist: Artist;
+    artist: FollowingArtist;
     index: number;
     onUnfollow: (id: string) => void;
+    onPress: (id: string) => void;
 }) {
     return (
         <Animated.View
@@ -63,7 +39,11 @@ function ArtistCard({
                 .stiffness(100)}
             className="items-center mb-6"
         >
-            <TouchableOpacity activeOpacity={0.7} className="items-center">
+            <TouchableOpacity
+                activeOpacity={0.7}
+                className="items-center"
+                onPress={() => onPress(artist.id)}
+            >
                 <Image
                     source={{ uri: artist.imageUrl }}
                     className="w-32 h-32 rounded-full mb-3"
@@ -91,34 +71,60 @@ function ArtistCard({
 
 export default function ArtistsScreen() {
     const router = useRouter();
-    const [artists, setArtists] = useState<Artist[]>(MOCK_FOLLOWING_ARTISTS);
+    const [artists, setArtists] = useState<FollowingArtist[]>([]);
     const [searchQuery, setSearchQuery] = useState("");
+    const [loading, setLoading] = useState(true);
 
-    const handleUnfollow = (artistId: string) => {
+    // Load danh sách nghệ sĩ đã theo dõi
+    const loadFollowingArtists = async () => {
+        try {
+            setLoading(true);
+            const followingArtists =
+                await followingService.getFollowingArtists();
+            setArtists(followingArtists);
+        } catch (error) {
+            console.error("Error loading following artists:", error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // Load khi component mount
+    useEffect(() => {
+        loadFollowingArtists();
+    }, []);
+
+    // Reload khi focus vào trang
+    useFocusEffect(
+        useCallback(() => {
+            loadFollowingArtists();
+        }, []),
+    );
+
+    const handleUnfollow = async (artistId: string) => {
         const artist = artists.find((a) => a.id === artistId);
         if (!artist) return;
 
-        Toast.show({
-            type: "info",
-            text1: "Xác nhận",
-            text2: `Bỏ theo dõi ${artist.name}?`,
-            position: "top",
-            visibilityTime: 3000,
-            props: {
-                onPress: () => {
-                    setArtists((prev) => prev.filter((a) => a.id !== artistId));
-                    Toast.hide();
+        try {
+            await followingService.unfollowArtist(artistId);
+            setArtists((prev) => prev.filter((a) => a.id !== artistId));
+        } catch (error) {
+            console.error("Error unfollowing artist:", error);
+        }
+    };
 
-                    Toast.show({
-                        type: "success",
-                        text1: "Đã bỏ theo dõi",
-                        text2: `Bạn đã bỏ theo dõi ${artist.name}`,
-                        position: "bottom",
-                        visibilityTime: 2000,
-                    });
+    const handleArtistPress = (artistId: string) => {
+        const artist = artists.find((a) => a.id === artistId);
+        if (artist) {
+            router.push({
+                pathname: `/(tabs)/library/artist/[name]`,
+                params: {
+                    name: artist.name,
+                    img: artist.imageUrl,
+                    id: artist.id,
                 },
-            },
-        });
+            } as any);
+        }
     };
 
     const filteredArtists = artists.filter((artist) =>
@@ -185,7 +191,12 @@ export default function ArtistsScreen() {
                 className="flex-1 px-5"
                 showsVerticalScrollIndicator={false}
             >
-                {filteredArtists.length === 0 ? (
+                {loading ? (
+                    <View className="flex-1 items-center justify-center py-20">
+                        <ActivityIndicator size="large" color="#1DB954" />
+                        <Text className="text-gray-400 mt-4">Đang tải...</Text>
+                    </View>
+                ) : filteredArtists.length === 0 ? (
                     <Animated.View
                         entering={FadeIn.duration(300)}
                         className="flex-1 items-center justify-center py-20"
@@ -210,6 +221,7 @@ export default function ArtistsScreen() {
                                     artist={artist}
                                     index={index}
                                     onUnfollow={handleUnfollow}
+                                    onPress={handleArtistPress}
                                 />
                             </View>
                         ))}

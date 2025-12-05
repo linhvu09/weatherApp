@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Text, TouchableOpacity, ActivityIndicator } from "react-native";
+import { followingService } from "@/services/following";
 
 interface FollowButtonProps {
     artistId: string;
@@ -19,6 +20,20 @@ export default function FollowButton({
     const [following, setFollowing] = useState(isFollowing);
     const [loading, setLoading] = useState(false);
 
+    // Kiểm tra trạng thái follow khi component mount
+    useEffect(() => {
+        checkFollowStatus();
+    }, [artistId]);
+
+    const checkFollowStatus = async () => {
+        try {
+            const status = await followingService.isFollowing(artistId);
+            setFollowing(status);
+        } catch (error) {
+            console.error("Error checking follow status:", error);
+        }
+    };
+
     const handleToggleFollow = async (e?: any) => {
         if (e) {
             e.stopPropagation();
@@ -27,15 +42,12 @@ export default function FollowButton({
         try {
             setLoading(true);
 
-            // TODO: Implement follow/unfollow API call
-            // const newStatus = await followingService.toggleFollow({
-            //     id: artistId,
-            //     name: artistName,
-            //     imageUrl: artistImage,
-            // });
+            const newStatus = await followingService.toggleFollow({
+                id: artistId,
+                name: artistName,
+                imageUrl: artistImage,
+            });
 
-            // Temporary: Just toggle the state
-            const newStatus = !following;
             setFollowing(newStatus);
             onFollowChange?.(newStatus);
 

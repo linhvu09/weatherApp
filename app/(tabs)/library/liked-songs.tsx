@@ -1,12 +1,20 @@
 import { RecentlyPlayedItem } from "@/components/library/recently-played-item";
-import { IconSymbol } from "@/components/ui/icon-symbol";
 import { usePlayer } from "@/contexts/PlayerContext";
-import { artistService } from "@/services/artist/artist.service";
+import { trackService } from "@/services";
 import type { Song } from "@/types/library";
+import { Ionicons } from "@expo/vector-icons";
 import { Stack, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, ScrollView, Text, View } from "react-native";
-import Animated, { FadeInUp } from "react-native-reanimated";
+import {
+    ActivityIndicator,
+    Modal,
+    ScrollView,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
+} from "react-native";
+import Animated, { FadeIn, FadeInUp, FadeOut } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
 
@@ -29,7 +37,7 @@ export default function LikedSongsScreen() {
     const loadLikedSongs = async () => {
         try {
             setLoading(true);
-            const response = await artistService.getLikedSongs();
+            const response = await trackService.getLikedSongs();
 
             const songs: Song[] = response.map((item) => ({
                 id: item.track._id,
@@ -64,7 +72,7 @@ export default function LikedSongsScreen() {
 
     const handleUnlikeSong = async (songId: string) => {
         try {
-            await artistService.unlikeSong(songId);
+            await trackService.unlikeSong(songId);
             setLikedSongs((prev) => prev.filter((song) => song.id !== songId));
             setShowMenu(false);
 
@@ -179,11 +187,11 @@ export default function LikedSongsScreen() {
     const getSortLabel = () => {
         switch (sortBy) {
             case "title":
-                return "Sắp xếp: Tên bài hát";
+                return "Tên bài hát";
             case "artist":
-                return "Sắp xếp: Nghệ sĩ";
+                return "Nghệ sĩ";
             default:
-                return "Sắp xếp: Mới nhất";
+                return "Mới nhất";
         }
     };
 
@@ -197,7 +205,9 @@ export default function LikedSongsScreen() {
         return (
             <SafeAreaView className="flex-1 bg-black items-center justify-center">
                 <ActivityIndicator size="large" color="#1DB954" />
-                <Text className="text-gray-400 mt-4">Đang tải...</Text>
+                <Text className="text-gray-400 mt-4 text-base">
+                    Đang tải...
+                </Text>
             </SafeAreaView>
         );
     }
@@ -206,24 +216,115 @@ export default function LikedSongsScreen() {
         <SafeAreaView className="flex-1 bg-black" edges={["top"]}>
             <Stack.Screen options={{ headerShown: false }} />
 
-            {/* ...existing code... */}
+            {/* Header */}
+            <View className="px-6 py-4">
+                <View className="flex-row items-center justify-between mb-4">
+                    <TouchableOpacity
+                        onPress={() => router.back()}
+                        className="w-10 h-10 items-center justify-center rounded-full bg-neutral-900"
+                    >
+                        <Ionicons name="chevron-back" size={24} color="#fff" />
+                    </TouchableOpacity>
+                    <Text className="text-white text-xl font-bold">
+                        Bài hát yêu thích
+                    </Text>
+                    <View className="w-10" />
+                </View>
+
+                {/* Search Bar */}
+                <View className="flex-row items-center bg-neutral-900 rounded-full px-4 py-3 mb-4">
+                    <Ionicons name="search" size={20} color="#666" />
+                    <TextInput
+                        placeholder="Tìm kiếm bài hát..."
+                        placeholderTextColor="#666"
+                        value={searchQuery}
+                        onChangeText={setSearchQuery}
+                        className="flex-1 ml-3 text-white text-base"
+                    />
+                    {searchQuery.length > 0 && (
+                        <TouchableOpacity onPress={() => setSearchQuery("")}>
+                            <Ionicons
+                                name="close-circle"
+                                size={20}
+                                color="#666"
+                            />
+                        </TouchableOpacity>
+                    )}
+                </View>
+
+                {/* Stats & Controls */}
+                <View className="flex-row items-center justify-between mb-4">
+                    <View>
+                        <Text className="text-gray-400 text-sm">
+                            {displayedSongs.length} bài hát
+                        </Text>
+                        <TouchableOpacity
+                            onPress={toggleSort}
+                            className="flex-row items-center mt-1"
+                        >
+                            <Ionicons
+                                name="swap-vertical"
+                                size={16}
+                                color="#1DB954"
+                            />
+                            <Text className="text-green-500 text-sm ml-1 font-medium">
+                                {getSortLabel()}
+                            </Text>
+                        </TouchableOpacity>
+                    </View>
+
+                    <View className="flex-row gap-3">
+                        <TouchableOpacity
+                            onPress={handlePlayAll}
+                            className="bg-green-500 rounded-full w-12 h-12 items-center justify-center"
+                            style={{
+                                shadowColor: "#1DB954",
+                                shadowOffset: { width: 0, height: 4 },
+                                shadowOpacity: 0.3,
+                                shadowRadius: 8,
+                                elevation: 5,
+                            }}
+                        >
+                            <Ionicons name="play" size={24} color="#000" />
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
+                            onPress={handleShuffle}
+                            className="bg-neutral-800 rounded-full w-12 h-12 items-center justify-center border border-neutral-700"
+                        >
+                            <Ionicons name="shuffle" size={20} color="#fff" />
+                        </TouchableOpacity>
+                    </View>
+                </View>
+            </View>
 
             {/* Song List */}
             <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
                 {displayedSongs.length === 0 ? (
                     <Animated.View
                         entering={FadeInUp.duration(300)}
-                        className="flex-1 items-center justify-center py-20"
+                        className="flex-1 items-center justify-center py-20 px-6"
                     >
-                        <IconSymbol
-                            name="magnifyingglass"
-                            size={64}
-                            color="#666"
-                        />
-                        <Text className="text-gray-400 mt-4 text-center text-base">
+                        <View className="bg-neutral-900 rounded-full p-8 mb-6">
+                            <Ionicons
+                                name={
+                                    searchQuery
+                                        ? "search-outline"
+                                        : "heart-outline"
+                                }
+                                size={64}
+                                color="#666"
+                            />
+                        </View>
+                        <Text className="text-white text-xl font-bold mb-2">
                             {searchQuery
-                                ? "Không tìm thấy bài hát nào"
+                                ? "Không tìm thấy"
                                 : "Chưa có bài hát yêu thích"}
+                        </Text>
+                        <Text className="text-gray-400 text-center text-base">
+                            {searchQuery
+                                ? "Thử tìm kiếm với từ khóa khác"
+                                : "Hãy thêm bài hát vào danh sách yêu thích"}
                         </Text>
                     </Animated.View>
                 ) : (
@@ -246,9 +347,109 @@ export default function LikedSongsScreen() {
                 <View className="h-24" />
             </ScrollView>
 
-            {/* ...existing code... */}
+            {/* Bottom Sheet Menu */}
+            <Modal
+                visible={showMenu}
+                transparent
+                animationType="fade"
+                onRequestClose={() => setShowMenu(false)}
+            >
+                <TouchableOpacity
+                    activeOpacity={1}
+                    onPress={() => setShowMenu(false)}
+                    className="flex-1 bg-black/80"
+                >
+                    <View className="flex-1 justify-end">
+                        <Animated.View
+                            entering={FadeIn.duration(200)}
+                            exiting={FadeOut.duration(200)}
+                        >
+                            <TouchableOpacity
+                                activeOpacity={1}
+                                className="bg-neutral-900 rounded-t-3xl px-6 py-6"
+                            >
+                                {selectedSong && (
+                                    <>
+                                        {/* Song Info */}
+                                        <View className="flex-row items-center mb-6 pb-6 border-b border-neutral-800">
+                                            <View className="w-14 h-14 bg-neutral-800 rounded-lg mr-4 items-center justify-center">
+                                                <Ionicons
+                                                    name="musical-notes"
+                                                    size={24}
+                                                    color="#1DB954"
+                                                />
+                                            </View>
+                                            <View className="flex-1">
+                                                <Text
+                                                    className="text-white font-semibold text-base mb-1"
+                                                    numberOfLines={1}
+                                                >
+                                                    {selectedSong.title}
+                                                </Text>
+                                                <Text
+                                                    className="text-gray-400 text-sm"
+                                                    numberOfLines={1}
+                                                >
+                                                    {selectedSong.artist}
+                                                </Text>
+                                            </View>
+                                        </View>
 
-            {/* Toast Component - Thêm ở cuối */}
+                                        {/* Menu Options */}
+                                        <TouchableOpacity
+                                            onPress={() =>
+                                                handleUnlikeSong(
+                                                    selectedSong.id,
+                                                )
+                                            }
+                                            className="flex-row items-center py-4 px-4 rounded-xl bg-red-500/10 mb-3"
+                                        >
+                                            <View className="w-10 h-10 bg-red-500/20 rounded-full items-center justify-center mr-4">
+                                                <Ionicons
+                                                    name="heart-dislike"
+                                                    size={20}
+                                                    color="#ef4444"
+                                                />
+                                            </View>
+                                            <Text className="text-red-500 font-semibold text-base">
+                                                Bỏ thích
+                                            </Text>
+                                        </TouchableOpacity>
+
+                                        <TouchableOpacity
+                                            onPress={() =>
+                                                handleSongPress(selectedSong)
+                                            }
+                                            className="flex-row items-center py-4 px-4 rounded-xl bg-neutral-800 mb-3"
+                                        >
+                                            <View className="w-10 h-10 bg-green-500/20 rounded-full items-center justify-center mr-4">
+                                                <Ionicons
+                                                    name="play"
+                                                    size={20}
+                                                    color="#1DB954"
+                                                />
+                                            </View>
+                                            <Text className="text-white font-medium text-base">
+                                                Phát ngay
+                                            </Text>
+                                        </TouchableOpacity>
+
+                                        <TouchableOpacity
+                                            onPress={() => setShowMenu(false)}
+                                            className="py-4 px-4 rounded-xl bg-neutral-800 items-center mt-2"
+                                        >
+                                            <Text className="text-gray-400 font-medium text-base">
+                                                Đóng
+                                            </Text>
+                                        </TouchableOpacity>
+                                    </>
+                                )}
+                            </TouchableOpacity>
+                        </Animated.View>
+                    </View>
+                </TouchableOpacity>
+            </Modal>
+
             <Toast />
         </SafeAreaView>
     );
