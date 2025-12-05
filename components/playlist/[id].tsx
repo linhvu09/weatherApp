@@ -456,6 +456,7 @@ export default function PlaylistDetailScreen() {
                 track={selectedTrack}
                 onClose={() => setMenuVisible(false)}
             />
+            <View style={{ height: 40 }} />
         </SafeAreaView>
     );
 }
