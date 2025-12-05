@@ -1,4 +1,5 @@
 import { usePlayer } from "@/contexts/PlayerContext";
+import { useLikedSongs } from "@/contexts/LikedSongsContext";
 import { Ionicons } from "@expo/vector-icons";
 import Slider from "@react-native-community/slider";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -35,6 +36,8 @@ export default function PlayerScreen() {
         toggleRepeat,
         removeFromQueue,
     } = usePlayer();
+
+    const { isLiked, toggleLike } = useLikedSongs();
 
     const [showQueue, setShowQueue] = useState(false);
     const [currentPage, setCurrentPage] = useState(0);
@@ -142,28 +145,12 @@ export default function PlayerScreen() {
 
                                 {/* Actions */}
                                 <View className="flex-row items-center space-x-3">
-                                    {/* Playing Indicator */}
-                                    <Ionicons
-                                        name="bar-chart"
-                                        size={20}
-                                        color="#1DB954"
-                                    />
-
-                                    {/* Download */}
-                                    <TouchableOpacity>
-                                        <Ionicons
-                                            name="checkmark-circle"
-                                            size={20}
-                                            color="white"
-                                        />
-                                    </TouchableOpacity>
-
-                                    {/* Menu */}
+                                    {/* Remove from queue */}
                                     <TouchableOpacity
                                         onPress={() => removeFromQueue(item.id)}
                                     >
                                         <Ionicons
-                                            name="ellipsis-vertical"
+                                            name="trash-outline"
                                             size={20}
                                             color="#999"
                                         />
@@ -366,11 +353,21 @@ export default function PlayerScreen() {
                         </View>
 
                         <View className="flex-row space-x-4">
-                            <TouchableOpacity>
+                            <TouchableOpacity
+                                onPress={() => toggleLike(currentTrack)}
+                            >
                                 <Ionicons
-                                    name="heart-outline"
+                                    name={
+                                        isLiked(currentTrack.id)
+                                            ? "heart"
+                                            : "heart-outline"
+                                    }
                                     size={26}
-                                    color="white"
+                                    color={
+                                        isLiked(currentTrack.id)
+                                            ? "#EF4444"
+                                            : "white"
+                                    }
                                 />
                             </TouchableOpacity>
                             <TouchableOpacity>

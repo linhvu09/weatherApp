@@ -1,12 +1,11 @@
 import { RecentlyPlayedItem } from "@/components/library/recently-played-item";
 import { usePlayer } from "@/contexts/PlayerContext";
-import { trackService } from "@/services";
+import { useLikedSongs } from "@/contexts/LikedSongsContext";
 import type { Song } from "@/types/library";
 import { Ionicons } from "@expo/vector-icons";
 import { Stack, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
-    ActivityIndicator,
     Modal,
     ScrollView,
     Text,
@@ -23,57 +22,26 @@ type SortOption = "date" | "title" | "artist";
 export default function LikedSongsScreen() {
     const router = useRouter();
     const { playTrack } = usePlayer();
+    const { likedSongs: contextLikedSongs, toggleLike } = useLikedSongs();
     const [searchQuery, setSearchQuery] = useState("");
     const [sortBy, setSortBy] = useState<SortOption>("date");
-    const [likedSongs, setLikedSongs] = useState<Song[]>([]);
-    const [loading, setLoading] = useState(true);
     const [selectedSong, setSelectedSong] = useState<Song | null>(null);
     const [showMenu, setShowMenu] = useState(false);
 
-    useEffect(() => {
-        loadLikedSongs();
-    }, []);
-
-    const loadLikedSongs = async () => {
-        try {
-            setLoading(true);
-            const response = await trackService.getLikedSongs();
-
-            const songs: Song[] = response.map((item) => ({
-                id: item.track._id,
-                title: item.track.name,
-                artist: item.track.artists.join(", "),
-                coverUrl: `https://picsum.photos/200/200?random=${item.track._id}`,
-                duration: 180000,
-                preview_url: item.track.preview_url,
-            }));
-
-            setLikedSongs(songs);
-
-            Toast.show({
-                type: "success",
-                text1: "Thành công",
-                text2: `Đã tải ${songs.length} bài hát`,
-                position: "top",
-                visibilityTime: 2000,
-            });
-        } catch (error: any) {
-            console.error("Lỗi tải bài hát yêu thích:", error);
-            Toast.show({
-                type: "error",
-                text1: "Lỗi",
-                text2: error.message || "Không thể tải bài hát yêu thích",
-                position: "top",
-            });
-        } finally {
-            setLoading(false);
-        }
-    };
+    // Convert context liked songs to Song format
+    const likedSongs: Song[] = contextLikedSongs.map((track) => ({
+        id: track.id,
+        title: track.name,
+        artist: track.artists.map((a) => a.name).join(", "),
+        coverUrl: track.album.images[0]?.url || "",
+        duration: track.duration_ms,
+        preview_url: track.preview_url,
+    }));
 
     const handleUnlikeSong = async (songId: string) => {
-        try {
-            await trackService.unlikeSong(songId);
-            setLikedSongs((prev) => prev.filter((song) => song.id !== songId));
+        const track = contextLikedSongs.find((t) => t.id === songId);
+        if (track) {
+            await toggleLike(track);
             setShowMenu(false);
 
             Toast.show({
@@ -82,13 +50,6 @@ export default function LikedSongsScreen() {
                 text2: "Bài hát đã được xóa khỏi danh sách yêu thích",
                 position: "bottom",
                 visibilityTime: 2000,
-            });
-        } catch (error: any) {
-            Toast.show({
-                type: "error",
-                text1: "Lỗi",
-                text2: error.message || "Không thể bỏ thích bài hát",
-                position: "top",
             });
         }
     };
@@ -200,17 +161,6 @@ export default function LikedSongsScreen() {
         else if (sortBy === "title") setSortBy("artist");
         else setSortBy("date");
     };
-
-    if (loading) {
-        return (
-            <SafeAreaView className="flex-1 bg-black items-center justify-center">
-                <ActivityIndicator size="large" color="#1DB954" />
-                <Text className="text-gray-400 mt-4 text-base">
-                    Đang tải...
-                </Text>
-            </SafeAreaView>
-        );
-    }
 
     return (
         <SafeAreaView className="flex-1 bg-black" edges={["top"]}>

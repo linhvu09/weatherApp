@@ -2,6 +2,7 @@
 import { LibraryCard } from "@/components/library/library-card";
 import { LibraryHeader } from "@/components/library/library-header";
 import { RecentlyPlayedItem } from "@/components/library/recently-played-item";
+import { useLikedSongs } from "@/contexts/LikedSongsContext";
 import type { Song } from "@/types/library";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -12,6 +13,7 @@ import { followingService } from "@/services/following";
 
 export default function LibraryScreen() {
     const [followingCount, setFollowingCount] = useState(0);
+    const { likedSongs } = useLikedSongs();
 
     // Load số lượng nghệ sĩ đã theo dõi
     const loadFollowingCount = async () => {
@@ -38,7 +40,7 @@ export default function LibraryScreen() {
         {
             id: "1",
             title: "Bài hát đã thích",
-            count: 120,
+            count: likedSongs.length,
             icon: "heart.fill",
             route: "/library/liked-songs",
             unit: "bài hát",

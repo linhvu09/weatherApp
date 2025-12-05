@@ -57,3 +57,9 @@ export interface LikedSong {
     createdAt: string;
     updatedAt: string;
 }
+
+export interface LikedSongsContextType {
+    likedSongs: Track[];
+    isLiked: (trackId: string) => boolean;
+    toggleLike: (track: Track) => Promise<void>;
+}
