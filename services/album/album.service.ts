@@ -4,7 +4,6 @@ import { apiClient } from "../api-client";
 class AlbumService {
     async getAlbumTracks(albumId: string): Promise<Track[]> {
         try {
-            // Lấy thông tin album đầy đủ thay vì chỉ tracks
             const response = await apiClient.get(`/albums/${albumId}`);
             const album = response.data;
 

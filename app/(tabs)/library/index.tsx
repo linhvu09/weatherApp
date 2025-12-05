@@ -1,42 +1,25 @@
 import { LibraryCard } from "@/components/library/library-card";
 import { LibraryHeader } from "@/components/library/library-header";
 import { RecentlyPlayedItem } from "@/components/library/recently-played-item";
-import { followingService } from "@/services/following";
+import { useLibraryStore } from "@/stores/library.store";
 import type { Song } from "@/types/library";
-import { useFocusEffect } from "@react-navigation/native";
-import { useCallback, useEffect, useState } from "react";
-import { ScrollView, Text, TouchableOpacity, View } from "react-native";
+import {
+    ActivityIndicator,
+    ScrollView,
+    Text,
+    TouchableOpacity,
+    View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function LibraryScreen() {
-    const [followingCount, setFollowingCount] = useState(0);
-
-    // Load số lượng nghệ sĩ đã theo dõi
-    const loadFollowingCount = async () => {
-        try {
-            const artists = await followingService.getFollowingArtists();
-            setFollowingCount(artists.length);
-        } catch (error) {
-            console.error("Error loading following count:", error);
-        }
-    };
-
-    useEffect(() => {
-        loadFollowingCount();
-    }, []);
-
-    // Reload khi focus vào trang
-    useFocusEffect(
-        useCallback(() => {
-            loadFollowingCount();
-        }, []),
-    );
+    const { counts, loading } = useLibraryStore();
 
     const LIBRARY_CATEGORIES = [
         {
             id: "1",
             title: "Bài hát đã thích",
-            count: 120,
+            count: counts.likedSongs,
             icon: "heart.fill",
             route: "/library/liked-songs",
             unit: "bài hát",
@@ -44,7 +27,7 @@ export default function LibraryScreen() {
         {
             id: "2",
             title: "Đã tải xuống",
-            count: 210,
+            count: counts.downloads,
             icon: "arrow.down.circle.fill",
             route: "/library/downloads",
             unit: "bài hát",
@@ -52,7 +35,7 @@ export default function LibraryScreen() {
         {
             id: "3",
             title: "Danh sách phát",
-            count: 12,
+            count: counts.playlists,
             icon: "music.note.list",
             route: "/library/playlists",
             unit: "danh sách",
@@ -60,7 +43,7 @@ export default function LibraryScreen() {
         {
             id: "4",
             title: "Nghệ sĩ",
-            count: followingCount,
+            count: counts.artists,
             icon: "person.fill",
             route: "/library/artists",
             unit: "nghệ sĩ",
@@ -73,14 +56,22 @@ export default function LibraryScreen() {
                 <LibraryHeader />
 
                 <View className="px-4 mb-6">
-                    <View className="flex-row mb-3">
-                        <LibraryCard {...LIBRARY_CATEGORIES[0]} />
-                        <LibraryCard {...LIBRARY_CATEGORIES[1]} />
-                    </View>
-                    <View className="flex-row">
-                        <LibraryCard {...LIBRARY_CATEGORIES[2]} />
-                        <LibraryCard {...LIBRARY_CATEGORIES[3]} />
-                    </View>
+                    {loading ? (
+                        <View className="py-10 items-center">
+                            <ActivityIndicator size="small" color="#1DB954" />
+                        </View>
+                    ) : (
+                        <>
+                            <View className="flex-row mb-3">
+                                <LibraryCard {...LIBRARY_CATEGORIES[0]} />
+                                <LibraryCard {...LIBRARY_CATEGORIES[1]} />
+                            </View>
+                            <View className="flex-row">
+                                <LibraryCard {...LIBRARY_CATEGORIES[2]} />
+                                <LibraryCard {...LIBRARY_CATEGORIES[3]} />
+                            </View>
+                        </>
+                    )}
                 </View>
 
                 <View className="mb-6">
@@ -99,8 +90,8 @@ export default function LibraryScreen() {
                         <RecentlyPlayedItem
                             key={song.id}
                             song={song}
-                            onPress={() => console.log("Phát:", song.title)}
-                            onMorePress={() => console.log("Thêm:", song.title)}
+                            onPress={() => {}}
+                            onMorePress={() => {}}
                         />
                     ))}
                 </View>

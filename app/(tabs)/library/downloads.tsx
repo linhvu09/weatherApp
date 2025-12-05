@@ -15,14 +15,13 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-// Danh sách bài hát đã tải xuống (demo)
 const DOWNLOADED_SONGS: Song[] = [
     {
         id: "7lmeHLHBe4nmXzuXc0HDjk",
         title: "Testify",
         artist: "The Chainsmokers, Charlee",
         coverUrl: "https://picsum.photos/200/200?random=1",
-        duration: 180000, // mili-giây
+        duration: 180000,
     },
     {
         id: "5rSAUmbOg4giDrM29vUyHe",
@@ -79,13 +78,9 @@ export default function DownloadsScreen() {
     const router = useRouter();
     const { playTrack } = usePlayer();
 
-    // Lấy token khi màn hình load
     useEffect(() => {
         const getToken = async () => {
-            const token = await AsyncStorage.getItem("userToken");
-            console.log("====================================");
-            console.log("🔑 TOKEN CỦA BẠN:", token);
-            console.log("====================================");
+            await AsyncStorage.getItem("userToken");
         };
         getToken();
     }, []);
@@ -93,7 +88,7 @@ export default function DownloadsScreen() {
     const handleSongPress = async (song: Song) => {
         try {
             const trackData = await trackService.getTrackById(song.id);
-            // Chuyển dữ liệu server → format player
+
             const track = {
                 id: trackData._id || trackData.id || song.id,
                 name: trackData.name || song.title,
@@ -125,15 +120,12 @@ export default function DownloadsScreen() {
             };
 
             if (!track.preview_url) {
-                console.warn("⚠️ Không có preview URL");
                 alert("Bài hát này không có preview nên không thể phát");
                 return;
             }
 
-            console.log("▶️ Bắt đầu phát bài...");
             playTrack(track);
 
-            console.log("🔄 Chuyển sang màn hình phát nhạc...");
             setTimeout(() => {
                 router.push(`/player/${song.id}`);
             }, 100);
@@ -145,8 +137,6 @@ export default function DownloadsScreen() {
     return (
         <SafeAreaView className="flex-1 bg-black" edges={["top"]}>
             <Stack.Screen options={{ headerShown: false }} />
-
-            {/* Header */}
             <View className="px-5 pt-3 pb-4">
                 <View className="flex-row items-center mb-4">
                     <TouchableOpacity
@@ -168,7 +158,6 @@ export default function DownloadsScreen() {
                     {DOWNLOADED_SONGS.length} bài hát đã tải
                 </Text>
 
-                {/* Thanh tìm kiếm */}
                 <View className="flex-row items-center bg-gray-800 rounded-lg px-4 py-3">
                     <IconSymbol
                         name="magnifyingglass"
@@ -190,14 +179,13 @@ export default function DownloadsScreen() {
                 </View>
             </View>
 
-            {/* Danh sách bài hát */}
             <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
                 {DOWNLOADED_SONGS.map((song) => (
                     <RecentlyPlayedItem
                         key={song.id}
                         song={song}
                         onPress={() => handleSongPress(song)}
-                        onMorePress={() => console.log("More:", song.title)}
+                        onMorePress={() => {}}
                     />
                 ))}
 

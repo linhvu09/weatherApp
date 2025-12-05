@@ -191,7 +191,25 @@ export default function PlaylistDetailScreen() {
             return;
         }
 
+        // Kiểm tra đăng nhập trước khi follow
         try {
+            const userId = await authService.getCurrentUserId();
+
+            if (!userId) {
+                Alert.alert(
+                    "Yêu cầu đăng nhập",
+                    "Bạn cần đăng nhập để theo dõi playlist này",
+                    [
+                        { text: "Hủy", style: "cancel" },
+                        {
+                            text: "Đăng nhập",
+                            onPress: () => router.push("/auth/welcome"),
+                        },
+                    ],
+                );
+                return;
+            }
+
             setIsFollowLoading(true);
 
             const playlistData = {

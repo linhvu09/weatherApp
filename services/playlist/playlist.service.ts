@@ -125,7 +125,6 @@ class PlaylistService {
         }
     }
 
-    // ✅ Backend Playlist Methods
     async createPlaylist(data: {
         name: string;
         description?: string;
@@ -151,18 +150,6 @@ class PlaylistService {
             return response.data.data || [];
         } catch (error) {
             console.error("Lỗi khi lấy playlist của user:", error);
-            return [];
-        }
-    }
-
-    async getFollowedPlaylists(): Promise<BackendPlaylist[]> {
-        try {
-            const response = await userApiClient.get<
-                ApiResponse<BackendPlaylist[]>
-            >("/api/playlists/followed");
-            return response.data.data || [];
-        } catch (error) {
-            console.error("Lỗi khi lấy playlist đã follow:", error);
             return [];
         }
     }
@@ -195,10 +182,7 @@ class PlaylistService {
             const key = await getFollowedPlaylistsKey();
             const data = await AsyncStorage.getItem(key);
             const playlists = data ? JSON.parse(data) : [];
-            console.log(
-                ` [${key}] Local followed playlists:`,
-                playlists.length,
-            );
+            console.log(`[${key}] Local followed playlists:`, playlists.length);
             return playlists;
         } catch (error) {
             console.error("Error getting followed playlists:", error);
@@ -234,7 +218,6 @@ class PlaylistService {
                 return;
             }
 
-            // Nếu không truyền data, lấy từ backend
             let name = playlistData?.name || "Unknown Playlist";
             let imageUrl = playlistData?.imageUrl || "";
             let owner = playlistData?.owner;

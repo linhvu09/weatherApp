@@ -1,4 +1,5 @@
 import { IconSymbol } from "@/components/ui/icon-symbol";
+import { artistService } from "@/services/artist/artist.service";
 import { FollowingArtist, followingService } from "@/services/following";
 import { useFocusEffect } from "@react-navigation/native";
 import { Stack, useRouter } from "expo-router";
@@ -6,6 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
     ActivityIndicator,
     Image,
+    Modal,
     ScrollView,
     Text,
     TextInput,
@@ -69,13 +71,174 @@ function ArtistCard({
     );
 }
 
+function AddArtistModal({
+    visible,
+    onClose,
+    onArtistAdded,
+}: {
+    visible: boolean;
+    onClose: () => void;
+    onArtistAdded: () => void;
+}) {
+    const [topArtists, setTopArtists] = useState<any[]>([]);
+    const [loading, setLoading] = useState(false);
+    const [searchQuery, setSearchQuery] = useState("");
+
+    useEffect(() => {
+        if (visible) {
+            loadTopArtists();
+        }
+    }, [visible]);
+
+    const loadTopArtists = async () => {
+        try {
+            setLoading(true);
+            const artists = await artistService.getTopArtists(20);
+            setTopArtists(artists);
+        } catch (error) {
+            console.error("Error loading top artists:", error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleArtistPress = async (artist: any) => {
+        try {
+            await followingService.followArtist({
+                id: artist.id,
+                name: artist.name,
+                imageUrl:
+                    artist.images[0]?.url || "https://via.placeholder.com/200",
+            });
+
+            Toast.show({
+                type: "success",
+                text1: "Đã theo dõi",
+                text2: `${artist.name}`,
+                position: "top",
+                visibilityTime: 2000,
+            });
+
+            onArtistAdded();
+            onClose();
+        } catch (error) {
+            Toast.show({
+                type: "error",
+                text1: "Lỗi",
+                text2: "Không thể theo dõi nghệ sĩ",
+                position: "top",
+                visibilityTime: 2000,
+            });
+        }
+    };
+
+    const filteredArtists = topArtists.filter((artist) =>
+        artist.name.toLowerCase().includes(searchQuery.toLowerCase()),
+    );
+
+    return (
+        <Modal
+            visible={visible}
+            animationType="slide"
+            presentationStyle="pageSheet"
+            onRequestClose={onClose}
+        >
+            <SafeAreaView className="flex-1 bg-black">
+                <View className="px-5 pt-3 pb-4">
+                    <View className="flex-row items-center mb-4">
+                        <TouchableOpacity onPress={onClose} className="mr-4">
+                            <IconSymbol name="xmark" size={24} color="#fff" />
+                        </TouchableOpacity>
+                        <Text className="text-white text-2xl font-bold flex-1">
+                            Chọn thêm các nghệ sĩ bạn thích
+                        </Text>
+                    </View>
+
+                    <View className="flex-row items-center bg-gray-800 rounded-lg px-4 py-3">
+                        <IconSymbol
+                            name="magnifyingglass"
+                            size={20}
+                            color="#9ca3af"
+                        />
+                        <TextInput
+                            placeholder="Tìm kiếm"
+                            placeholderTextColor="#9ca3af"
+                            className="flex-1 ml-3 text-white text-base"
+                            value={searchQuery}
+                            onChangeText={setSearchQuery}
+                        />
+                        {searchQuery.length > 0 && (
+                            <TouchableOpacity
+                                onPress={() => setSearchQuery("")}
+                            >
+                                <IconSymbol
+                                    name="xmark.circle.fill"
+                                    size={20}
+                                    color="#9ca3af"
+                                />
+                            </TouchableOpacity>
+                        )}
+                    </View>
+                </View>
+
+                <ScrollView className="flex-1 px-5">
+                    {loading ? (
+                        <View className="py-20 items-center">
+                            <ActivityIndicator size="large" color="#1DB954" />
+                        </View>
+                    ) : (
+                        <View className="flex-row flex-wrap justify-between">
+                            {filteredArtists.map((artist, index) => (
+                                <TouchableOpacity
+                                    key={artist.id}
+                                    className="w-[30%] items-center mb-6"
+                                    onPress={() => handleArtistPress(artist)}
+                                    activeOpacity={0.7}
+                                >
+                                    <Image
+                                        source={{
+                                            uri:
+                                                artist.images[0]?.url ||
+                                                "https://via.placeholder.com/200",
+                                        }}
+                                        className="w-28 h-28 rounded-full mb-2"
+                                    />
+                                    <Text
+                                        className="text-white text-sm text-center px-1"
+                                        numberOfLines={2}
+                                    >
+                                        {artist.name}
+                                    </Text>
+                                </TouchableOpacity>
+                            ))}
+                        </View>
+                    )}
+                    <View className="h-32" />
+                </ScrollView>
+
+                <View className="px-5 pb-5">
+                    <TouchableOpacity
+                        className="bg-white rounded-full py-4"
+                        onPress={onClose}
+                        activeOpacity={0.8}
+                    >
+                        <Text className="text-black text-center font-bold text-base">
+                            Xong
+                        </Text>
+                    </TouchableOpacity>
+                </View>
+            </SafeAreaView>
+        </Modal>
+    );
+}
+
 export default function ArtistsScreen() {
     const router = useRouter();
     const [artists, setArtists] = useState<FollowingArtist[]>([]);
     const [searchQuery, setSearchQuery] = useState("");
     const [loading, setLoading] = useState(true);
+    const [showAddModal, setShowAddModal] = useState(false);
 
-    // Load danh sách nghệ sĩ đã theo dõi
     const loadFollowingArtists = async () => {
         try {
             setLoading(true);
@@ -89,12 +252,10 @@ export default function ArtistsScreen() {
         }
     };
 
-    // Load khi component mount
     useEffect(() => {
         loadFollowingArtists();
     }, []);
 
-    // Reload khi focus vào trang
     useFocusEffect(
         useCallback(() => {
             loadFollowingArtists();
@@ -108,8 +269,23 @@ export default function ArtistsScreen() {
         try {
             await followingService.unfollowArtist(artistId);
             setArtists((prev) => prev.filter((a) => a.id !== artistId));
+
+            Toast.show({
+                type: "info",
+                text1: "Đã bỏ theo dõi",
+                text2: artist.name,
+                position: "top",
+                visibilityTime: 2000,
+            });
         } catch (error) {
             console.error("Error unfollowing artist:", error);
+            Toast.show({
+                type: "error",
+                text1: "Lỗi",
+                text2: "Không thể bỏ theo dõi nghệ sĩ",
+                position: "top",
+                visibilityTime: 2000,
+            });
         }
     };
 
@@ -125,6 +301,10 @@ export default function ArtistsScreen() {
                 },
             } as any);
         }
+    };
+
+    const handleArtistAdded = () => {
+        loadFollowingArtists();
     };
 
     const filteredArtists = artists.filter((artist) =>
@@ -151,17 +331,23 @@ export default function ArtistsScreen() {
                         />
                     </TouchableOpacity>
                     <Text className="text-white text-2xl font-bold flex-1">
-                        Nghệ Sĩ Đang Theo Dõi
+                        Nghệ Sĩ
                     </Text>
+                    <TouchableOpacity
+                        onPress={() => setShowAddModal(true)}
+                        className="bg-green-600 rounded-lg p-2"
+                        activeOpacity={0.8}
+                    >
+                        <IconSymbol name="plus" size={24} color="#fff" />
+                    </TouchableOpacity>
                 </View>
 
                 <Text className="text-gray-400 text-sm mb-4">
-                    {filteredArtists.length} nghệ sĩ
+                    {filteredArtists.length} nghệ sĩ đang theo dõi
                     {searchQuery &&
                         ` • Tìm thấy ${filteredArtists.length} kết quả`}
                 </Text>
 
-                {/* Search Bar */}
                 <View className="flex-row items-center bg-gray-800 rounded-lg px-4 py-3">
                     <IconSymbol
                         name="magnifyingglass"
@@ -208,9 +394,21 @@ export default function ArtistsScreen() {
                                 : "Bạn chưa theo dõi nghệ sĩ nào"}
                         </Text>
                         {!searchQuery && (
-                            <Text className="text-gray-500 mt-2 text-center text-sm px-8">
-                                Khám phá và theo dõi nghệ sĩ yêu thích của bạn
-                            </Text>
+                            <>
+                                <Text className="text-gray-500 mt-2 text-center text-sm px-8">
+                                    Khám phá và theo dõi nghệ sĩ yêu thích của
+                                    bạn
+                                </Text>
+                                <TouchableOpacity
+                                    className="mt-6 bg-green-600 px-8 py-3 rounded-full"
+                                    onPress={() => setShowAddModal(true)}
+                                    activeOpacity={0.8}
+                                >
+                                    <Text className="text-white font-semibold text-base">
+                                        Thêm Nghệ Sĩ
+                                    </Text>
+                                </TouchableOpacity>
+                            </>
                         )}
                     </Animated.View>
                 ) : (
@@ -231,8 +429,11 @@ export default function ArtistsScreen() {
                 <View className="h-32" />
             </ScrollView>
 
-            {/* Toast Component */}
-            <Toast />
+            <AddArtistModal
+                visible={showAddModal}
+                onClose={() => setShowAddModal(false)}
+                onArtistAdded={handleArtistAdded}
+            />
         </SafeAreaView>
     );
 }
