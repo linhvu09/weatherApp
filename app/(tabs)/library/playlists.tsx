@@ -4,9 +4,10 @@ import { IconSymbol } from "@/components/ui/icon-symbol";
 import { playlistService } from "@/services/playlist/playlist.service";
 import { Playlist } from "@/types/playlist";
 import { Stack, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
     ActivityIndicator,
+    RefreshControl,
     ScrollView,
     Text,
     TextInput,
@@ -21,8 +22,9 @@ export default function PlaylistsScreen() {
     const router = useRouter();
     const [activeTab, setActiveTab] = useState<"my" | "followed">("my");
     const [myPlaylists, setMyPlaylists] = useState<Playlist[]>([]);
-    const [followedPlaylists, setFollowedPlaylists] = useState<Playlist[]>([]);
+    const [followedPlaylists, setFollowedPlaylists] = useState<any[]>([]); // ✅ Dùng FollowedPlaylist[]
     const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
     const [showCreateModal, setShowCreateModal] = useState(false);
 
@@ -30,25 +32,36 @@ export default function PlaylistsScreen() {
         loadPlaylists();
     }, []);
 
-    const loadPlaylists = async () => {
+    const loadPlaylists = async (showToast = false) => {
         try {
             setLoading(true);
-            const [myData, followedData] = await Promise.all([
-                playlistService.getUserPlaylists(),
-                playlistService.getFollowedPlaylists(),
-            ]);
-            setMyPlaylists(Array.isArray(myData) ? myData : []);
-            setFollowedPlaylists(
-                Array.isArray(followedData) ? followedData : [],
-            );
 
-            Toast.show({
-                type: "success",
-                text1: "Thành công",
-                text2: `Đã tải ${myData.length + followedData.length} playlist`,
-                position: "top",
-                visibilityTime: 2000,
-            });
+            const [myData, followedLocalData] = await Promise.all([
+                playlistService.getUserPlaylists(), // Backend playlists của user
+                playlistService.getLocalFollowedPlaylists(), // AsyncStorage followed playlists
+            ]);
+
+            setMyPlaylists(Array.isArray(myData) ? myData : []);
+
+            const formattedFollowed = followedLocalData.map((fp) => ({
+                _id: fp.id,
+                name: fp.name,
+                coverImage: fp.imageUrl,
+                owner: fp.owner,
+                followedAt: fp.followedAt,
+            }));
+
+            setFollowedPlaylists(formattedFollowed);
+
+            if (showToast) {
+                Toast.show({
+                    type: "success",
+                    text1: "Đã cập nhật",
+                    text2: `${myData.length + formattedFollowed.length} playlist`,
+                    position: "bottom",
+                    visibilityTime: 1500,
+                });
+            }
         } catch (error: any) {
             console.error("Lỗi khi tải danh sách playlist:", error);
             setMyPlaylists([]);
@@ -58,12 +71,19 @@ export default function PlaylistsScreen() {
                 type: "error",
                 text1: "Lỗi",
                 text2: error.message || "Không thể tải playlist",
-                position: "top",
+                position: "bottom",
+                visibilityTime: 2000,
             });
         } finally {
             setLoading(false);
+            setRefreshing(false);
         }
     };
+
+    const onRefresh = useCallback(() => {
+        setRefreshing(true);
+        loadPlaylists(true);
+    }, []);
 
     const handleCreatePlaylist = () => {
         setShowCreateModal(true);
@@ -85,21 +105,33 @@ export default function PlaylistsScreen() {
         Toast.show({
             type: "success",
             text1: "Đã xóa",
-            text2: "Playlist đã được xóa",
+            text2: "Playlist đã được xóa khỏi thư viện",
             position: "bottom",
             visibilityTime: 2000,
         });
     };
 
-    const handlePlaylistUnfollowed = () => {
-        loadPlaylists();
-        Toast.show({
-            type: "info",
-            text1: "Đã bỏ theo dõi",
-            text2: "Bạn đã bỏ theo dõi playlist",
-            position: "bottom",
-            visibilityTime: 2000,
-        });
+    const handlePlaylistUnfollowed = async (playlistId: string) => {
+        try {
+            await playlistService.unfollowPlaylist(playlistId);
+            loadPlaylists();
+            Toast.show({
+                type: "info",
+                text1: "Đã bỏ theo dõi",
+                text2: "Playlist đã được xóa khỏi danh sách theo dõi",
+                position: "bottom",
+                visibilityTime: 2000,
+            });
+        } catch (error) {
+            console.error("Error unfollowing playlist:", error);
+            Toast.show({
+                type: "error",
+                text1: "Lỗi",
+                text2: "Không thể bỏ theo dõi playlist",
+                position: "bottom",
+                visibilityTime: 2000,
+            });
+        }
     };
 
     const currentPlaylists =
@@ -133,11 +165,15 @@ export default function PlaylistsScreen() {
                     <Text className="text-white text-2xl font-bold flex-1">
                         Danh Sách Phát
                     </Text>
-                    <TouchableOpacity onPress={loadPlaylists} className="ml-2">
+                    <TouchableOpacity
+                        onPress={() => loadPlaylists(true)}
+                        className="ml-2"
+                        disabled={loading}
+                    >
                         <IconSymbol
                             name="arrow.clockwise"
                             size={22}
-                            color="#1DB954"
+                            color={loading ? "#666" : "#1DB954"}
                         />
                     </TouchableOpacity>
                 </View>
@@ -229,8 +265,16 @@ export default function PlaylistsScreen() {
             <ScrollView
                 className="flex-1 px-5"
                 showsVerticalScrollIndicator={false}
+                refreshControl={
+                    <RefreshControl
+                        refreshing={refreshing}
+                        onRefresh={onRefresh}
+                        tintColor="#1DB954"
+                        colors={["#1DB954"]}
+                    />
+                }
             >
-                {loading ? (
+                {loading && !refreshing ? (
                     <View className="flex-1 items-center justify-center py-20">
                         <ActivityIndicator size="large" color="#1DB954" />
                         <Text className="text-gray-400 mt-4">
@@ -270,12 +314,14 @@ export default function PlaylistsScreen() {
                     <View className="flex-row flex-wrap justify-between">
                         {filteredPlaylists.map((playlist, index) => (
                             <PlaylistCard
-                                key={playlist._id}
+                                key={`${playlist._id}-${index}`}
                                 playlist={playlist}
                                 type={activeTab}
                                 index={index}
                                 onDelete={handlePlaylistDeleted}
-                                onUnfollow={handlePlaylistUnfollowed}
+                                onUnfollow={() =>
+                                    handlePlaylistUnfollowed(playlist._id)
+                                }
                             />
                         ))}
                     </View>
@@ -290,7 +336,6 @@ export default function PlaylistsScreen() {
                 onSuccess={handlePlaylistCreated}
             />
 
-            {/* Toast Component */}
             <Toast />
         </SafeAreaView>
     );

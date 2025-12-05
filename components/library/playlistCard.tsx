@@ -28,41 +28,38 @@ export function PlaylistCard({
         router.push({
             pathname: "/(tabs)/library/playlist/[id]",
             params: {
-                id: playlist._id,
+                playlistId: playlist._id,
                 albumTitle: playlist.name,
                 subtitle:
                     type === "my" ? "Playlist • Myself" : "Playlist • Followed",
                 image:
                     playlist.coverImage ||
                     `https://picsum.photos/300/300?random=${playlist._id}`,
-            },
+                type: "backend",
+            } as any,
         });
     };
 
     const handleDelete = () => {
         Alert.alert(
-            "Delete Playlist",
-            `Are you sure you want to delete "${playlist.name}"? This action cannot be undone.`,
+            "Xóa Playlist",
+            `Bạn có chắc muốn xóa "${playlist.name}"? Hành động này không thể hoàn tác.`,
             [
                 {
-                    text: "Cancel",
+                    text: "Hủy",
                     style: "cancel",
                 },
                 {
-                    text: "Delete",
+                    text: "Xóa",
                     style: "destructive",
                     onPress: async () => {
                         try {
                             setIsProcessing(true);
                             await playlistService.deletePlaylist(playlist._id);
-                            Alert.alert(
-                                "Success",
-                                "Playlist deleted successfully",
-                            );
                             onDelete?.();
                         } catch (error) {
                             console.error("Error deleting playlist:", error);
-                            Alert.alert("Error", "Failed to delete playlist");
+                            Alert.alert("Lỗi", "Không thể xóa playlist");
                         } finally {
                             setIsProcessing(false);
                         }
@@ -73,29 +70,37 @@ export function PlaylistCard({
     };
 
     const handleUnfollow = () => {
-        Alert.alert("Unfollow Playlist", `Stop following "${playlist.name}"?`, [
-            {
-                text: "Cancel",
-                style: "cancel",
-            },
-            {
-                text: "Unfollow",
-                style: "destructive",
-                onPress: async () => {
-                    try {
-                        setIsProcessing(true);
-                        await playlistService.unfollowPlaylist(playlist._id);
-                        Alert.alert("Success", "Playlist unfollowed");
-                        onUnfollow?.();
-                    } catch (error) {
-                        console.error("Error unfollowing playlist:", error);
-                        Alert.alert("Error", "Failed to unfollow playlist");
-                    } finally {
-                        setIsProcessing(false);
-                    }
+        Alert.alert(
+            "Bỏ Theo Dõi",
+            `Bạn có muốn bỏ theo dõi "${playlist.name}"?`,
+            [
+                {
+                    text: "Hủy",
+                    style: "cancel",
                 },
-            },
-        ]);
+                {
+                    text: "Bỏ Theo Dõi",
+                    style: "destructive",
+                    onPress: async () => {
+                        try {
+                            setIsProcessing(true);
+                            await playlistService.unfollowPlaylist(
+                                playlist._id,
+                            );
+                            onUnfollow?.();
+                        } catch (error) {
+                            console.error("Error unfollowing playlist:", error);
+                            Alert.alert(
+                                "Lỗi",
+                                "Không thể bỏ theo dõi playlist",
+                            );
+                        } finally {
+                            setIsProcessing(false);
+                        }
+                    },
+                },
+            ],
+        );
     };
 
     return (
@@ -119,6 +124,7 @@ export function PlaylistCard({
                                 `https://picsum.photos/200/200?random=${playlist._id}`,
                         }}
                         className="w-full aspect-square rounded-lg mb-2"
+                        resizeMode="cover"
                     />
 
                     {/* Action Button Overlay */}
@@ -134,7 +140,7 @@ export function PlaylistCard({
                                 <IconSymbol
                                     name="trash"
                                     size={16}
-                                    color="#ef4444"
+                                    color={isProcessing ? "#666" : "#ef4444"}
                                 />
                             </TouchableOpacity>
                         ) : (
@@ -148,7 +154,7 @@ export function PlaylistCard({
                                 <IconSymbol
                                     name="heart.fill"
                                     size={16}
-                                    color="#1DB954"
+                                    color={isProcessing ? "#666" : "#1DB954"}
                                 />
                             </TouchableOpacity>
                         )}

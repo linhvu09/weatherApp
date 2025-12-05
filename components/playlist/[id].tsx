@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
     ActivityIndicator,
     Alert,
@@ -14,10 +14,11 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { formatDurationToHMS } from "@/data/formatTime";
 import { albumService } from "@/services/album/album.service";
+import { authService } from "@/services/auth/auth.service";
 import { playlistService } from "@/services/playlist/playlist.service";
 import { SimplifiedTrack } from "@/types/playlist";
 
-const SongItem: React.FC<{ item: SimplifiedTrack }> = ({ item }) => {
+const SongItem = ({ item }: { item: SimplifiedTrack }) => {
     const handleTrackPress = () => {};
     const handleMenuPress = () => {};
 
@@ -51,19 +52,25 @@ const SongItem: React.FC<{ item: SimplifiedTrack }> = ({ item }) => {
                         marginRight: 12,
                     }}
                 />
+
                 <View style={{ flex: 1 }}>
                     <Text
                         style={{
                             color: "white",
                             fontSize: 16,
-                            fontWeight: "600",
+                            fontWeight: "700",
                         }}
                         numberOfLines={1}
                     >
                         {item.title}
                     </Text>
+
                     <Text
-                        style={{ color: "#888", fontSize: 14 }}
+                        style={{
+                            color: "rgba(255,255,255,0.6)",
+                            fontSize: 12,
+                            marginTop: 4,
+                        }}
                         numberOfLines={1}
                     >
                         {item.artistName}
@@ -91,6 +98,8 @@ export default function PlaylistDetailScreen() {
     const [error, setError] = useState<string | null>(null);
     const [isUserPlaylist, setIsUserPlaylist] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
+    const [isFollowing, setIsFollowing] = useState(false);
+    const [isFollowLoading, setIsFollowLoading] = useState(false);
 
     useEffect(() => {
         const fetchPlaylistSongs = async () => {
@@ -101,46 +110,81 @@ export default function PlaylistDetailScreen() {
             }
 
             try {
-                // ✅ Check if it's a User Backend Playlist (MongoDB ObjectId format)
                 const isMongoId = /^[0-9a-fA-F]{24}$/.test(
                     playlistId as string,
                 );
 
                 if (isMongoId) {
-                    // User playlist from backend
-                    setIsUserPlaylist(true);
                     const playlistData =
                         await playlistService.getPlaylistByIdFromBackend(
                             playlistId as string,
                         );
 
-                    if (playlistData && playlistData.songs) {
-                        // Convert backend songs to SimplifiedTrack format
-                        const tracks: SimplifiedTrack[] =
-                            playlistData.songs.map(
-                                (song: any, index: number) => ({
-                                    id: song._id || `song-${index}`,
-                                    title: song.title || song.name || "Unknown",
-                                    artistName: song.artist || "Unknown Artist",
-                                    imageUrl:
-                                        song.coverImage ||
-                                        song.coverUrl ||
-                                        "https://picsum.photos/200/200",
-                                    duration: song.duration || 180000,
-                                }),
-                            );
+                    if (playlistData) {
+                        // ✅ Check if current user is the owner
+                        const currentUserId =
+                            await authService.getCurrentUserId();
 
-                        setAlbumSongs(tracks);
-                        const total = tracks.reduce(
-                            (sum, t) => sum + t.duration,
-                            0,
-                        );
-                        setTotalDuration(total);
-                    } else {
-                        setAlbumSongs([]);
-                        setTotalDuration(0);
+                        // Get owner ID - support both string and object
+                        let ownerId: string | null = null;
+                        if (typeof playlistData.owner === "string") {
+                            ownerId = playlistData.owner;
+                        } else if (
+                            playlistData.owner &&
+                            typeof playlistData.owner === "object"
+                        ) {
+                            ownerId =
+                                (playlistData.owner as any)._id ||
+                                (playlistData.owner as any).id;
+                        }
+
+                        console.log("🔍 Current User ID:", currentUserId);
+                        console.log("🔍 Playlist Owner ID:", ownerId);
+
+                        const isOwner = currentUserId === ownerId;
+                        setIsUserPlaylist(isOwner);
+                        console.log("🔍 Is User Playlist:", isOwner);
+
+                        if (playlistData.songs) {
+                            const tracks: SimplifiedTrack[] =
+                                playlistData.songs.map(
+                                    (song: any, index: number) => ({
+                                        id: song._id || `song-${index}`,
+                                        title:
+                                            song.title ||
+                                            song.name ||
+                                            "Unknown",
+                                        artistName:
+                                            song.artist || "Unknown Artist",
+                                        imageUrl:
+                                            song.coverImage ||
+                                            song.coverUrl ||
+                                            "https://picsum.photos/200/200",
+                                        duration: song.duration || 180000,
+                                    }),
+                                );
+
+                            setAlbumSongs(tracks);
+                            const total = tracks.reduce(
+                                (sum, t) => sum + t.duration,
+                                0,
+                            );
+                            setTotalDuration(total);
+                        } else {
+                            setAlbumSongs([]);
+                            setTotalDuration(0);
+                        }
+
+                        // ✅ Check follow status from AsyncStorage
+                        const followStatus =
+                            await playlistService.checkFollowStatus(
+                                playlistId as string,
+                            );
+                        setIsFollowing(followStatus);
+                        console.log("💚 Follow Status:", followStatus);
                     }
                 } else if (type === "album") {
+                    // Spotify album
                     setIsUserPlaylist(false);
                     const albumTracks = await albumService.getAlbumTracks(
                         playlistId as string,
@@ -169,6 +213,7 @@ export default function PlaylistDetailScreen() {
                     );
                     setTotalDuration(total);
                 } else {
+                    // Spotify playlist
                     setIsUserPlaylist(false);
                     const trackData =
                         await playlistService.getPlaylistTracksWithTotal(
@@ -192,15 +237,15 @@ export default function PlaylistDetailScreen() {
 
     const handleDeletePlaylist = () => {
         Alert.alert(
-            "Delete Playlist",
-            `Are you sure you want to delete "${albumTitle}"? This action cannot be undone.`,
+            "Xóa Playlist",
+            `Bạn có chắc muốn xóa "${albumTitle}"? Hành động này không thể hoàn tác.`,
             [
                 {
-                    text: "Cancel",
+                    text: "Hủy",
                     style: "cancel",
                 },
                 {
-                    text: "Delete",
+                    text: "Xóa",
                     style: "destructive",
                     onPress: async () => {
                         try {
@@ -208,19 +253,15 @@ export default function PlaylistDetailScreen() {
                             await playlistService.deletePlaylist(
                                 playlistId as string,
                             );
-                            Alert.alert(
-                                "Success",
-                                "Playlist deleted successfully",
-                                [
-                                    {
-                                        text: "OK",
-                                        onPress: () => router.back(),
-                                    },
-                                ],
-                            );
+                            Alert.alert("Thành công", "Playlist đã được xóa", [
+                                {
+                                    text: "OK",
+                                    onPress: () => router.back(),
+                                },
+                            ]);
                         } catch (error) {
                             console.error("Error deleting playlist:", error);
-                            Alert.alert("Error", "Failed to delete playlist");
+                            Alert.alert("Lỗi", "Không thể xóa playlist");
                         } finally {
                             setIsDeleting(false);
                         }
@@ -230,9 +271,63 @@ export default function PlaylistDetailScreen() {
         );
     };
 
-    const handleLikeToggle = () => {
-        // TODO: Implement like/unlike for Spotify playlists
-        Alert.alert("Coming Soon", "Like feature will be available soon!");
+    const handleFollowToggle = async () => {
+        console.log("🎯 handleFollowToggle called");
+        console.log("📌 playlistId:", playlistId);
+        console.log("📌 type:", type);
+
+        if (!playlistId) {
+            Alert.alert("Lỗi", "Không tìm thấy ID playlist");
+            return;
+        }
+
+        const isMongoId = /^[0-9a-fA-F]{24}$/.test(playlistId as string);
+        const isSpotifyId = /^[0-9A-Za-z]{22}$/.test(playlistId as string);
+
+        console.log("🔍 isMongoId:", isMongoId);
+        console.log("🔍 isSpotifyId:", isSpotifyId);
+
+        if (isUserPlaylist) {
+            console.log("Cannot follow your own playlist");
+            Alert.alert(
+                "Không thể thực hiện",
+                "Bạn không thể follow playlist của chính mình!",
+            );
+            return;
+        }
+
+        try {
+            console.log("Processing backend playlist follow/unfollow");
+            setIsFollowLoading(true);
+
+            const playlistData = {
+                name: albumTitle as string,
+                imageUrl: image as string,
+            };
+
+            console.log(" Playlist data:", playlistData);
+
+            const newFollowStatus = await playlistService.toggleFollow(
+                playlistId as string,
+                playlistData,
+            );
+
+            console.log("New follow status:", newFollowStatus);
+
+            setIsFollowing(newFollowStatus);
+
+            Alert.alert(
+                "Thành công",
+                newFollowStatus
+                    ? "Đã theo dõi playlist"
+                    : "Đã bỏ theo dõi playlist",
+            );
+        } catch (error) {
+            console.error("Error toggling follow:", error);
+            Alert.alert("Lỗi", "Có lỗi xảy ra");
+        } finally {
+            setIsFollowLoading(false);
+        }
     };
 
     if (isLoading) {
@@ -383,24 +478,48 @@ export default function PlaylistDetailScreen() {
                             gap: 6,
                         }}
                     >
-                        {/* ✅ Conditional button: Delete for user playlist, Heart for Spotify */}
                         {isUserPlaylist ? (
+                            // Playlist của user - hiện cả Delete và Follow
+                            <>
+                                <TouchableOpacity
+                                    onPress={handleDeletePlaylist}
+                                    disabled={isDeleting}
+                                >
+                                    <Ionicons
+                                        name="trash-outline"
+                                        size={28}
+                                        color={isDeleting ? "#666" : "#ef4444"}
+                                    />
+                                </TouchableOpacity>
+
+                                <TouchableOpacity
+                                    onPress={handleFollowToggle}
+                                    disabled={isFollowLoading}
+                                >
+                                    <Ionicons
+                                        name={
+                                            isFollowing
+                                                ? "heart"
+                                                : "heart-outline"
+                                        }
+                                        size={28}
+                                        color={
+                                            isFollowing ? "#1DB954" : "white"
+                                        }
+                                    />
+                                </TouchableOpacity>
+                            </>
+                        ) : (
                             <TouchableOpacity
-                                onPress={handleDeletePlaylist}
-                                disabled={isDeleting}
+                                onPress={handleFollowToggle}
+                                disabled={isFollowLoading}
                             >
                                 <Ionicons
-                                    name="trash-outline"
+                                    name={
+                                        isFollowing ? "heart" : "heart-outline"
+                                    }
                                     size={28}
-                                    color={isDeleting ? "#666" : "#ef4444"}
-                                />
-                            </TouchableOpacity>
-                        ) : (
-                            <TouchableOpacity onPress={handleLikeToggle}>
-                                <Ionicons
-                                    name="heart-outline"
-                                    size={28}
-                                    color="white"
+                                    color={isFollowing ? "#1DB954" : "white"}
                                 />
                             </TouchableOpacity>
                         )}
