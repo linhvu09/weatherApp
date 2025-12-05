@@ -1,10 +1,10 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React from "react";
 import {
-    FlatList,
+    Dimensions,
     Image,
     ImageSourcePropType,
-    ListRenderItem,
     Text,
     TouchableOpacity,
     View,
@@ -14,82 +14,117 @@ interface PlaylistItem {
     id: string;
     title: string;
     image: ImageSourcePropType;
+    artistName: string;
 }
 
 const data: PlaylistItem[] = [
     {
         id: "1",
         title: "Inside Out",
-        image: { uri: "https://picsum.photos/seed/recent_1/160/160" },
+        artistName: "The Chainsmokers",
+        image: {
+            uri: "https://images.pexels.com/photos/1032650/pexels-photo-1032650.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1",
+        },
     },
     {
         id: "2",
         title: "Young",
-        image: { uri: "https://picsum.photos/seed/recent_2/160/160" },
+        artistName: "Halsey",
+        image: {
+            uri: "https://images.pexels.com/photos/18274718/pexels-photo-18274718/free-photo-of-thien-nhien-vang-tuyet-dep.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1",
+        },
     },
     {
         id: "3",
         title: "Beach House",
+        artistName: "The Weeknd",
         image: { uri: "https://picsum.photos/seed/recent_3/160/160" },
     },
     {
         id: "4",
         title: "Kills You",
+        artistName: "SZA",
         image: { uri: "https://picsum.photos/seed/recent_4/160/160" },
     },
     {
         id: "5",
         title: "Good Days",
+        artistName: "SZA",
         image: { uri: "https://picsum.photos/seed/recent_5/160/160" },
+    },
+    {
+        id: "6",
+        title: "Sunset Driver",
+        artistName: "Michael Jackson",
+        image: { uri: "https://picsum.photos/seed/recent_6/160/160" },
     },
 ];
 
+const ITEM_HEIGHT = 56;
+const IMAGE_SIZE = 56;
+const { width } = Dimensions.get("window");
+const CARD_WIDTH = width - 32;
+
 function PlaylistCard({ item }: { item: PlaylistItem }): React.JSX.Element {
-    const ITEM_SIZE = 112;
-    const PLAY_BUTTON_SIZE = 35;
+    const MORE_OPTIONS_SIZE = 28;
+
+    const handlePressCard = () => {
+        console.log(`Đang phát: ${item.title}`);
+    };
+
+    const handleMoreOptionsPress = (e: any) => {
+        e.stopPropagation();
+        console.log(`Mở tùy chọn cho: ${item.title}`);
+    };
 
     return (
-        <TouchableOpacity className="mr-4 w-[112px]">
-            <View
-                style={{ width: ITEM_SIZE, height: ITEM_SIZE }}
-                className="rounded-lg overflow-hidden relative shadow-lg"
-            >
-                <Image
-                    source={item.image}
-                    className="w-full h-full"
-                    resizeMode="cover"
-                />
-
-                <View className="absolute bottom-2 left-2">
-                    <View
-                        style={{
-                            width: PLAY_BUTTON_SIZE,
-                            height: PLAY_BUTTON_SIZE,
-                        }}
-                        className="bg-white rounded-full items-center justify-center"
-                    >
-                        <Text className="text-black text-2xl font-bold ml-[2px]">
-                            ▶
-                        </Text>
-                    </View>
+        <TouchableOpacity
+            style={{ width: CARD_WIDTH, height: ITEM_HEIGHT }}
+            className="flex-row items-center mb-4"
+            onPress={handlePressCard}
+            activeOpacity={0.7}
+        >
+            <View className="flex-row items-center flex-1">
+                <View
+                    style={{ width: IMAGE_SIZE, height: IMAGE_SIZE }}
+                    className="rounded-md overflow-hidden mr-3 shadow-lg shadow-white/10"
+                >
+                    <Image
+                        source={item.image}
+                        className="w-full h-full"
+                        resizeMode="cover"
+                    />
                 </View>
 
-                <View className="absolute inset-0 border-white/20 border-[0.5px] rounded-lg" />
+                <View className="flex-1 mr-2">
+                    <Text
+                        className="text-white text-base font-medium"
+                        numberOfLines={1}
+                    >
+                        {item.title}
+                    </Text>
+                    <Text
+                        className="text-gray-400 text-xs mt-1"
+                        numberOfLines={1}
+                    >
+                        {item.artistName}
+                    </Text>
+                </View>
             </View>
 
-            <Text
-                className="text-white text-base mt-2 text-left"
-                numberOfLines={1}
+            <TouchableOpacity
+                style={{
+                    width: MORE_OPTIONS_SIZE,
+                    height: MORE_OPTIONS_SIZE,
+                }}
+                className="items-center justify-center px-1"
+                onPress={handleMoreOptionsPress}
             >
-                {item.title}
-            </Text>
+                <Ionicons name="ellipsis-vertical" size={18} color="gray" />
+            </TouchableOpacity>
         </TouchableOpacity>
     );
 }
-
-const renderPlaylistItem: ListRenderItem<PlaylistItem> = ({ item }) => (
-    <PlaylistCard item={item} />
-);
 
 export default function RecentlyPlayed() {
     const router = useRouter();
@@ -101,6 +136,7 @@ export default function RecentlyPlayed() {
                 typeof item.image !== "number" && "uri" in item.image
                     ? item.image.uri
                     : "default_placeholder_url",
+            artistName: item.artistName,
             duration: 0,
         }));
 
@@ -116,30 +152,39 @@ export default function RecentlyPlayed() {
         });
     };
 
+    const displayedItems = data.slice(0, 3);
+
     return (
-        <View className="bg-transparent py-4 dark:bg-transparent pl-2 pt-0">
+        <View className="bg-transparent pt-4 pl-2">
             <View className="flex-row justify-between items-center mb-4 px-4">
-                <Text className="text-gray-200 text-3xl ">
+                <Text
+                    className="text-white"
+                    style={{ fontSize: 24, fontWeight: "bold" }}
+                >
                     Bài hát nghe gần đây
                 </Text>
-                <TouchableOpacity onPress={handleSeeMorePress}>
-                    <Text className="text-gray-400 text-base font-semibold">
+
+                <TouchableOpacity
+                    onPress={handleSeeMorePress}
+                    className="flex-row items-center py-1 pr-1"
+                    activeOpacity={0.6}
+                >
+                    <Text className="text-gray-400 text-sm font-semibold mr-1">
                         Xem tất cả
                     </Text>
+                    <Ionicons
+                        name="chevron-forward"
+                        size={16}
+                        color="rgb(156 163 175)"
+                    />
                 </TouchableOpacity>
             </View>
 
-            <FlatList
-                data={data.slice(0, 6)}
-                renderItem={renderPlaylistItem}
-                keyExtractor={(item) => item.id}
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{
-                    paddingHorizontal: 16,
-                    paddingBottom: 10,
-                }}
-            />
+            <View className="px-4">
+                {displayedItems.map((item) => (
+                    <PlaylistCard key={item.id} item={item} />
+                ))}
+            </View>
         </View>
     );
 }
