@@ -4,7 +4,7 @@ import { trackService } from "@/services";
 import { Ionicons } from "@expo/vector-icons";
 import Slider from "@react-native-community/slider";
 import { useFocusEffect } from "@react-navigation/native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
     Dimensions,
@@ -18,6 +18,13 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
+
+const formatTime = (ms: number) => {
+    const totalSeconds = Math.floor(ms / 1000);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    return `${minutes}:${seconds.toString().padStart(2, "0")}`;
+};
 
 export default function PlayerScreen() {
     const router = useRouter();
@@ -43,7 +50,6 @@ export default function PlayerScreen() {
     const [isLiked, setIsLiked] = useState(false);
     const [isLiking, setIsLiking] = useState(false);
     const flatListRef = useRef<FlatList>(null);
-    const { id } = useLocalSearchParams();
 
     const checkLikedStatus = useCallback(async () => {
         if (currentTrack) {
@@ -73,7 +79,6 @@ export default function PlayerScreen() {
 
         try {
             setIsLiking(true);
-
             const newLikedState = await trackService.toggleLike(
                 currentTrack.id,
                 {
@@ -82,7 +87,6 @@ export default function PlayerScreen() {
                     preview_url: currentTrack.preview_url || "",
                 },
             );
-
             setIsLiked(newLikedState);
         } catch (error) {
             console.error("Error toggling like:", error);
@@ -91,21 +95,11 @@ export default function PlayerScreen() {
         }
     };
 
-    if (!currentTrack) {
-        return null;
-    }
-
-    const formatTime = (ms: number) => {
-        const totalSeconds = Math.floor(ms / 1000);
-        const minutes = Math.floor(totalSeconds / 60);
-        const seconds = totalSeconds % 60;
-        return `${minutes}:${seconds.toString().padStart(2, "0")}`;
-    };
+    if (!currentTrack) return null;
 
     if (showQueue) {
         return (
             <SafeAreaView className="flex-1 bg-black">
-                {/* Queue Header */}
                 <View className="px-4 py-3 border-b border-neutral-800">
                     <View className="flex-row items-center justify-between mb-4">
                         <TouchableOpacity onPress={() => setShowQueue(false)}>
@@ -127,7 +121,6 @@ export default function PlayerScreen() {
                         </TouchableOpacity>
                     </View>
 
-                    {/* Now Playing */}
                     <Text className="text-white/60 text-sm mb-1">
                         Đang phát:
                     </Text>
@@ -137,7 +130,6 @@ export default function PlayerScreen() {
                     </Text>
                 </View>
 
-                {/* Queue List */}
                 <View className="flex-1">
                     <Text className="text-white text-xl font-bold px-4 py-4">
                         Trong hàng đợi
@@ -146,7 +138,7 @@ export default function PlayerScreen() {
                     <FlatList
                         data={queue}
                         keyExtractor={(item) => item.id}
-                        renderItem={({ item, index }) => (
+                        renderItem={({ item }) => (
                             <View className="flex-row items-center px-4 py-3">
                                 <Ionicons
                                     name="reorder-two"
@@ -155,9 +147,7 @@ export default function PlayerScreen() {
                                     className="mr-3"
                                 />
                                 <Image
-                                    source={{
-                                        uri: item.album.images[0]?.url,
-                                    }}
+                                    source={{ uri: item.album.images[0]?.url }}
                                     className="w-12 h-12 rounded mr-3"
                                 />
                                 <View className="flex-1">
@@ -267,7 +257,6 @@ export default function PlayerScreen() {
     return (
         <SafeAreaView className="flex-1 bg-black">
             <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-                {/* Header */}
                 <View className="flex-row items-center justify-between px-4 py-3">
                     <TouchableOpacity onPress={() => router.back()}>
                         <Ionicons name="chevron-down" size={28} color="white" />
@@ -289,7 +278,6 @@ export default function PlayerScreen() {
                     </TouchableOpacity>
                 </View>
 
-                {/* Album Art */}
                 <View className="items-center mt-8">
                     <View className="w-full aspect-square overflow-hidden">
                         <FlatList
@@ -350,22 +338,16 @@ export default function PlayerScreen() {
                         />
                     </View>
 
-                    {/* Page Indicator */}
                     <View className="flex-row items-center justify-center mt-4 gap-2">
                         <View
-                            className={`w-2 h-2 rounded-full ${
-                                currentPage === 0 ? "bg-white" : "bg-white/30"
-                            }`}
+                            className={`w-2 h-2 rounded-full ${currentPage === 0 ? "bg-white" : "bg-white/30"}`}
                         />
                         <View
-                            className={`w-2 h-2 rounded-full ${
-                                currentPage === 1 ? "bg-white" : "bg-white/30"
-                            }`}
+                            className={`w-2 h-2 rounded-full ${currentPage === 1 ? "bg-white" : "bg-white/30"}`}
                         />
                     </View>
                 </View>
 
-                {/* Connect to Device */}
                 <TouchableOpacity className="flex-row items-center justify-center py-4 mx-6 mt-6 mb-2">
                     <Ionicons
                         name="wifi-outline"
@@ -378,7 +360,6 @@ export default function PlayerScreen() {
                     </Text>
                 </TouchableOpacity>
 
-                {/* Track Info & Actions */}
                 <View className="px-6 mb-4">
                     <View className="flex-row items-start justify-between mb-4">
                         <View className="flex-1 mr-4">
@@ -393,7 +374,6 @@ export default function PlayerScreen() {
                         </View>
 
                         <View className="flex-row space-x-4">
-                            {/* ✅ Like Button */}
                             <TouchableOpacity
                                 onPress={handleToggleLike}
                                 disabled={isLiking}
@@ -422,7 +402,6 @@ export default function PlayerScreen() {
                     </View>
                 </View>
 
-                {/* Progress Bar */}
                 <View className="px-6 mb-2">
                     <Slider
                         value={position}
@@ -443,7 +422,6 @@ export default function PlayerScreen() {
                     </View>
                 </View>
 
-                {/* Controls */}
                 <View className="px-6 mb-6">
                     <View className="flex-row items-center justify-between mb-4">
                         <TouchableOpacity onPress={toggleShuffle}>
@@ -496,7 +474,6 @@ export default function PlayerScreen() {
                     </View>
                 </View>
 
-                {/* Up Next */}
                 <View className="px-6 mb-8">
                     <View className="flex-row items-center justify-between mb-3">
                         <Text className="text-white text-base font-semibold">
@@ -519,9 +496,7 @@ export default function PlayerScreen() {
                     {queue.length > 0 ? (
                         <View className="flex-row items-center bg-neutral-900 rounded-lg p-2">
                             <Image
-                                source={{
-                                    uri: queue[0].album.images[0]?.url,
-                                }}
+                                source={{ uri: queue[0].album.images[0]?.url }}
                                 className="w-12 h-12 rounded mr-3"
                             />
                             <View className="flex-1">
