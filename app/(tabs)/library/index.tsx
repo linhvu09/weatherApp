@@ -19,7 +19,7 @@ export default function LibraryScreen() {
         {
             id: "1",
             title: "Bài hát đã thích",
-            count: counts.likedSongs,
+            count: counts.likedSongs || 0,
             icon: "heart.fill",
             route: "/library/liked-songs",
             unit: "bài hát",
@@ -27,7 +27,7 @@ export default function LibraryScreen() {
         {
             id: "2",
             title: "Đã tải xuống",
-            count: counts.downloads,
+            count: counts.downloads || 0,
             icon: "arrow.down.circle.fill",
             route: "/library/downloads",
             unit: "bài hát",
@@ -35,7 +35,7 @@ export default function LibraryScreen() {
         {
             id: "3",
             title: "Danh sách phát",
-            count: counts.playlists,
+            count: counts.playlists || 0,
             icon: "music.note.list",
             route: "/library/playlists",
             unit: "danh sách",
@@ -43,7 +43,7 @@ export default function LibraryScreen() {
         {
             id: "4",
             title: "Nghệ sĩ",
-            count: counts.artists,
+            count: counts.artists || 0,
             icon: "person.fill",
             route: "/library/artists",
             unit: "nghệ sĩ",

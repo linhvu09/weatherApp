@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
     ActivityIndicator,
     Alert,
@@ -35,120 +35,119 @@ export default function PlaylistDetailScreen() {
     const [selectedTrack, setSelectedTrack] = useState<any>(null);
     const [menuVisible, setMenuVisible] = useState(false);
 
+    const isValidPlaylistId = useMemo(() => {
+        if (!playlistId || Array.isArray(playlistId)) return false;
+        return /^[0-9a-fA-F]{24}$/.test(playlistId as string);
+    }, [playlistId]);
+
+    const fetchMongoPlaylist = useCallback(async () => {
+        const [playlistData, currentUserId, followStatus] = await Promise.all([
+            playlistService.getPlaylistByIdFromBackend(playlistId as string),
+            authService.getCurrentUserId(),
+            playlistService.checkFollowStatus(playlistId as string),
+        ]);
+
+        if (!playlistData) return;
+
+        const ownerId =
+            typeof playlistData.owner === "string" ? playlistData.owner : null;
+
+        setIsUserPlaylist(currentUserId === ownerId);
+        setIsFollowing(followStatus);
+
+        if (playlistData.songs?.length) {
+            const tracks = playlistData.songs.map(
+                (song: any, index: number) => ({
+                    id: song._id || `song-${index}`,
+                    title: song.title || song.name || "Unknown",
+                    artistName: song.artist || "Unknown Artist",
+                    imageUrl:
+                        song.coverImage ||
+                        song.coverUrl ||
+                        "https://picsum.photos/200/200",
+                    duration: song.duration || 180000,
+                }),
+            );
+
+            setAlbumSongs(tracks);
+            setTotalDuration(tracks.reduce((s, t) => s + t.duration, 0));
+        } else {
+            setAlbumSongs([]);
+            setTotalDuration(0);
+        }
+    }, [playlistId]);
+
+    const fetchAlbum = useCallback(async () => {
+        setIsUserPlaylist(false);
+        const albumTracks = await albumService.getAlbumTracks(
+            playlistId as string,
+        );
+
+        const simplifiedTracks = albumTracks.map(
+            (track: any, index: number) => ({
+                id: `${track.id || "unknown"}-${index}`,
+                title: track.name || track.title || "Unknown",
+                artistName: track.artists
+                    ? track.artists.map((a: any) => a.name).join(", ")
+                    : "Unknown Artist",
+                imageUrl:
+                    track.album?.images?.[0]?.url ||
+                    "https://picsum.photos/200/200",
+                duration: track.duration_ms || 180000,
+            }),
+        );
+
+        setAlbumSongs(simplifiedTracks);
+        setTotalDuration(
+            simplifiedTracks.reduce((sum, t) => sum + t.duration, 0),
+        );
+    }, [playlistId]);
+
+    const fetchLocalPlaylist = useCallback(async () => {
+        setIsUserPlaylist(false);
+        const trackData = await playlistService.getPlaylistTracksWithTotal(
+            playlistId as string,
+        );
+        setAlbumSongs(trackData.tracks);
+        setTotalDuration(trackData.totalDuration);
+    }, [playlistId]);
+
+    const fetchPlaylistSongs = useCallback(async () => {
+        if (!playlistId || Array.isArray(playlistId)) {
+            setError("Lỗi: Không tìm thấy ID Playlist.");
+            setIsLoading(false);
+            return;
+        }
+
+        try {
+            if (isValidPlaylistId) {
+                await fetchMongoPlaylist();
+            } else if (type === "album") {
+                await fetchAlbum();
+            } else {
+                await fetchLocalPlaylist();
+            }
+
+            setError(null);
+        } catch {
+            setError("Không thể tải dữ liệu bài hát.");
+        } finally {
+            setIsLoading(false);
+        }
+    }, [
+        playlistId,
+        type,
+        isValidPlaylistId,
+        fetchMongoPlaylist,
+        fetchAlbum,
+        fetchLocalPlaylist,
+    ]);
+
     useEffect(() => {
-        const fetchPlaylistSongs = async () => {
-            if (!playlistId || Array.isArray(playlistId)) {
-                setError("Lỗi: Không tìm thấy ID Playlist.");
-                setIsLoading(false);
-                return;
-            }
-
-            try {
-                const isMongoId = /^[0-9a-fA-F]{24}$/.test(
-                    playlistId as string,
-                );
-
-                if (isMongoId) {
-                    const [playlistData, currentUserId, followStatus] =
-                        await Promise.all([
-                            playlistService.getPlaylistByIdFromBackend(
-                                playlistId as string,
-                            ),
-                            authService.getCurrentUserId(),
-                            playlistService.checkFollowStatus(
-                                playlistId as string,
-                            ),
-                        ]);
-
-                    if (playlistData) {
-                        const ownerId =
-                            typeof playlistData.owner === "string"
-                                ? playlistData.owner
-                                : (playlistData.owner as any)?._id ||
-                                  (playlistData.owner as any)?.id;
-
-                        setIsUserPlaylist(currentUserId === ownerId);
-                        setIsFollowing(followStatus);
-
-                        if (playlistData.songs?.length) {
-                            const tracks: SimplifiedTrack[] =
-                                playlistData.songs.map(
-                                    (song: any, index: number) => ({
-                                        id: song._id || `song-${index}`,
-                                        title:
-                                            song.title ||
-                                            song.name ||
-                                            "Unknown",
-                                        artistName:
-                                            song.artist || "Unknown Artist",
-                                        imageUrl:
-                                            song.coverImage ||
-                                            song.coverUrl ||
-                                            "https://picsum.photos/200/200",
-                                        duration: song.duration || 180000,
-                                    }),
-                                );
-
-                            setAlbumSongs(tracks);
-                            setTotalDuration(
-                                tracks.reduce((sum, t) => sum + t.duration, 0),
-                            );
-                        } else {
-                            setAlbumSongs([]);
-                            setTotalDuration(0);
-                        }
-                    }
-                } else if (type === "album") {
-                    setIsUserPlaylist(false);
-                    const albumTracks = await albumService.getAlbumTracks(
-                        playlistId as string,
-                    );
-
-                    const simplifiedTracks: SimplifiedTrack[] = albumTracks.map(
-                        (track: any, index: number) => ({
-                            id: `${track.id || "unknown"}-${index}`,
-                            title: track.name || track.title || "Unknown",
-                            artistName: track.artists
-                                ? track.artists
-                                      .map((a: any) => a.name)
-                                      .join(", ")
-                                : "Unknown Artist",
-                            imageUrl:
-                                track.album?.images[0]?.url ||
-                                "https://picsum.photos/200/200",
-                            duration: track.duration_ms || 180000,
-                        }),
-                    );
-
-                    setAlbumSongs(simplifiedTracks);
-                    setTotalDuration(
-                        simplifiedTracks.reduce(
-                            (sum, t) => sum + t.duration,
-                            0,
-                        ),
-                    );
-                } else {
-                    setIsUserPlaylist(false);
-                    const trackData =
-                        await playlistService.getPlaylistTracksWithTotal(
-                            playlistId as string,
-                        );
-                    setAlbumSongs(trackData.tracks);
-                    setTotalDuration(trackData.totalDuration);
-                }
-
-                setError(null);
-            } catch (err) {
-                setError("Không thể tải dữ liệu bài hát.");
-            } finally {
-                setIsLoading(false);
-            }
-        };
-
         fetchPlaylistSongs();
-    }, [playlistId, type]);
+    }, [fetchPlaylistSongs]);
 
-    const handleDeletePlaylist = () => {
+    const handleDeletePlaylist = useCallback(() => {
         Alert.alert(
             "Xóa Playlist",
             `Bạn có chắc muốn xóa "${albumTitle}"? Hành động này không thể hoàn tác.`,
@@ -166,7 +165,7 @@ export default function PlaylistDetailScreen() {
                             Alert.alert("Thành công", "Playlist đã được xóa", [
                                 { text: "OK", onPress: () => router.back() },
                             ]);
-                        } catch (error) {
+                        } catch {
                             Alert.alert("Lỗi", "Không thể xóa playlist");
                         } finally {
                             setIsDeleting(false);
@@ -175,9 +174,9 @@ export default function PlaylistDetailScreen() {
                 },
             ],
         );
-    };
+    }, [playlistId, albumTitle]);
 
-    const handleFollowToggle = async () => {
+    const handleFollowToggle = useCallback(async () => {
         if (!playlistId) {
             Alert.alert("Lỗi", "Không tìm thấy ID playlist");
             return;
@@ -191,7 +190,6 @@ export default function PlaylistDetailScreen() {
             return;
         }
 
-        // Kiểm tra đăng nhập trước khi follow
         try {
             const userId = await authService.getCurrentUserId();
 
@@ -217,38 +215,39 @@ export default function PlaylistDetailScreen() {
                 imageUrl: image as string,
             };
 
-            const newFollowStatus = await playlistService.toggleFollow(
+            const newStatus = await playlistService.toggleFollow(
                 playlistId as string,
                 playlistData,
             );
 
-            setIsFollowing(newFollowStatus);
+            setIsFollowing(newStatus);
 
             Alert.alert(
                 "Thành công",
-                newFollowStatus
-                    ? "Đã theo dõi playlist"
-                    : "Đã bỏ theo dõi playlist",
+                newStatus ? "Đã theo dõi playlist" : "Đã bỏ theo dõi playlist",
             );
-        } catch (error) {
+        } catch {
             Alert.alert("Lỗi", "Có lỗi xảy ra");
         } finally {
             setIsFollowLoading(false);
         }
-    };
+    }, [playlistId, albumTitle, image, isUserPlaylist]);
 
-    const handleSongMenuPress = (song: SimplifiedTrack) => {
+    const handleSongMenuPress = useCallback((song: SimplifiedTrack) => {
         setSelectedTrack({
             id: song.id,
             name: song.title,
             artists: [{ name: song.artistName }],
             album: { images: [{ url: song.imageUrl }] },
             duration_ms: song.duration,
-            preview_url: null,
-            uri: null,
         });
         setMenuVisible(true);
-    };
+    }, []);
+
+    const formattedDuration = useMemo(
+        () => formatDurationToHMS(totalDuration),
+        [totalDuration],
+    );
 
     if (isLoading) {
         return (
@@ -287,13 +286,12 @@ export default function PlaylistDetailScreen() {
         );
     }
 
-    const formattedDuration = formatDurationToHMS(totalDuration);
-
     return (
         <SafeAreaView
             style={{ flex: 1, backgroundColor: "#000" }}
             edges={["bottom"]}
         >
+            {/* Banner */}
             <View>
                 <View style={{ position: "relative" }}>
                     <Image
@@ -301,23 +299,18 @@ export default function PlaylistDetailScreen() {
                         style={{ width: "100%", height: 260 }}
                         resizeMode="cover"
                     />
-
                     <View
                         style={{
                             position: "absolute",
-                            top: 0,
-                            left: 0,
-                            right: 0,
-                            bottom: 0,
+                            inset: 0,
                             backgroundColor: "rgba(0,0,0,0.3)",
                         }}
                     />
-
                     <TouchableOpacity
                         onPress={() => router.back()}
                         style={{
                             position: "absolute",
-                            top: 8,
+                            top: 40,
                             left: 16,
                             backgroundColor: "rgba(0,0,0,0.5)",
                             borderRadius: 999,
@@ -357,6 +350,7 @@ export default function PlaylistDetailScreen() {
                     </View>
                 </View>
 
+                {/* Top Actions */}
                 <View
                     style={{
                         flexDirection: "row",
@@ -422,6 +416,7 @@ export default function PlaylistDetailScreen() {
                 </View>
             </View>
 
+            {/* Song List */}
             <View style={{ flex: 1, marginTop: 10 }}>
                 <ScrollView showsVerticalScrollIndicator={false}>
                     {albumSongs.length === 0 ? (

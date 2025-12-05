@@ -37,8 +37,9 @@ export default function LikedSongsScreen() {
         try {
             setLoading(true);
             const response = await trackService.getLikedSongs();
+            console.log(response);
 
-            const songs: Song[] = response.map((item) => ({
+            const songs: Song[] = response?.map((item) => ({
                 id: item.track._id,
                 title: item.track.name,
                 artist: item.track.artists.join(", "),

@@ -1,5 +1,6 @@
 import SplashCustom from "@/components/splash-custom";
 import { authService } from "@/services";
+import { useLibraryStore } from "@/stores/library.store";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 
@@ -14,6 +15,15 @@ export default function App() {
     const checkAuth = async () => {
         try {
             const isLoggedIn = await authService.isAuthenticated();
+
+            if (isLoggedIn) {
+                useLibraryStore
+                    .getState()
+                    .reloadCounts()
+                    .catch((error) => {
+                        console.error("Error loading counts:", error);
+                    });
+            }
 
             setTimeout(() => {
                 setIsChecking(false);

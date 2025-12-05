@@ -169,7 +169,7 @@ export default function ArtistDetailView({
             }
         } else {
             router.push({
-                pathname: "/(tabs)/home/playlist/{id}" as any,
+                pathname: "/(tabs)/search/playlist/[id]" as any,
                 params: {
                     playlistId: item.id,
                     albumTitle: item.name,

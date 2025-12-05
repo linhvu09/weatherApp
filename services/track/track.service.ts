@@ -1,4 +1,4 @@
-import { LikedSong, TrackMockData } from "@/types/player";
+import { TrackMockData } from "@/types/player";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { userApiClient } from "../api-user-be";
 import { authService } from "../auth/auth.service";
@@ -18,103 +18,156 @@ export class TrackService {
         }
     }
 
-    async getLocalLikedSongs(): Promise<LikedSong[]> {
+    async getLocalLikedSongs() {
         try {
             const key = await getLikedSongsKey();
             const data = await AsyncStorage.getItem(key);
-            return data ? JSON.parse(data) : [];
-        } catch {
-            return [];
-        }
-    }
 
-    async syncLikedSongsFromBackend(): Promise<LikedSong[]> {
-        try {
-            const response = await userApiClient.get("/api/songs/liked");
-            const songs: LikedSong[] = response.data;
+            if (!data) {
+                console.log(`[${key}] No liked songs found`);
+                return [];
+            }
 
-            const key = await getLikedSongsKey();
-            await AsyncStorage.setItem(key, JSON.stringify(songs));
+            const songs = JSON.parse(data);
+
+            if (!Array.isArray(songs)) {
+                console.error(`[${key}] Invalid data format, expected array`);
+                return [];
+            }
+
+            console.log(`[${key}] Local liked songs:`, songs.length);
 
             return songs;
-        } catch (error: any) {
-            if (error.response?.status === 403) {
-                throw new Error(
-                    "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
-                );
-            }
-            if (error.response?.status === 401) {
-                throw new Error("Vui lòng đăng nhập để xem bài hát đã thích.");
-            }
-            throw error;
-        }
-    }
-
-    async getLikedSongs(): Promise<LikedSong[]> {
-        try {
-            const localSongs = await this.getLocalLikedSongs();
-            if (localSongs.length > 0) return localSongs;
-            return await this.syncLikedSongsFromBackend();
-        } catch {
+        } catch (error) {
+            console.error("Error getting local liked songs:", error);
             return [];
         }
     }
 
-    async likeSong(songId: string): Promise<{ message: string }> {
+    async getLikedSongs() {
+        return await this.getLocalLikedSongs();
+    }
+
+    async isLikedSong(songId: string): Promise<boolean> {
         try {
-            const response = await userApiClient.post(
-                `/api/songs/${songId}/like`,
+            const likedSongs = await this.getLocalLikedSongs();
+
+            if (!Array.isArray(likedSongs)) {
+                console.error("isLikedSong: likedSongs is not an array");
+                return false;
+            }
+
+            const isLiked = likedSongs.some(
+                (song) => song.track._id === songId,
             );
-            await this.syncLikedSongsFromBackend();
-            return response.data;
-        } catch (error: any) {
-            if (error.response?.status === 403) {
-                throw new Error("Không có quyền thực hiện thao tác này");
+            console.log(`Check liked status for ${songId}:`, isLiked);
+            return isLiked;
+        } catch (error) {
+            console.error("Error checking liked status:", error);
+            return false;
+        }
+    }
+
+    async likeSong(
+        songId: string,
+        songData?: {
+            name: string;
+            artists: string[];
+            preview_url: string;
+        },
+    ): Promise<{ message: string }> {
+        try {
+            const likedSongs = await this.getLocalLikedSongs();
+
+            if (!Array.isArray(likedSongs)) {
+                console.error("likeSong: likedSongs is not an array");
+                throw new Error("Invalid liked songs data");
             }
-            if (error.response?.status === 404) {
-                throw new Error("Không tìm thấy bài hát");
+
+            if (likedSongs.some((song) => song.track._id === songId)) {
+                console.log("⚠️ Bài hát đã được thích rồi");
+                return { message: "Bài hát đã được thích" };
             }
+
+            const newLikedSong = {
+                _id: songId,
+                track: {
+                    _id: songId,
+                    name: songData?.name || "Unknown Song",
+                    artists: songData?.artists || [],
+                    preview_url: songData?.preview_url || "",
+                },
+                likedAt: new Date().toISOString(),
+            };
+
+            const updatedSongs = [newLikedSong, ...likedSongs];
+            const key = await getLikedSongsKey();
+            await AsyncStorage.setItem(key, JSON.stringify(updatedSongs));
+
+            console.log("💚 Liked song:", songData?.name || songId);
+            return { message: "Đã thêm vào bài hát yêu thích" };
+        } catch (error) {
+            console.error("Error liking song:", error);
             throw error;
         }
     }
 
     async unlikeSong(songId: string): Promise<{ message: string }> {
         try {
-            const response = await userApiClient.delete(
-                `/api/songs/${songId}/unlike`,
+            const likedSongs = await this.getLocalLikedSongs();
+
+            if (!Array.isArray(likedSongs)) {
+                console.error("unlikeSong: likedSongs is not an array");
+                throw new Error("Invalid liked songs data");
+            }
+
+            const updatedSongs = likedSongs.filter(
+                (song) => song.track._id !== songId,
             );
-            await this.syncLikedSongsFromBackend();
-            return response.data;
-        } catch (error: any) {
-            if (error.response?.status === 403) {
-                throw new Error("Không có quyền thực hiện thao tác này");
-            }
-            if (error.response?.status === 404) {
-                throw new Error("Không tìm thấy bài hát");
-            }
+
+            const key = await getLikedSongsKey();
+            await AsyncStorage.setItem(key, JSON.stringify(updatedSongs));
+
+            console.log("💔 Unliked song:", songId);
+            return { message: "Đã xóa khỏi bài hát yêu thích" };
+        } catch (error) {
+            console.error("Error unliking song:", error);
             throw error;
         }
     }
 
-    async isLikedSong(songId: string): Promise<boolean> {
-        try {
-            const likedSongs = await this.getLocalLikedSongs();
-            return likedSongs.some((song) => song.track._id === songId);
-        } catch {
+    async toggleLike(
+        songId: string,
+        songData?: {
+            name: string;
+            artists: string[];
+            preview_url: string;
+        },
+    ): Promise<boolean> {
+        const isLiked = await this.isLikedSong(songId);
+
+        if (isLiked) {
+            await this.unlikeSong(songId);
             return false;
+        } else {
+            await this.likeSong(songId, songData);
+            return true;
         }
+    }
+
+    async getLikedSongsCount(): Promise<number> {
+        const songs = await this.getLocalLikedSongs();
+        return Array.isArray(songs) ? songs.length : 0;
     }
 
     async clearLocalLikedSongs(): Promise<void> {
         try {
             const key = await getLikedSongsKey();
             await AsyncStorage.removeItem(key);
-        } catch {}
-    }
-
-    async getLikedSongsCount(): Promise<number> {
-        const songs = await this.getLocalLikedSongs();
-        return songs.length;
+            console.log(`🗑️ Cleared all liked songs for key: ${key}`);
+        } catch (error) {
+            console.error("Error clearing liked songs:", error);
+        }
     }
 }
 

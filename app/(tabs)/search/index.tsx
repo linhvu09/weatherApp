@@ -30,13 +30,10 @@ export default function SearchScreen() {
     const [loadingTrackId, setLoadingTrackId] = useState<string | null>(null);
     const [selectedTrack, setSelectedTrack] = useState<any>(null);
     const [showMenu, setShowMenu] = useState(false);
-    const [activeFilter, setActiveFilter] = useState<string>("all");
 
     const { history, addHistory, removeHistoryItem, clearHistory } =
         useSearchHistory();
     const { result, loading, onSearch } = useSearch();
-
-    const filters = ["Bài hát", "Danh sách phát", "Nghệ sĩ", "Podcast"];
 
     // Reset trang tìm kiếm khi chuyển tab
     useFocusEffect(
@@ -46,7 +43,6 @@ export default function SearchScreen() {
                 // Cleanup khi rời trang
                 setQuery("");
                 setFocused(false);
-                setActiveFilter("all");
             };
         }, []),
     );
@@ -78,6 +74,7 @@ export default function SearchScreen() {
         }, 300);
 
         return () => clearTimeout(timeout);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [query]);
 
     const categories = [
@@ -156,37 +153,6 @@ export default function SearchScreen() {
                     )}
                 </View>
 
-                {/* FILTERS - Hiển thị khi có focus vào ô tìm kiếm */}
-                {focused && (
-                    <ScrollView
-                        horizontal
-                        showsHorizontalScrollIndicator={false}
-                        className="mt-4"
-                    >
-                        {filters.map((filter, index) => (
-                            <TouchableOpacity
-                                key={index}
-                                onPress={() => setActiveFilter(filter)}
-                                className={`px-4 py-2 rounded-full mr-2 ${
-                                    activeFilter === filter
-                                        ? "bg-white"
-                                        : "bg-neutral-800"
-                                }`}
-                            >
-                                <Text
-                                    className={`${
-                                        activeFilter === filter
-                                            ? "text-black font-semibold"
-                                            : "text-white"
-                                    }`}
-                                >
-                                    {filter}
-                                </Text>
-                            </TouchableOpacity>
-                        ))}
-                    </ScrollView>
-                )}
-
                 {/* LỊCH SỬ TÌM KIẾM */}
                 {query.trim().length === 0 && focused && history.length > 0 && (
                     <View className="mt-6">
@@ -209,23 +175,100 @@ export default function SearchScreen() {
                             >
                                 <TouchableOpacity
                                     className="flex-row items-center flex-1"
-                                    onPress={() => {
-                                        setQuery(item);
-                                        onSearch(item);
+                                    onPress={async () => {
+                                        if (item.type === "artist" && item.id) {
+                                            // Vào trang artist
+                                            router.push({
+                                                pathname:
+                                                    "/(tabs)/search/artist/[name]" as any,
+                                                params: {
+                                                    id: item.id,
+                                                    name: item.name,
+                                                    img: item.image || "",
+                                                },
+                                            });
+                                        } else if (
+                                            item.type === "track" &&
+                                            item.id
+                                        ) {
+                                            try {
+                                                const trackData =
+                                                    await trackService.getTrackById(
+                                                        item.id,
+                                                    );
+                                                playTrack({
+                                                    id: item.id,
+                                                    name: item.name,
+                                                    artists: [
+                                                        { id: "", name: "" },
+                                                    ],
+                                                    album: {
+                                                        id: "",
+                                                        name: "",
+                                                        images: item.image
+                                                            ? [
+                                                                  {
+                                                                      url: item.image,
+                                                                      height: 0,
+                                                                      width: 0,
+                                                                  },
+                                                              ]
+                                                            : [],
+                                                    },
+                                                    duration_ms: 0,
+                                                    preview_url:
+                                                        trackData.preview_url,
+                                                    uri: "",
+                                                });
+                                                router.push(
+                                                    `/player/${item.id}`,
+                                                );
+                                            } catch (error) {
+                                                console.error(
+                                                    "Error playing track from history:",
+                                                    error,
+                                                );
+                                            }
+                                        } else {
+                                            // Text search - tìm kiếm như cũ
+                                            setQuery(item.name);
+                                            onSearch(item.name);
+                                        }
                                     }}
                                 >
-                                    <Ionicons
-                                        name="time"
-                                        size={18}
-                                        color="gray"
-                                    />
-                                    <Text className="text-white ml-2">
-                                        {item}
-                                    </Text>
+                                    {item.image ? (
+                                        <Image
+                                            source={{ uri: item.image }}
+                                            className={`w-10 h-10 mr-3 ${
+                                                item.type === "artist"
+                                                    ? "rounded-full"
+                                                    : "rounded-md"
+                                            }`}
+                                        />
+                                    ) : (
+                                        <Ionicons
+                                            name="time"
+                                            size={18}
+                                            color="gray"
+                                            style={{ marginRight: 12 }}
+                                        />
+                                    )}
+                                    <View className="flex-1">
+                                        <Text className="text-white">
+                                            {item.name}
+                                        </Text>
+                                        {item.type !== "text" && (
+                                            <Text className="text-gray-400 text-xs mt-0.5">
+                                                {item.type === "artist"
+                                                    ? "Nghệ sĩ"
+                                                    : "Bài hát"}
+                                            </Text>
+                                        )}
+                                    </View>
                                 </TouchableOpacity>
 
                                 <TouchableOpacity
-                                    onPress={() => removeHistoryItem(item)}
+                                    onPress={() => removeHistoryItem(item.name)}
                                 >
                                     <Ionicons
                                         name="close"
@@ -326,7 +369,14 @@ export default function SearchScreen() {
                                         <TouchableOpacity
                                             key={artist.id}
                                             className="bg-neutral-900 rounded-lg p-4 mr-3 w-52"
-                                            onPress={() =>
+                                            onPress={() => {
+                                                addHistory({
+                                                    name: artist.name,
+                                                    image: artist.images?.[0]
+                                                        ?.url,
+                                                    type: "artist",
+                                                    id: artist.id,
+                                                });
                                                 router.push({
                                                     pathname:
                                                         "/(tabs)/search/artist/[name]" as any,
@@ -336,8 +386,8 @@ export default function SearchScreen() {
                                                         img: artist.images?.[0]
                                                             ?.url,
                                                     },
-                                                })
-                                            }
+                                                });
+                                            }}
                                         >
                                             <Image
                                                 source={{
@@ -389,6 +439,13 @@ export default function SearchScreen() {
                                             }
                                             onPress={async () => {
                                                 try {
+                                                    addHistory({
+                                                        name: track.name,
+                                                        image: track.album
+                                                            .images?.[0]?.url,
+                                                        type: "track",
+                                                        id: track.id,
+                                                    });
                                                     setLoadingTrackId(track.id);
                                                     console.log(
                                                         "🎵 Fetching preview_url from backend:",

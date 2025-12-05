@@ -1,8 +1,11 @@
+import LyricsView from "@/components/player/LyricsView";
 import { usePlayer } from "@/contexts/PlayerContext";
+import { trackService } from "@/services";
 import { Ionicons } from "@expo/vector-icons";
 import Slider from "@react-native-community/slider";
+import { useFocusEffect } from "@react-navigation/native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
     Dimensions,
     FlatList,
@@ -13,7 +16,6 @@ import {
     View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import LyricsView from "@/components/player/LyricsView";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
@@ -38,14 +40,56 @@ export default function PlayerScreen() {
 
     const [showQueue, setShowQueue] = useState(false);
     const [currentPage, setCurrentPage] = useState(0);
+    const [isLiked, setIsLiked] = useState(false);
+    const [isLiking, setIsLiking] = useState(false);
     const flatListRef = useRef<FlatList>(null);
     const { id } = useLocalSearchParams();
+
+    const checkLikedStatus = useCallback(async () => {
+        if (currentTrack) {
+            const liked = await trackService.isLikedSong(currentTrack.id);
+            setIsLiked(liked);
+        }
+    }, [currentTrack]);
+
+    useEffect(() => {
+        checkLikedStatus();
+    }, [checkLikedStatus]);
+
+    useFocusEffect(
+        useCallback(() => {
+            checkLikedStatus();
+        }, [checkLikedStatus]),
+    );
 
     useEffect(() => {
         if (!currentTrack) {
             router.back();
         }
     }, [currentTrack, router]);
+
+    const handleToggleLike = async () => {
+        if (!currentTrack || isLiking) return;
+
+        try {
+            setIsLiking(true);
+
+            const newLikedState = await trackService.toggleLike(
+                currentTrack.id,
+                {
+                    name: currentTrack.name,
+                    artists: currentTrack.artists.map((a) => a.name),
+                    preview_url: currentTrack.preview_url || "",
+                },
+            );
+
+            setIsLiked(newLikedState);
+        } catch (error) {
+            console.error("Error toggling like:", error);
+        } finally {
+            setIsLiking(false);
+        }
+    };
 
     if (!currentTrack) {
         return null;
@@ -88,10 +132,8 @@ export default function PlayerScreen() {
                         Đang phát:
                     </Text>
                     <Text className="text-white text-base font-semibold">
-                        <Text className="text-white text-base font-semibold">
-                            &quot;{currentTrack.name}&quot; -{" "}
-                            {currentTrack.artists.map((a) => a.name).join(", ")}
-                        </Text>
+                        &quot;{currentTrack.name}&quot; -{" "}
+                        {currentTrack.artists.map((a) => a.name).join(", ")}
                     </Text>
                 </View>
 
@@ -106,23 +148,18 @@ export default function PlayerScreen() {
                         keyExtractor={(item) => item.id}
                         renderItem={({ item, index }) => (
                             <View className="flex-row items-center px-4 py-3">
-                                {/* Drag Handle */}
                                 <Ionicons
                                     name="reorder-two"
                                     size={20}
                                     color="#666"
                                     className="mr-3"
                                 />
-
-                                {/* Album Art */}
                                 <Image
                                     source={{
                                         uri: item.album.images[0]?.url,
                                     }}
                                     className="w-12 h-12 rounded mr-3"
                                 />
-
-                                {/* Track Info */}
                                 <View className="flex-1">
                                     <Text
                                         className="text-white font-semibold"
@@ -139,17 +176,12 @@ export default function PlayerScreen() {
                                             .join(", ")}
                                     </Text>
                                 </View>
-
-                                {/* Actions */}
                                 <View className="flex-row items-center space-x-3">
-                                    {/* Playing Indicator */}
                                     <Ionicons
                                         name="bar-chart"
                                         size={20}
                                         color="#1DB954"
                                     />
-
-                                    {/* Download */}
                                     <TouchableOpacity>
                                         <Ionicons
                                             name="checkmark-circle"
@@ -157,8 +189,6 @@ export default function PlayerScreen() {
                                             color="white"
                                         />
                                     </TouchableOpacity>
-
-                                    {/* Menu */}
                                     <TouchableOpacity
                                         onPress={() => removeFromQueue(item.id)}
                                     >
@@ -180,7 +210,6 @@ export default function PlayerScreen() {
                         }
                     />
 
-                    {/* Auto-recommendations */}
                     <View className="px-4 py-4 border-t border-neutral-800">
                         <View className="flex-row items-center justify-between mb-4">
                             <Text className="text-white text-lg font-bold">
@@ -195,8 +224,6 @@ export default function PlayerScreen() {
                                 </View>
                             </View>
                         </View>
-
-                        {/* Recommended Tracks */}
                         {[1, 2, 3].map((i) => (
                             <View
                                 key={i}
@@ -366,11 +393,15 @@ export default function PlayerScreen() {
                         </View>
 
                         <View className="flex-row space-x-4">
-                            <TouchableOpacity>
+                            {/* ✅ Like Button */}
+                            <TouchableOpacity
+                                onPress={handleToggleLike}
+                                disabled={isLiking}
+                            >
                                 <Ionicons
-                                    name="heart-outline"
+                                    name={isLiked ? "heart" : "heart-outline"}
                                     size={26}
-                                    color="white"
+                                    color={isLiked ? "#1DB954" : "white"}
                                 />
                             </TouchableOpacity>
                             <TouchableOpacity>
