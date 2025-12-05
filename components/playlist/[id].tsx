@@ -299,7 +299,7 @@ export default function PlaylistDetailScreen() {
                         onPress={() => router.back()}
                         style={{
                             position: "absolute",
-                            top: 8,
+                            top: 40,
                             left: 16,
                             backgroundColor: "rgba(0,0,0,0.5)",
                             borderRadius: 999,
