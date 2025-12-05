@@ -33,7 +33,7 @@ export default function PlaylistListView({ onPressItem, onBack }: any) {
 
     const { title, playlists, subtitle: listSubtitle } = useLocalSearchParams();
 
-    if (!ready || !insets.top) {
+    if (!ready) {
         return <View style={{ flex: 1 }} />;
     }
 
@@ -61,19 +61,61 @@ export default function PlaylistListView({ onPressItem, onBack }: any) {
         });
     };
 
-    const HEADER_HEIGHT = 80;
-    const HEADER_TOP_OFFSET = -45;
-
     return (
         <View style={{ flex: 1 }}>
             <StatusBar translucent={false} />
 
+            {/* HEADER GIỐNG SONG DETAIL */}
+            <View style={{ paddingHorizontal: 16, paddingVertical: 12 }}>
+                <TouchableOpacity
+                    onPress={onBack ? onBack : () => router.back()}
+                    style={{
+                        position: "absolute",
+                        top: insets.top + 10,
+                        left: 16,
+                        zIndex: 10,
+                        backgroundColor: "rgba(0,0,0,0.5)",
+                        borderRadius: 999,
+                        padding: 8,
+                    }}
+                >
+                    <Ionicons name="arrow-back" size={24} color="white" />
+                </TouchableOpacity>
+
+                <Text
+                    style={{
+                        color: "white",
+                        fontSize: 24,
+                        fontWeight: "800",
+                        textAlign: "center",
+                        marginTop: insets.top + 4,
+                    }}
+                    numberOfLines={1}
+                >
+                    {title}
+                </Text>
+
+                {listSubtitle && (
+                    <Text
+                        style={{
+                            color: "#9ca3af",
+                            fontSize: 14,
+                            textAlign: "center",
+                            marginTop: 4,
+                        }}
+                        numberOfLines={1}
+                    >
+                        {listSubtitle}
+                    </Text>
+                )}
+            </View>
+
             <ScrollView
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={{
-                    paddingTop: HEADER_HEIGHT + insets.top + HEADER_TOP_OFFSET,
                     paddingHorizontal: 16,
                     paddingBottom: 20,
+                    paddingTop: 20,
                 }}
             >
                 {rows.map((row, index) => (
@@ -132,55 +174,7 @@ export default function PlaylistListView({ onPressItem, onBack }: any) {
                     </View>
                 ))}
             </ScrollView>
-
-            <View
-                style={{
-                    position: "absolute",
-                    top: insets.top,
-                    left: 0,
-                    right: 0,
-                    height: HEADER_HEIGHT,
-                    paddingHorizontal: 16,
-                    flexDirection: "row",
-                    alignItems: "center",
-                    marginTop: -55,
-                }}
-            >
-                <TouchableOpacity
-                    onPress={onBack ? onBack : () => router.back()}
-                    style={{}}
-                >
-                    <Ionicons name="arrow-back" size={24} color="white" />
-                </TouchableOpacity>
-
-                <View style={{ flex: 1, alignItems: "center" }}>
-                    <Text
-                        style={{
-                            color: "white",
-                            fontSize: 22,
-                            fontWeight: "800",
-                            textAlign: "center",
-                        }}
-                        numberOfLines={1}
-                    >
-                        {title}
-                    </Text>
-
-                    {listSubtitle && (
-                        <Text
-                            style={{
-                                color: "#9ca3af",
-                                fontSize: 14,
-                                marginTop: 2,
-                                textAlign: "center",
-                            }}
-                            numberOfLines={1}
-                        >
-                            {listSubtitle}
-                        </Text>
-                    )}
-                </View>
-            </View>
+            <View style={{ height: 60 }} />
         </View>
     );
 }

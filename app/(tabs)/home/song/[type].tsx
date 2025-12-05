@@ -1,5 +1,3 @@
-import { playlistService } from "@/services/playlist/playlist.service";
-import { SimplifiedTrack } from "@/types/playlist";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useEffect, useState } from "react";
@@ -11,16 +9,16 @@ import {
     TouchableOpacity,
     View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { playlistService } from "@/services/playlist/playlist.service";
+import { SimplifiedTrack } from "@/types/playlist";
 
 interface DisplayTrack extends SimplifiedTrack {
     image?: { uri: string };
 }
 
 const SongItem: React.FC<{ item: SimplifiedTrack }> = ({ item }) => {
-    const handleTrackPress = () => {};
-    const handleMenuPress = () => {};
-
     const imageUrl =
         item.imageUrl || "https://via.placeholder.com/80x80.png?text=New";
     const artistText = item.artistName || "Unknown Artist";
@@ -30,11 +28,10 @@ const SongItem: React.FC<{ item: SimplifiedTrack }> = ({ item }) => {
             style={{
                 flexDirection: "row",
                 alignItems: "center",
-                paddingHorizontal: 16,
+                paddingHorizontal: 4,
             }}
         >
             <TouchableOpacity
-                onPress={handleTrackPress}
                 style={{
                     flex: 1,
                     flexDirection: "row",
@@ -71,10 +68,7 @@ const SongItem: React.FC<{ item: SimplifiedTrack }> = ({ item }) => {
                 </View>
             </TouchableOpacity>
 
-            <TouchableOpacity
-                onPress={handleMenuPress}
-                style={{ paddingVertical: 8, paddingLeft: 12 }}
-            >
+            <TouchableOpacity style={{ paddingVertical: 8, paddingLeft: 12 }}>
                 <Ionicons name="ellipsis-vertical" size={20} color="gray" />
             </TouchableOpacity>
         </View>
@@ -82,6 +76,7 @@ const SongItem: React.FC<{ item: SimplifiedTrack }> = ({ item }) => {
 };
 
 export default function SongDetailScreen() {
+    const insets = useSafeAreaInsets();
     const params = useLocalSearchParams();
 
     const playlistId = params.playlistId as string;
@@ -100,10 +95,10 @@ export default function SongDetailScreen() {
                 try {
                     const songs = JSON.parse(songsDataString) as DisplayTrack[];
                     setDisplayedSongs(songs);
-                    setIsLoading(false);
                 } catch (e) {
                     console.error("Lỗi parsing dữ liệu nghe gần đây:", e);
                     setDisplayedSongs([]);
+                } finally {
                     setIsLoading(false);
                 }
             } else if (sourceType === "new-releases" && playlistId) {
@@ -112,12 +107,11 @@ export default function SongDetailScreen() {
                         await playlistService.getPlaylistTracksWithTotal(
                             playlistId,
                         );
-
                     setDisplayedSongs(result.tracks);
-                    setIsLoading(false);
                 } catch (e) {
                     console.error("Lỗi tải dữ liệu thật Spotify:", e);
                     setDisplayedSongs([]);
+                } finally {
                     setIsLoading(false);
                 }
             } else {
@@ -130,14 +124,14 @@ export default function SongDetailScreen() {
     }, [sourceType, playlistId, songsDataString]);
 
     return (
-        <SafeAreaView style={{ flex: 1 }} edges={["bottom"]}>
+        <View style={{ flex: 1, backgroundColor: "transparent" }}>
             <View style={{ paddingHorizontal: 16, paddingVertical: 12 }}>
                 <TouchableOpacity
                     onPress={() => router.back()}
                     style={{
                         position: "absolute",
-                        top: 10,
-                        left: 10,
+                        top: insets.top + 10,
+                        left: 16,
                         zIndex: 10,
                         backgroundColor: "rgba(0,0,0,0.5)",
                         borderRadius: 999,
@@ -153,29 +147,35 @@ export default function SongDetailScreen() {
                         fontSize: 24,
                         fontWeight: "800",
                         textAlign: "center",
-                        marginTop: 4,
+                        marginTop: insets.top + 4,
                     }}
+                    numberOfLines={1}
                 >
                     {routeTitle}
                 </Text>
             </View>
 
-            <View style={{ flex: 1, marginTop: 10 }}>
+            <ScrollView
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={{
+                    paddingHorizontal: 16,
+                    paddingBottom: 20,
+                    paddingTop: 10,
+                }}
+            >
                 {isLoading ? (
                     <ActivityIndicator
                         size="large"
                         color="#1DB954"
-                        className="mt-10"
+                        style={{ marginTop: 50 }}
                     />
                 ) : (
-                    <ScrollView showsVerticalScrollIndicator={false}>
-                        {displayedSongs.map((song) => (
-                            <SongItem key={song.id} item={song} />
-                        ))}
-                        <View style={{ height: 20 }} />
-                    </ScrollView>
+                    displayedSongs.map((song) => (
+                        <SongItem key={song.id} item={song} />
+                    ))
                 )}
-            </View>
-        </SafeAreaView>
+                <View style={{ height: 80 }} />
+            </ScrollView>
+        </View>
     );
 }

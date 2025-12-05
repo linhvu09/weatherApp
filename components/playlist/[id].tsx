@@ -289,7 +289,7 @@ export default function PlaylistDetailScreen() {
     return (
         <SafeAreaView
             style={{ flex: 1, backgroundColor: "#000" }}
-            edges={["bottom"]}
+            edges={["bottom", "top"]}
         >
             {/* Banner */}
             <View>
@@ -310,7 +310,7 @@ export default function PlaylistDetailScreen() {
                         onPress={() => router.back()}
                         style={{
                             position: "absolute",
-                            top: 40,
+                            top: 20,
                             left: 16,
                             backgroundColor: "rgba(0,0,0,0.5)",
                             borderRadius: 999,
