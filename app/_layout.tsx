@@ -5,12 +5,23 @@ import {
 } from "@react-navigation/native";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import "react-native-reanimated";
 import "../global.css";
 
 import { PlayerProvider } from "@/contexts/PlayerContext";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+
+import "react-native-reanimated";
+console.warn = (message) => {
+    if (
+        message.includes(
+            "If you don't want to see this message, you can disable the `strict` mode.",
+        )
+    ) {
+        return;
+    }
+    console.log(message);
+};
 
 export default function RootLayout() {
     const colorScheme = useColorScheme();
