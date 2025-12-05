@@ -1,8 +1,45 @@
 import { HapticTab } from "@/components/haptic-tab";
 import { PlayerBar } from "@/components/player/PlayerBar";
 import { IconSymbol } from "@/components/ui/icon-symbol";
+import { BlurView } from "expo-blur";
 import { Tabs } from "expo-router";
-import React from "react";
+import { Platform, StyleSheet } from "react-native";
+
+const TAB_BAR_HEIGHT = Platform.OS === "ios" ? 80 : 70;
+const TAB_BAR_PADDING_BOTTOM = Platform.OS === "ios" ? 20 : 10;
+
+const blurViewStyle = {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(18, 18, 18, 0.85)",
+    overflow: "hidden" as const,
+};
+
+const tabScreens = [
+    {
+        name: "home",
+        title: "Trang chủ",
+        iconDefault: "house",
+        iconFocused: "house.fill",
+    },
+    {
+        name: "search",
+        title: "Tìm kiếm",
+        iconDefault: "magnifyingglass",
+        iconFocused: "magnifyingglass",
+    },
+    {
+        name: "library",
+        title: "Thư viện",
+        iconDefault: "music.note",
+        iconFocused: "music.note.list",
+    },
+    {
+        name: "profile/index",
+        title: "Hồ sơ",
+        iconDefault: "person",
+        iconFocused: "person.fill",
+    },
+] as const;
 
 export default function TabLayout() {
     return (
@@ -13,79 +50,51 @@ export default function TabLayout() {
                     tabBarShowLabel: true,
                     tabBarStyle: {
                         position: "absolute",
-                        backgroundColor: "rgba(0,0,0,0.9)",
+                        backgroundColor: "transparent",
                         borderTopWidth: 0,
+                        height: TAB_BAR_HEIGHT,
+                        paddingBottom: TAB_BAR_PADDING_BOTTOM,
+                        paddingTop: 10,
                         elevation: 0,
-                        shadowOpacity: 0,
-                        height: 80,
-                        paddingBottom: 10,
-                        paddingTop: 8,
                     },
-                    tabBarActiveTintColor: "#fff",
-                    tabBarInactiveTintColor: "#999",
+                    tabBarBackground: () => (
+                        <BlurView
+                            intensity={95}
+                            tint="dark"
+                            style={blurViewStyle}
+                        />
+                    ),
+                    tabBarActiveTintColor: "#FFFFFF",
+                    tabBarInactiveTintColor: "#B3B3B3",
                     tabBarLabelStyle: {
-                        fontSize: 12,
-                        fontWeight: "500",
+                        fontSize: 10,
+                        fontWeight: "600",
                         marginTop: 4,
+                    },
+                    tabBarItemStyle: {
+                        paddingVertical: 4,
                     },
                     tabBarButton: HapticTab,
                 }}
             >
-                <Tabs.Screen
-                    name="home"
-                    options={{
-                        title: "Trang chủ",
-                        tabBarIcon: ({ color }) => (
-                            <IconSymbol
-                                size={28}
-                                name="house.fill"
-                                color={color}
-                            />
-                        ),
-                    }}
-                />
-                <Tabs.Screen
-                    name="search"
-                    options={{
-                        title: "Tìm kiếm",
-                        tabBarIcon: ({ color }) => (
-                            <IconSymbol
-                                size={28}
-                                name="magnifyingglass"
-                                color={color}
-                            />
-                        ),
-                    }}
-                />
-                <Tabs.Screen
-                    name="library"
-                    options={{
-                        title: "Thư viện",
-                        tabBarIcon: ({ color }) => (
-                            <IconSymbol
-                                size={28}
-                                name="music.note.list"
-                                color={color}
-                            />
-                        ),
-                    }}
-                />
-                <Tabs.Screen
-                    name="profile/index"
-                    options={{
-                        title: "Hồ sơ",
-                        tabBarIcon: ({ color }) => (
-                            <IconSymbol
-                                size={28}
-                                name="person.fill"
-                                color={color}
-                            />
-                        ),
-                    }}
-                />
+                {tabScreens.map(({ name, title, iconDefault, iconFocused }) => (
+                    <Tabs.Screen
+                        key={name}
+                        name={name}
+                        options={{
+                            title,
+                            tabBarIcon: ({ color, focused }) => (
+                                <IconSymbol
+                                    size={focused ? 28 : 24}
+                                    name={focused ? iconFocused : iconDefault}
+                                    color={color}
+                                />
+                            ),
+                        }}
+                    />
+                ))}
             </Tabs>
 
-            {/* PlayerBar nằm trên TabBar */}
             <PlayerBar />
         </>
     );
