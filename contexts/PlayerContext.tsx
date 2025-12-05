@@ -42,10 +42,20 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     const playTrackRef = useRef<
         ((track: Track, autoPlay?: boolean) => void) | null
     >(null);
+    const repeatRef = useRef<"off" | "track" | "context">("off");
+    const currentTrackRef = useRef<Track | null>(null);
 
     useEffect(() => {
         queueRef.current = queue;
     }, [queue]);
+
+    useEffect(() => {
+        repeatRef.current = repeat;
+    }, [repeat]);
+
+    useEffect(() => {
+        currentTrackRef.current = currentTrack;
+    }, [currentTrack]);
 
     const playTrack = useCallback(
         async (track: Track | null, autoPlay: boolean = true) => {
@@ -110,22 +120,39 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
                 // Add onPlaybackStatusUpdate listener
                 (status) => {
                     if (status.isLoaded && status.didJustFinish) {
-                        console.log(
-                            "🎵 Bài hát kết thúc, queue length:",
-                            queueRef.current.length,
-                        );
-                        if (queueRef.current.length > 0) {
+                        console.log("🎵 Bài hát kết thúc");
+                        console.log("🔁 Repeat mode:", repeatRef.current);
+
+                        // Nếu bật repeat track → phát lại bài hiện tại
+                        if (
+                            repeatRef.current === "track" &&
+                            currentTrackRef.current
+                        ) {
+                            console.log(
+                                "🔂 Lặp lại bài:",
+                                currentTrackRef.current.name,
+                            );
+                            if (playTrackRef.current) {
+                                playTrackRef.current(
+                                    currentTrackRef.current,
+                                    true,
+                                );
+                            }
+                        }
+                        // Nếu có bài trong queue → phát bài tiếp theo
+                        else if (queueRef.current.length > 0) {
                             const nextTrack = queueRef.current[0];
                             console.log(
                                 "▶️ Chuyển sang bài tiếp theo:",
                                 nextTrack.name,
                             );
                             setQueue((prev) => prev.slice(1));
-                            // Call playTrack for next song
                             if (playTrackRef.current) {
                                 playTrackRef.current(nextTrack, true);
                             }
-                        } else {
+                        }
+                        // Không có gì → dừng
+                        else {
                             console.log("⏹️ Không còn bài trong queue");
                             setIsPlaying(false);
                         }
@@ -140,15 +167,35 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
                 setIsPlaying(false);
             }
 
+            // Set looping nếu repeat mode là "track"
+            if (repeat === "track") {
+                console.log("🔁 Set looping = true khi tạo sound mới");
+                await newSound.setIsLoopingAsync(true);
+            }
+
             setSound(newSound);
         },
-        [sound],
+        [sound, repeat],
     );
 
     // Update ref when playTrack changes
     useEffect(() => {
         playTrackRef.current = playTrack as any;
     }, [playTrack]);
+
+    // Update looping when repeat mode changes
+    useEffect(() => {
+        if (sound) {
+            const shouldLoop = repeat === "track";
+            console.log(
+                "🔁 Cập nhật looping:",
+                shouldLoop,
+                "Repeat mode:",
+                repeat,
+            );
+            sound.setIsLoopingAsync(shouldLoop);
+        }
+    }, [repeat, sound]);
 
     // Cập nhật position theo thời gian thực
     useEffect(() => {
@@ -282,9 +329,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 
     const toggleRepeat = useCallback(() => {
         setRepeat((prev) => {
-            if (prev === "off") return "context";
-            if (prev === "context") return "track";
-            return "off";
+            // Đơn giản: off ↔ track (chỉ 2 mode)
+            return prev === "track" ? "off" : "track";
         });
     }, []);
 
