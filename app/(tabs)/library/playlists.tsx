@@ -16,13 +16,12 @@ import {
 } from "react-native";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Toast from "react-native-toast-message";
 
 export default function PlaylistsScreen() {
     const router = useRouter();
     const [activeTab, setActiveTab] = useState<"my" | "followed">("my");
     const [myPlaylists, setMyPlaylists] = useState<Playlist[]>([]);
-    const [followedPlaylists, setFollowedPlaylists] = useState<any[]>([]); // ✅ Dùng FollowedPlaylist[]
+    const [followedPlaylists, setFollowedPlaylists] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
@@ -32,13 +31,13 @@ export default function PlaylistsScreen() {
         loadPlaylists();
     }, []);
 
-    const loadPlaylists = async (showToast = false) => {
+    const loadPlaylists = async () => {
         try {
             setLoading(true);
 
             const [myData, followedLocalData] = await Promise.all([
-                playlistService.getUserPlaylists(), // Backend playlists của user
-                playlistService.getLocalFollowedPlaylists(), // AsyncStorage followed playlists
+                playlistService.getUserPlaylists(),
+                playlistService.getLocalFollowedPlaylists(),
             ]);
 
             setMyPlaylists(Array.isArray(myData) ? myData : []);
@@ -52,28 +51,10 @@ export default function PlaylistsScreen() {
             }));
 
             setFollowedPlaylists(formattedFollowed);
-
-            if (showToast) {
-                Toast.show({
-                    type: "success",
-                    text1: "Đã cập nhật",
-                    text2: `${myData.length + formattedFollowed.length} playlist`,
-                    position: "bottom",
-                    visibilityTime: 1500,
-                });
-            }
         } catch (error: any) {
             console.error("Lỗi khi tải danh sách playlist:", error);
             setMyPlaylists([]);
             setFollowedPlaylists([]);
-
-            Toast.show({
-                type: "error",
-                text1: "Lỗi",
-                text2: error.message || "Không thể tải playlist",
-                position: "bottom",
-                visibilityTime: 2000,
-            });
         } finally {
             setLoading(false);
             setRefreshing(false);
@@ -82,7 +63,7 @@ export default function PlaylistsScreen() {
 
     const onRefresh = useCallback(() => {
         setRefreshing(true);
-        loadPlaylists(true);
+        loadPlaylists();
     }, []);
 
     const handleCreatePlaylist = () => {
@@ -91,46 +72,18 @@ export default function PlaylistsScreen() {
 
     const handlePlaylistCreated = () => {
         loadPlaylists();
-        Toast.show({
-            type: "success",
-            text1: "Thành công",
-            text2: "Playlist đã được tạo",
-            position: "bottom",
-            visibilityTime: 2000,
-        });
     };
 
     const handlePlaylistDeleted = () => {
         loadPlaylists();
-        Toast.show({
-            type: "success",
-            text1: "Đã xóa",
-            text2: "Playlist đã được xóa khỏi thư viện",
-            position: "bottom",
-            visibilityTime: 2000,
-        });
     };
 
     const handlePlaylistUnfollowed = async (playlistId: string) => {
         try {
             await playlistService.unfollowPlaylist(playlistId);
             loadPlaylists();
-            Toast.show({
-                type: "info",
-                text1: "Đã bỏ theo dõi",
-                text2: "Playlist đã được xóa khỏi danh sách theo dõi",
-                position: "bottom",
-                visibilityTime: 2000,
-            });
         } catch (error) {
             console.error("Error unfollowing playlist:", error);
-            Toast.show({
-                type: "error",
-                text1: "Lỗi",
-                text2: "Không thể bỏ theo dõi playlist",
-                position: "bottom",
-                visibilityTime: 2000,
-            });
         }
     };
 
@@ -166,7 +119,7 @@ export default function PlaylistsScreen() {
                         Danh Sách Phát
                     </Text>
                     <TouchableOpacity
-                        onPress={() => loadPlaylists(true)}
+                        onPress={() => loadPlaylists()}
                         className="ml-2"
                         disabled={loading}
                     >
@@ -335,8 +288,6 @@ export default function PlaylistsScreen() {
                 onClose={() => setShowCreateModal(false)}
                 onSuccess={handlePlaylistCreated}
             />
-
-            <Toast />
         </SafeAreaView>
     );
 }

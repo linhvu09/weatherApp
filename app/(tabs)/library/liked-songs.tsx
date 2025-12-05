@@ -16,7 +16,6 @@ import {
 } from "react-native";
 import Animated, { FadeIn, FadeInUp, FadeOut } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Toast from "react-native-toast-message";
 
 type SortOption = "date" | "title" | "artist";
 
@@ -49,22 +48,8 @@ export default function LikedSongsScreen() {
             }));
 
             setLikedSongs(songs);
-
-            Toast.show({
-                type: "success",
-                text1: "Thành công",
-                text2: `Đã tải ${songs.length} bài hát`,
-                position: "top",
-                visibilityTime: 2000,
-            });
         } catch (error: any) {
             console.error("Lỗi tải bài hát yêu thích:", error);
-            Toast.show({
-                type: "error",
-                text1: "Lỗi",
-                text2: error.message || "Không thể tải bài hát yêu thích",
-                position: "top",
-            });
         } finally {
             setLoading(false);
         }
@@ -75,21 +60,8 @@ export default function LikedSongsScreen() {
             await trackService.unlikeSong(songId);
             setLikedSongs((prev) => prev.filter((song) => song.id !== songId));
             setShowMenu(false);
-
-            Toast.show({
-                type: "success",
-                text1: "Đã xóa",
-                text2: "Bài hát đã được xóa khỏi danh sách yêu thích",
-                position: "bottom",
-                visibilityTime: 2000,
-            });
         } catch (error: any) {
-            Toast.show({
-                type: "error",
-                text1: "Lỗi",
-                text2: error.message || "Không thể bỏ thích bài hát",
-                position: "top",
-            });
+            console.error("Lỗi khi bỏ thích:", error);
         }
     };
 
@@ -116,42 +88,18 @@ export default function LikedSongsScreen() {
 
         playTrack(track);
 
-        Toast.show({
-            type: "info",
-            text1: "Đang phát",
-            text2: song.title,
-            position: "bottom",
-            visibilityTime: 1500,
-        });
-
         setTimeout(() => {
             router.push(`/player/${song.id}`);
         }, 0);
     };
 
     const handlePlayAll = () => {
-        if (displayedSongs.length === 0) {
-            Toast.show({
-                type: "info",
-                text1: "Thông báo",
-                text2: "Không có bài hát nào để phát",
-                position: "top",
-            });
-            return;
-        }
+        if (displayedSongs.length === 0) return;
         handleSongPress(displayedSongs[0]);
     };
 
     const handleShuffle = () => {
-        if (displayedSongs.length === 0) {
-            Toast.show({
-                type: "info",
-                text1: "Thông báo",
-                text2: "Không có bài hát nào để phát",
-                position: "top",
-            });
-            return;
-        }
+        if (displayedSongs.length === 0) return;
         const randomIndex = Math.floor(Math.random() * displayedSongs.length);
         handleSongPress(displayedSongs[randomIndex]);
     };
@@ -449,8 +397,6 @@ export default function LikedSongsScreen() {
                     </View>
                 </TouchableOpacity>
             </Modal>
-
-            <Toast />
         </SafeAreaView>
     );
 }

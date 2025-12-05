@@ -6,6 +6,7 @@ import { Stack, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
     ActivityIndicator,
+    Alert,
     Image,
     Modal,
     ScrollView,
@@ -20,7 +21,6 @@ import Animated, {
     FadeInUp,
 } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Toast from "react-native-toast-message";
 
 function ArtistCard({
     artist,
@@ -111,24 +111,12 @@ function AddArtistModal({
                     artist.images[0]?.url || "https://via.placeholder.com/200",
             });
 
-            Toast.show({
-                type: "success",
-                text1: "Đã theo dõi",
-                text2: `${artist.name}`,
-                position: "top",
-                visibilityTime: 2000,
-            });
+            Alert.alert("Thành công", `Đã theo dõi ${artist.name}`);
 
             onArtistAdded();
             onClose();
         } catch (error) {
-            Toast.show({
-                type: "error",
-                text1: "Lỗi",
-                text2: "Không thể theo dõi nghệ sĩ",
-                position: "top",
-                visibilityTime: 2000,
-            });
+            Alert.alert("Lỗi", "Không thể theo dõi nghệ sĩ");
         }
     };
 
@@ -266,27 +254,35 @@ export default function ArtistsScreen() {
         const artist = artists.find((a) => a.id === artistId);
         if (!artist) return;
 
-        try {
-            await followingService.unfollowArtist(artistId);
-            setArtists((prev) => prev.filter((a) => a.id !== artistId));
-
-            Toast.show({
-                type: "info",
-                text1: "Đã bỏ theo dõi",
-                text2: artist.name,
-                position: "top",
-                visibilityTime: 2000,
-            });
-        } catch (error) {
-            console.error("Error unfollowing artist:", error);
-            Toast.show({
-                type: "error",
-                text1: "Lỗi",
-                text2: "Không thể bỏ theo dõi nghệ sĩ",
-                position: "top",
-                visibilityTime: 2000,
-            });
-        }
+        Alert.alert(
+            "Bỏ theo dõi",
+            `Bạn có chắc muốn bỏ theo dõi ${artist.name}?`,
+            [
+                {
+                    text: "Hủy",
+                    style: "cancel",
+                },
+                {
+                    text: "Bỏ theo dõi",
+                    style: "destructive",
+                    onPress: async () => {
+                        try {
+                            await followingService.unfollowArtist(artistId);
+                            setArtists((prev) =>
+                                prev.filter((a) => a.id !== artistId),
+                            );
+                            Alert.alert(
+                                "Thành công",
+                                `Đã bỏ theo dõi ${artist.name}`,
+                            );
+                        } catch (error) {
+                            console.error("Error unfollowing artist:", error);
+                            Alert.alert("Lỗi", "Không thể bỏ theo dõi nghệ sĩ");
+                        }
+                    },
+                },
+            ],
+        );
     };
 
     const handleArtistPress = (artistId: string) => {
