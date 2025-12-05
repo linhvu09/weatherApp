@@ -132,7 +132,10 @@ export default function TopPlaylists() {
     return (
         <View className="bg-transparent pt-6 pl-2">
             <View className="flex-row justify-between items-center mb-4 px-4">
-                <Text className="text-white text-2xl font-bold">
+                <Text
+                    className="text-white"
+                    style={{ fontSize: 24, fontWeight: "bold" }}
+                >
                     Playlists nổi bật
                 </Text>
 

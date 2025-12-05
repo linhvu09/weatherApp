@@ -128,9 +128,12 @@ export default function ArtistsYouFollow() {
     };
 
     return (
-        <View className="bg-transparent pt-4 pl-2">
+        <View className="bg-transparent pt-2 pl-2">
             <View className="flex-row justify-between items-center mb-4 px-4">
-                <Text className="text-white text-2xl font-bold">
+                <Text
+                    className="text-white"
+                    style={{ fontSize: 24, fontWeight: "bold" }}
+                >
                     Từ ca sĩ bạn theo dõi
                 </Text>
 

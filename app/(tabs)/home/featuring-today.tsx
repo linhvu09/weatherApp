@@ -1,17 +1,27 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
+import { useRef, useState } from "react";
 import {
+    Animated,
+    Dimensions,
     FlatList,
     Image,
     ImageSourcePropType,
-    ListRenderItem,
     Text,
     TouchableOpacity,
     View,
 } from "react-native";
 
-const CARD_WIDTH = 320;
-const CARD_HEIGHT = 180;
+const { width: SCREEN_WIDTH } = Dimensions.get("window");
+
+const CARD_WIDTH = Math.round(SCREEN_WIDTH * 0.75);
+const CARD_HEIGHT = 200;
+const CARD_SPACING = 12;
+const SNAP_INTERVAL = CARD_WIDTH + CARD_SPACING;
+const HORIZONTAL_PADDING = Math.round((SCREEN_WIDTH - CARD_WIDTH) / 2);
+
+const NEXT_CARD_SCALE = 0.9;
+const NEXT_CARD_OFFSET = 10;
 
 interface AlbumData {
     id: string;
@@ -44,9 +54,7 @@ const data: AlbumData[] = [
         id: "3",
         title: "CHILLHOP PLAYLIST",
         subtitle: "Focus Time",
-        image: {
-            uri: "https://picsum.photos/seed/album_x/400/200",
-        },
+        image: { uri: "https://picsum.photos/seed/album_x/400/200" },
         playlistId: "6mn9kuAlefrqO6omLQxJ2N",
     },
     {
@@ -60,22 +68,39 @@ const data: AlbumData[] = [
     },
 ];
 
-function AlbumItem({ item }: { item: AlbumData }) {
+const INFINITE_MULTIPLIER = 20;
+const infiniteData: AlbumData[] = Array(INFINITE_MULTIPLIER)
+    .fill(data)
+    .flat()
+    .map((item, index) => ({ ...item, id: `${item.id}-${index}` }));
+
+const INITIAL_INDEX = Math.floor((data.length * INFINITE_MULTIPLIER) / 2);
+
+function AlbumItem({
+    item,
+    index,
+    scrollX,
+    activeIndex,
+}: {
+    item: AlbumData;
+    index: number;
+    scrollX: Animated.Value;
+    activeIndex: number;
+}) {
     const router = useRouter();
 
     const handlePress = () => {
-        let imageUri: string;
+        const imageUri =
+            typeof item.image === "number"
+                ? item.image.toString()
+                : Array.isArray(item.image)
+                  ? (item.image[0]?.uri ?? "")
+                  : (item.image.uri ?? "");
 
-        if (typeof item.image === "number") {
-            imageUri = item.image.toString();
-        } else if (Array.isArray(item.image)) {
-            imageUri = item.image[0]?.uri ?? "";
-        } else {
-            imageUri = item.image.uri ?? "";
-        }
+        const originalId = item.id.split("-")[0];
 
         router.push({
-            pathname: `/(tabs)/home/playlist/${item.id}` as any,
+            pathname: `/(tabs)/home/playlist/${originalId}` as any,
             params: {
                 albumTitle: item.title,
                 subtitle: item.subtitle,
@@ -85,72 +110,225 @@ function AlbumItem({ item }: { item: AlbumData }) {
         });
     };
 
+    const inputRange = [
+        (index - 1) * SNAP_INTERVAL,
+        index * SNAP_INTERVAL,
+        (index + 1) * SNAP_INTERVAL,
+    ];
+
+    const scale = scrollX.interpolate({
+        inputRange,
+        outputRange: [NEXT_CARD_SCALE, 1, NEXT_CARD_SCALE],
+        extrapolate: "clamp",
+    });
+
+    const opacity = scrollX.interpolate({
+        inputRange,
+        outputRange: [0.7, 1, 0.7],
+        extrapolate: "clamp",
+    });
+
+    const translateY = scrollX.interpolate({
+        inputRange,
+        outputRange: [NEXT_CARD_OFFSET, 0, NEXT_CARD_OFFSET],
+        extrapolate: "clamp",
+    });
+
     return (
-        <TouchableOpacity
-            onPress={handlePress}
-            style={{ width: CARD_WIDTH, height: CARD_HEIGHT }}
-            className="mr-4 rounded-2xl overflow-hidden relative shadow-lg shadow-black/50"
+        <Animated.View
+            style={{
+                width: SNAP_INTERVAL,
+                height: CARD_HEIGHT,
+                paddingHorizontal: CARD_SPACING / 2,
+            }}
         >
-            <Image
-                source={item.image}
-                className="w-full h-full absolute"
-                resizeMode="cover"
-            />
-
-            <LinearGradient
-                colors={["transparent", "rgba(0,0,0,0.8)"]}
+            <Animated.View
                 style={{
-                    position: "absolute",
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    height: "80%",
+                    width: CARD_WIDTH,
+                    height: CARD_HEIGHT,
+                    transform: [{ scale }, { translateY }],
+                    opacity,
                 }}
-            />
-
-            <View className="absolute bottom-0 left-0 right-0 p-4">
-                <Text
-                    className="text-gray-200 text-sm font-medium mb-1"
-                    numberOfLines={1}
+            >
+                <TouchableOpacity
+                    onPress={handlePress}
+                    style={{
+                        width: "100%",
+                        height: "100%",
+                    }}
+                    className="rounded-xl overflow-hidden relative shadow-2xl shadow-black/80 bg-gray-900"
                 >
-                    {item.subtitle}
-                </Text>
-
-                <Text
-                    className="text-white text-2xl font-bold leading-7"
-                    numberOfLines={2}
-                >
-                    {item.title}
-                </Text>
-            </View>
-        </TouchableOpacity>
+                    <Image
+                        source={item.image}
+                        style={{ opacity: 0.8 }}
+                        className="w-full h-full absolute"
+                        resizeMode="cover"
+                    />
+                    <LinearGradient
+                        colors={["transparent", "rgba(0,0,0,0.9)"]}
+                        style={{
+                            position: "absolute",
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            height: "100%",
+                        }}
+                    />
+                    <View className="absolute bottom-0 left-0 right-0 p-4">
+                        <Text
+                            className="text-orange-300 text-xs font-semibold uppercase tracking-wider mb-1"
+                            numberOfLines={1}
+                        >
+                            {item.subtitle}
+                        </Text>
+                        <Text
+                            className="text-white text-3xl font-extrabold leading-9"
+                            numberOfLines={2}
+                        >
+                            {item.title}
+                        </Text>
+                    </View>
+                </TouchableOpacity>
+            </Animated.View>
+        </Animated.View>
     );
 }
 
-const renderAlbumItem: ListRenderItem<AlbumData> = ({ item }) => (
-    <AlbumItem item={item} />
-);
+const RenderAlbumItem = (scrollX: Animated.Value, activeIndex: number) =>
+    function RenderItem({ item, index }: { item: AlbumData; index: number }) {
+        return (
+            <AlbumItem
+                item={item}
+                index={index}
+                scrollX={scrollX}
+                activeIndex={activeIndex}
+            />
+        );
+    };
+
+const Pagination = ({
+    dataLength,
+    currentIndex,
+}: {
+    dataLength: number;
+    currentIndex: number;
+}) => {
+    const realIndex = currentIndex % dataLength;
+    return (
+        <View className="flex-row justify-center mt-4">
+            {Array.from({ length: dataLength }).map((_, index) => (
+                <View
+                    key={index}
+                    className={`w-2 h-2 rounded-full mx-1 ${index === realIndex ? "bg-white" : "bg-gray-600"}`}
+                />
+            ))}
+        </View>
+    );
+};
 
 export default function FeaturingToday() {
+    const flatListRef = useRef<FlatList>(null);
+    const [activeIndex, setActiveIndex] = useState(INITIAL_INDEX);
+    const scrollX = useRef(new Animated.Value(0)).current;
+    const isResettingRef = useRef(false);
+
+    const onScroll = (event: any) => {
+        const contentOffsetX = event.nativeEvent.contentOffset.x;
+        const newIndex = Math.round(contentOffsetX / SNAP_INTERVAL);
+
+        if (!isResettingRef.current) {
+            setActiveIndex(newIndex);
+        }
+    };
+
+    const onScrollEndDrag = (event: any) => {
+        const contentOffsetX = event.nativeEvent.contentOffset.x;
+        const newIndex = Math.round(contentOffsetX / SNAP_INTERVAL);
+        setActiveIndex(newIndex);
+    };
+
+    const onMomentumScrollEnd = (event: any) => {
+        const contentOffsetX = event.nativeEvent.contentOffset.x;
+        const newIndex = Math.round(contentOffsetX / SNAP_INTERVAL);
+        const totalItems = infiniteData.length;
+        const dataLength = data.length;
+        const threshold = dataLength * 2;
+
+        if (newIndex < threshold) {
+            isResettingRef.current = true;
+            const targetIndex =
+                newIndex + dataLength * Math.floor(INFINITE_MULTIPLIER / 2);
+            flatListRef.current?.scrollToIndex({
+                index: targetIndex,
+                animated: false,
+            });
+            setActiveIndex(targetIndex);
+            setTimeout(() => {
+                isResettingRef.current = false;
+            }, 50);
+        } else if (newIndex >= totalItems - threshold) {
+            isResettingRef.current = true;
+            const targetIndex =
+                newIndex - dataLength * Math.floor(INFINITE_MULTIPLIER / 2);
+            flatListRef.current?.scrollToIndex({
+                index: targetIndex,
+                animated: false,
+            });
+            setActiveIndex(targetIndex);
+            setTimeout(() => {
+                isResettingRef.current = false;
+            }, 50);
+        }
+    };
+
     return (
-        <View className="bg-transparent pt-6">
-            <Text className="text-white text-2xl font-bold mb-4 px-4 ">
+        <View className="bg-transparent pt-6 pb-2">
+            <Text
+                className="text-white font-extrabold mb-6 pl-6"
+                style={{ fontSize: 24 }}
+            >
                 Nổi bật hôm nay
             </Text>
 
-            <FlatList
-                data={data}
-                renderItem={renderAlbumItem}
-                keyExtractor={(item) => item.id}
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{
-                    paddingHorizontal: 16,
-                    paddingBottom: 10,
+            <View
+                style={{
+                    height: CARD_HEIGHT,
+                    marginHorizontal: -HORIZONTAL_PADDING,
                 }}
-                snapToInterval={CARD_WIDTH + 16}
-                decelerationRate="fast"
-            />
+            >
+                <Animated.FlatList
+                    ref={flatListRef}
+                    data={infiniteData}
+                    renderItem={RenderAlbumItem(scrollX, activeIndex)}
+                    keyExtractor={(item) => item.id}
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={{
+                        paddingLeft: 70,
+                        paddingRight: HORIZONTAL_PADDING - CARD_SPACING / 2,
+                    }}
+                    initialScrollIndex={INITIAL_INDEX}
+                    getItemLayout={(data, index) => ({
+                        length: SNAP_INTERVAL,
+                        offset: SNAP_INTERVAL * index,
+                        index,
+                    })}
+                    snapToInterval={SNAP_INTERVAL}
+                    decelerationRate="fast"
+                    onScroll={Animated.event(
+                        [{ nativeEvent: { contentOffset: { x: scrollX } } }],
+                        {
+                            useNativeDriver: true,
+                            listener: onScroll,
+                        },
+                    )}
+                    scrollEventThrottle={16}
+                    onScrollEndDrag={onScrollEndDrag}
+                    onMomentumScrollEnd={onMomentumScrollEnd}
+                />
+            </View>
+
+            <Pagination dataLength={data.length} currentIndex={activeIndex} />
         </View>
     );
 }
