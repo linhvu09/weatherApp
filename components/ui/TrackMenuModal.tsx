@@ -82,7 +82,7 @@ export default function TrackMenuModal({
             >
                 <View className="flex-1 justify-end">
                     <TouchableOpacity activeOpacity={1}>
-                        <View className="bg-neutral-900 rounded-t-3xl p-6">
+                        <View className="bg-neutral-900 rounded-t-3xl p-6 pb-10">
                             {/* Track Info */}
                             <View className="flex-row items-center mb-6">
                                 <Image
@@ -109,7 +109,7 @@ export default function TrackMenuModal({
 
                             {/* Menu Options */}
                             <TouchableOpacity
-                                className="flex-row items-center py-4"
+                                className="flex-row items-center py-5"
                                 onPress={handleAddToQueue}
                             >
                                 <Ionicons name="list" size={24} color="white" />

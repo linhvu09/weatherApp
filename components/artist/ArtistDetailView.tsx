@@ -15,9 +15,11 @@ import {
     Text,
     TouchableOpacity,
     View,
+    Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import FollowButton from "@/components/artist/FollowButton";
+import TrackMenuModal from "@/components/ui/TrackMenuModal";
 
 interface ArtistDetailViewProps {
     artistId: string;
@@ -40,6 +42,8 @@ export default function ArtistDetailView({
     const [loading, setLoading] = useState(true);
     const [loadingMore, setLoadingMore] = useState(false);
     const [offset, setOffset] = useState(0);
+    const [selectedTrack, setSelectedTrack] = useState<any>(null);
+    const [menuVisible, setMenuVisible] = useState(false);
 
     const limit = 20;
     const maxTotal = 50;
@@ -170,6 +174,36 @@ export default function ArtistDetailView({
         }
     };
 
+    const handleMenuPress = async (item: SimplifiedAlbumObject) => {
+        try {
+            // Lấy track đầu tiên của album/single
+            const tracks = await albumService.getAlbumTracks(item.id);
+
+            if (tracks && tracks.length > 0) {
+                const spotifyTrack = tracks[0];
+
+                // Tạo track object để hiển thị trong menu
+                const trackForMenu = {
+                    id: spotifyTrack.id,
+                    name: item.name,
+                    artists: item.artists,
+                    album: {
+                        images: item.images,
+                    },
+                    duration_ms: spotifyTrack.duration_ms,
+                    preview_url: spotifyTrack.preview_url,
+                    uri: spotifyTrack.uri,
+                };
+
+                setSelectedTrack(trackForMenu);
+                setMenuVisible(true);
+            }
+        } catch (error) {
+            console.error("Error loading track for menu:", error);
+            Alert.alert("Lỗi", "Không thể tải thông tin bài hát");
+        }
+    };
+
     const renderAlbum = ({ item }: { item: SimplifiedAlbumObject }) => (
         <TouchableOpacity
             key={item.id}
@@ -197,7 +231,13 @@ export default function ArtistDetailView({
                     {item.total_tracks} tracks
                 </Text>
             </View>
-            <Ionicons name="ellipsis-vertical" size={18} color="gray" />
+            {item.album_type === "single" ? (
+                <TouchableOpacity onPress={() => handleMenuPress(item)}>
+                    <Ionicons name="ellipsis-vertical" size={18} color="gray" />
+                </TouchableOpacity>
+            ) : (
+                <Ionicons name="ellipsis-vertical" size={18} color="gray" />
+            )}
         </TouchableOpacity>
     );
 
@@ -279,6 +319,12 @@ export default function ArtistDetailView({
                     }
                 />
             )}
+
+            <TrackMenuModal
+                visible={menuVisible}
+                track={selectedTrack}
+                onClose={() => setMenuVisible(false)}
+            />
         </SafeAreaView>
     );
 }

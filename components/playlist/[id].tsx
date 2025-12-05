@@ -17,10 +17,13 @@ import { albumService } from "@/services/album/album.service";
 import { playlistService } from "@/services/playlist/playlist.service";
 import { SimplifiedTrack } from "@/types/playlist";
 import FollowButton from "@/components/artist/FollowButton";
+import TrackMenuModal from "@/components/ui/TrackMenuModal";
 
-const SongItem: React.FC<{ item: SimplifiedTrack }> = ({ item }) => {
+const SongItem: React.FC<{
+    item: SimplifiedTrack;
+    onMenuPress: () => void;
+}> = ({ item, onMenuPress }) => {
     const handleTrackPress = () => {};
-    const handleMenuPress = () => {};
 
     return (
         <View
@@ -73,7 +76,7 @@ const SongItem: React.FC<{ item: SimplifiedTrack }> = ({ item }) => {
             </TouchableOpacity>
 
             <TouchableOpacity
-                onPress={handleMenuPress}
+                onPress={onMenuPress}
                 style={{ paddingVertical: 8, paddingLeft: 12 }}
             >
                 <Ionicons name="ellipsis-vertical" size={20} color="gray" />
@@ -92,6 +95,8 @@ export default function PlaylistDetailScreen() {
     const [error, setError] = useState<string | null>(null);
     const [isUserPlaylist, setIsUserPlaylist] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
+    const [selectedTrack, setSelectedTrack] = useState<any>(null);
+    const [menuVisible, setMenuVisible] = useState(false);
 
     useEffect(() => {
         const fetchPlaylistSongs = async () => {
@@ -234,6 +239,22 @@ export default function PlaylistDetailScreen() {
     const handleLikeToggle = () => {
         // TODO: Implement like/unlike for Spotify playlists
         Alert.alert("Coming Soon", "Like feature will be available soon!");
+    };
+
+    const handleSongMenuPress = (song: SimplifiedTrack) => {
+        const trackForMenu = {
+            id: song.id,
+            name: song.title,
+            artists: [{ name: song.artistName }],
+            album: {
+                images: [{ url: song.imageUrl }],
+            },
+            duration_ms: song.duration,
+            preview_url: null,
+            uri: null,
+        };
+        setSelectedTrack(trackForMenu);
+        setMenuVisible(true);
     };
 
     if (isLoading) {
@@ -446,12 +467,22 @@ export default function PlaylistDetailScreen() {
                         </View>
                     ) : (
                         albumSongs.map((song) => (
-                            <SongItem key={song.id} item={song} />
+                            <SongItem
+                                key={song.id}
+                                item={song}
+                                onMenuPress={() => handleSongMenuPress(song)}
+                            />
                         ))
                     )}
                     <View style={{ height: 20 }} />
                 </ScrollView>
             </View>
+
+            <TrackMenuModal
+                visible={menuVisible}
+                track={selectedTrack}
+                onClose={() => setMenuVisible(false)}
+            />
         </SafeAreaView>
     );
 }
