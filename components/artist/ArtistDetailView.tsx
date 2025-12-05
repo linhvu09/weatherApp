@@ -1,8 +1,10 @@
+import TrackMenuModal from "@/components/ui/TrackMenuModal";
 import { usePlayer } from "@/contexts/PlayerContext";
 import { getBackendTrackId } from "@/data/trackMapping";
 import { trackService } from "@/services";
 import { albumService } from "@/services/album/album.service";
 import { artistService } from "@/services/artist/artist.service";
+import { followingService } from "@/services/following/following.service";
 import type { SimplifiedAlbumObject } from "@/types/artist";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -10,16 +12,14 @@ import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
     ActivityIndicator,
+    Alert,
     FlatList,
     Image,
     Text,
     TouchableOpacity,
     View,
-    Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import FollowButton from "@/components/artist/FollowButton";
-import TrackMenuModal from "@/components/ui/TrackMenuModal";
 
 interface ArtistDetailViewProps {
     artistId: string;
@@ -44,6 +44,8 @@ export default function ArtistDetailView({
     const [offset, setOffset] = useState(0);
     const [selectedTrack, setSelectedTrack] = useState<any>(null);
     const [menuVisible, setMenuVisible] = useState(false);
+    const [isFollowing, setIsFollowing] = useState(false);
+    const [isFollowLoading, setIsFollowLoading] = useState(false);
 
     const limit = 20;
     const maxTotal = 50;
@@ -51,8 +53,41 @@ export default function ArtistDetailView({
     useEffect(() => {
         if (id) {
             loadAlbums();
+            checkFollowStatus();
         }
     }, [id]);
+
+    const checkFollowStatus = async () => {
+        try {
+            const status = await followingService.isFollowing(id);
+            setIsFollowing(status);
+        } catch (error) {
+            console.error("Error checking follow status:", error);
+        }
+    };
+
+    const handleFollowToggle = async () => {
+        try {
+            setIsFollowLoading(true);
+
+            const newStatus = await followingService.toggleFollow({
+                id,
+                name,
+                imageUrl: img,
+            });
+
+            setIsFollowing(newStatus);
+
+            Alert.alert(
+                "Thành công",
+                newStatus ? `Đã theo dõi ${name}` : `Đã bỏ theo dõi ${name}`,
+            );
+        } catch (error) {
+            Alert.alert("Lỗi", "Không thể cập nhật trạng thái theo dõi");
+        } finally {
+            setIsFollowLoading(false);
+        }
+    };
 
     const loadAlbums = async (loadMore = false) => {
         try {
@@ -91,18 +126,11 @@ export default function ArtistDetailView({
 
                 if (tracks && tracks.length > 0) {
                     const spotifyTrack = tracks[0];
-                    console.log("▶️ Playing track:", spotifyTrack.name);
-                    console.log("Track ID:", spotifyTrack.id);
 
                     try {
                         const backendId = getBackendTrackId(spotifyTrack.id);
-                        console.log("🔄 Trying to fetch from backend...");
-                        console.log("Spotify ID:", spotifyTrack.id);
-                        console.log("Backend ID:", backendId);
-
                         const trackData =
                             await trackService.getTrackById(backendId);
-                        console.log("✅ Backend found:", trackData);
 
                         const trackWithPreview = {
                             ...spotifyTrack,
@@ -111,33 +139,15 @@ export default function ArtistDetailView({
                                 spotifyTrack.preview_url,
                         };
 
-                        console.log(
-                            "🎼 Final preview_url:",
-                            trackWithPreview.preview_url,
-                        );
-
-                        // Set track
                         playTrack(trackWithPreview);
 
-                        // Navigate
                         setTimeout(() => {
-                            console.log("🔄 Navigating to player");
                             router.push({
                                 pathname: "/player/[id]",
                                 params: { id: trackWithPreview.id },
                             });
                         }, 100);
                     } catch (backendError) {
-                        // Backend không có data → dùng Spotify preview
-                        console.log(
-                            "⚠️ Backend not found, using Spotify preview",
-                        );
-                        console.log(
-                            "Spotify preview_url:",
-                            spotifyTrack.preview_url,
-                        );
-
-                        // Set track với Spotify data
                         playTrack(spotifyTrack);
 
                         setTimeout(() => {
@@ -148,7 +158,6 @@ export default function ArtistDetailView({
                         }, 100);
                     }
                 } else {
-                    console.log("❌ No tracks found");
                     await playTrack(tracks[0]);
                     router.push({
                         pathname: "/player/[id]",
@@ -176,13 +185,11 @@ export default function ArtistDetailView({
 
     const handleMenuPress = async (item: SimplifiedAlbumObject) => {
         try {
-            // Lấy track đầu tiên của album/single
             const tracks = await albumService.getAlbumTracks(item.id);
 
             if (tracks && tracks.length > 0) {
                 const spotifyTrack = tracks[0];
 
-                // Tạo track object để hiển thị trong menu
                 const trackForMenu = {
                     id: spotifyTrack.id,
                     name: item.name,
@@ -271,11 +278,27 @@ export default function ArtistDetailView({
                 </Text>
                 <View className="flex-row items-center space-x-4">
                     {/* Follow Button */}
-                    <FollowButton
-                        artistId={id}
-                        artistName={name}
-                        artistImage={img}
-                    />
+                    <TouchableOpacity
+                        onPress={handleFollowToggle}
+                        disabled={isFollowLoading}
+                        className={`px-4 py-2 rounded-full border ${
+                            isFollowing
+                                ? "border-white bg-transparent"
+                                : "border-transparent bg-transparent"
+                        }`}
+                    >
+                        <Text
+                            className={`font-semibold ${
+                                isFollowing ? "text-white" : "text-white"
+                            }`}
+                        >
+                            {isFollowLoading
+                                ? "..."
+                                : isFollowing
+                                  ? "Đang theo dõi"
+                                  : "Theo dõi"}
+                        </Text>
+                    </TouchableOpacity>
 
                     <TouchableOpacity className="p-2">
                         <Ionicons

@@ -1,14 +1,12 @@
-// app/(tabs)/library/index.tsx
 import { LibraryCard } from "@/components/library/library-card";
 import { LibraryHeader } from "@/components/library/library-header";
 import { RecentlyPlayedItem } from "@/components/library/recently-played-item";
+import { followingService } from "@/services/following";
 import type { Song } from "@/types/library";
+import { useFocusEffect } from "@react-navigation/native";
+import { useCallback, useEffect, useState } from "react";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useState, useEffect } from "react";
-import { useFocusEffect } from "@react-navigation/native";
-import { useCallback } from "react";
-import { followingService } from "@/services/following";
 
 export default function LibraryScreen() {
     const [followingCount, setFollowingCount] = useState(0);

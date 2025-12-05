@@ -1,6 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-
-const FOLLOWING_ARTISTS_KEY = "@following_artists";
+import { authService } from "../auth/auth.service";
 
 export interface FollowingArtist {
     id: string;
@@ -9,22 +8,23 @@ export interface FollowingArtist {
     followedAt: string;
 }
 
+const getFollowingArtistsKey = async (): Promise<string> => {
+    const userId = await authService.getCurrentUserId();
+    return `followingArtists_${userId}`;
+};
+
 class FollowingService {
-    // Lấy danh sách nghệ sĩ đã theo dõi
     async getFollowingArtists(): Promise<FollowingArtist[]> {
         try {
-            const data = await AsyncStorage.getItem(FOLLOWING_ARTISTS_KEY);
-            if (data) {
-                return JSON.parse(data);
-            }
-            return [];
+            const key = await getFollowingArtistsKey();
+            const data = await AsyncStorage.getItem(key);
+            return data ? JSON.parse(data) : [];
         } catch (error) {
             console.error("Error getting following artists:", error);
             return [];
         }
     }
 
-    // Lấy số lượng nghệ sĩ đã theo dõi
     async getFollowingCount(): Promise<number> {
         try {
             const artists = await this.getFollowingArtists();
@@ -35,7 +35,6 @@ class FollowingService {
         }
     }
 
-    // Kiểm tra có đang theo dõi nghệ sĩ không
     async isFollowing(artistId: string): Promise<boolean> {
         try {
             const artists = await this.getFollowingArtists();
@@ -46,7 +45,6 @@ class FollowingService {
         }
     }
 
-    // Theo dõi nghệ sĩ
     async followArtist(artist: {
         id: string;
         name: string;
@@ -55,7 +53,6 @@ class FollowingService {
         try {
             const artists = await this.getFollowingArtists();
 
-            // Kiểm tra đã theo dõi chưa
             if (artists.some((a) => a.id === artist.id)) {
                 return;
             }
@@ -68,32 +65,26 @@ class FollowingService {
             };
 
             const updatedArtists = [newArtist, ...artists];
-            await AsyncStorage.setItem(
-                FOLLOWING_ARTISTS_KEY,
-                JSON.stringify(updatedArtists),
-            );
+            const key = await getFollowingArtistsKey();
+            await AsyncStorage.setItem(key, JSON.stringify(updatedArtists));
         } catch (error) {
             console.error("Error following artist:", error);
             throw error;
         }
     }
 
-    // Bỏ theo dõi nghệ sĩ
     async unfollowArtist(artistId: string): Promise<void> {
         try {
             const artists = await this.getFollowingArtists();
             const updatedArtists = artists.filter((a) => a.id !== artistId);
-            await AsyncStorage.setItem(
-                FOLLOWING_ARTISTS_KEY,
-                JSON.stringify(updatedArtists),
-            );
+            const key = await getFollowingArtistsKey();
+            await AsyncStorage.setItem(key, JSON.stringify(updatedArtists));
         } catch (error) {
             console.error("Error unfollowing artist:", error);
             throw error;
         }
     }
 
-    // Toggle theo dõi (follow/unfollow)
     async toggleFollow(artist: {
         id: string;
         name: string;
@@ -112,6 +103,15 @@ class FollowingService {
         } catch (error) {
             console.error("Error toggling follow:", error);
             throw error;
+        }
+    }
+
+    async clearAllFollowingArtists(): Promise<void> {
+        try {
+            const key = await getFollowingArtistsKey();
+            await AsyncStorage.removeItem(key);
+        } catch (error) {
+            console.error("Error clearing following artists:", error);
         }
     }
 }
