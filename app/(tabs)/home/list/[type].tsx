@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, usePathname, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
     Image,
@@ -23,6 +23,7 @@ export interface PlaylistData {
 
 export default function PlaylistListView({ onPressItem, onBack }: any) {
     const router = useRouter();
+    const pathname = usePathname();
     const insets = useSafeAreaInsets();
 
     const [ready, setReady] = useState(false);
@@ -50,8 +51,13 @@ export default function PlaylistListView({ onPressItem, onBack }: any) {
     const handlePressItem = (item: any) => {
         if (onPressItem) return onPressItem(item);
 
+        const isSearchTab = pathname.includes("/search/");
+        const playlistRoute = isSearchTab
+            ? `/(tabs)/search/playlist/${item.id}`
+            : `/(tabs)/home/playlist/${item.id}`;
+
         router.push({
-            pathname: `/(tabs)/home/playlist/${item.id}` as any,
+            pathname: playlistRoute as any,
             params: {
                 albumTitle: item.title,
                 subtitle: title || listSubtitle,
