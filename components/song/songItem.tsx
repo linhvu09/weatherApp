@@ -38,19 +38,35 @@ const SongItem = ({ item, onPress, onMenuPress }: SongItemProps) => {
                     paddingVertical: 8,
                 }}
             >
-                <Image
-                    source={{
-                        uri:
-                            item.imageUrl ||
-                            "https://via.placeholder.com/80x80.png?text=New",
-                    }}
-                    style={{
-                        width: 48,
-                        height: 48,
-                        borderRadius: 8,
-                        marginRight: 12,
-                    }}
-                />
+                {item.imageUrl ? (
+                    <Image
+                        source={{ uri: item.imageUrl }}
+                        style={{
+                            width: 48,
+                            height: 48,
+                            borderRadius: 8,
+                            marginRight: 12,
+                        }}
+                    />
+                ) : (
+                    <View
+                        style={{
+                            width: 48,
+                            height: 48,
+                            borderRadius: 8,
+                            marginRight: 12,
+                            backgroundColor: "#333",
+                            alignItems: "center",
+                            justifyContent: "center",
+                        }}
+                    >
+                        <Ionicons
+                            name="musical-notes"
+                            size={24}
+                            color="#1DB954"
+                        />
+                    </View>
+                )}
 
                 <View style={{ flex: 1 }}>
                     <Text

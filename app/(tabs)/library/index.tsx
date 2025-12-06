@@ -4,11 +4,13 @@ import { RecentlyPlayedItem } from "@/components/library/recently-played-item";
 import { trackService } from "@/services/track/track.service";
 import { useLibraryStore } from "@/stores/library.store";
 import type { Song } from "@/types/library";
+import { APP_EVENTS, appEvents } from "@/utils/events";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
     ActivityIndicator,
+    RefreshControl,
     ScrollView,
     Text,
     TouchableOpacity,
@@ -52,6 +54,7 @@ export default function LibraryScreen() {
     const { counts, loading } = useLibraryStore();
     const [recentlyPlayed, setRecentlyPlayed] = useState<Song[]>([]);
     const [loadingRecent, setLoadingRecent] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
 
     const LIBRARY_CATEGORIES = [
         {
@@ -110,7 +113,7 @@ export default function LibraryScreen() {
 
             setRecentlyPlayed(formatted);
         } catch (error) {
-            console.error("Error loading recently played:", error);
+            console.error(" Error loading recently played:", error);
             setRecentlyPlayed(MOCK_RECENTLY_PLAYED);
         } finally {
             setLoadingRecent(false);
@@ -121,13 +124,51 @@ export default function LibraryScreen() {
         loadRecentlyPlayed();
     }, [loadRecentlyPlayed]);
 
+    useEffect(() => {
+        const handleRecentlyPlayedUpdate = () => {
+            loadRecentlyPlayed();
+        };
+
+        // Subscribe to event
+        appEvents.on(
+            APP_EVENTS.RECENTLY_PLAYED_UPDATED,
+            handleRecentlyPlayedUpdate,
+        );
+
+        // Cleanup
+        return () => {
+            appEvents.off(
+                APP_EVENTS.RECENTLY_PLAYED_UPDATED,
+                handleRecentlyPlayedUpdate,
+            );
+        };
+    }, [loadRecentlyPlayed]);
+
+    //Pull to refresh
+    const onRefresh = useCallback(async () => {
+        setRefreshing(true);
+        await loadRecentlyPlayed();
+        setRefreshing(false);
+    }, [loadRecentlyPlayed]);
+
     const handleSeeAllRecent = () => {
         router.push("/library/rencently-played");
     };
 
     return (
         <SafeAreaView className="flex-1 bg-[#080808]" edges={["top"]}>
-            <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
+            <ScrollView
+                className="flex-1"
+                showsVerticalScrollIndicator={false}
+                refreshControl={
+                    <RefreshControl
+                        refreshing={refreshing}
+                        onRefresh={onRefresh}
+                        tintColor="#1DB954"
+                        colors={["#1DB954"]}
+                    />
+                }
+            >
                 <LibraryHeader />
 
                 <View className="px-4 mb-6">
@@ -161,18 +202,40 @@ export default function LibraryScreen() {
                                 Gần đây
                             </Text>
                         </View>
-                        <TouchableOpacity onPress={handleSeeAllRecent}>
-                            <Ionicons
-                                name="grid-outline"
-                                size={22}
-                                color="white"
-                            />
-                        </TouchableOpacity>
+                        <View className="flex-row items-center gap-3">
+                            {/* Nút Refresh thủ công */}
+                            <TouchableOpacity
+                                onPress={onRefresh}
+                                disabled={refreshing}
+                            >
+                                <Ionicons
+                                    name={
+                                        refreshing
+                                            ? "sync-outline"
+                                            : "refresh-outline"
+                                    }
+                                    size={22}
+                                    color={refreshing ? "#1DB954" : "white"}
+                                />
+                            </TouchableOpacity>
+
+                            {/* Nút Grid */}
+                            <TouchableOpacity onPress={handleSeeAllRecent}>
+                                <Ionicons
+                                    name="grid-outline"
+                                    size={22}
+                                    color="white"
+                                />
+                            </TouchableOpacity>
+                        </View>
                     </View>
 
                     {loadingRecent ? (
                         <View className="py-8 items-center">
                             <ActivityIndicator size="small" color="#1DB954" />
+                            <Text className="text-gray-500 mt-2 text-sm">
+                                Đang tải...
+                            </Text>
                         </View>
                     ) : recentlyPlayed.length > 0 ? (
                         recentlyPlayed.map((song) => (

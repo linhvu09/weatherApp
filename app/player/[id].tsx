@@ -1,6 +1,8 @@
 import LyricsView from "@/components/player/LyricsView";
 import { useLikedSongs } from "@/contexts/LikedSongsContext";
 import { usePlayer } from "@/contexts/PlayerContext";
+import { trackService } from "@/services/track/track.service";
+import { APP_EVENTS, appEvents } from "@/utils/events";
 import { Ionicons } from "@expo/vector-icons";
 import Slider from "@react-native-community/slider";
 import { useRouter } from "expo-router";
@@ -55,6 +57,7 @@ export default function PlayerScreen() {
     const [showQueue, setShowQueue] = useState(false);
     const [currentPage, setCurrentPage] = useState(0);
     const flatListRef = useRef<FlatList>(null);
+    const hasAddedToRecent = useRef(false);
 
     const artistNames = useMemo(
         () => currentTrack?.artists.map((a) => a.name).join(", ") || "",
@@ -66,9 +69,47 @@ export default function PlayerScreen() {
         [queue],
     );
 
+    // Reset flag khi track thay đổi
     useEffect(() => {
-        if (!currentTrack) router.back();
-    }, [currentTrack, router]);
+        if (!currentTrack) {
+            router.back();
+            return;
+        }
+
+        hasAddedToRecent.current = false;
+    }, [currentTrack?.id, router]);
+
+    // Thêm vào Recently Played và emit event
+    useEffect(() => {
+        if (!currentTrack || !isPlaying || hasAddedToRecent.current) return;
+
+        const threshold = Math.min(30000, duration * 0.5); // 30s hoặc 50% bài hát
+
+        if (position >= threshold) {
+            hasAddedToRecent.current = true;
+
+            // Thêm vào local storage
+            trackService
+                .addToRecentlyPlayed(currentTrack.id, {
+                    name: currentTrack.name,
+                    artists: currentTrack.artists.map((a) => a.name),
+                    preview_url: currentTrack.preview_url || "",
+                    album: currentTrack.album,
+                })
+                .then(() => {
+                    console.log(
+                        "Đã thêm vào Recently Played:",
+                        currentTrack.name,
+                    );
+
+                    // Emit event để notify các màn hình khác
+                    appEvents.emit(APP_EVENTS.RECENTLY_PLAYED_UPDATED);
+                })
+                .catch((error) => {
+                    console.error("Error adding to recently played:", error);
+                });
+        }
+    }, [currentTrack, isPlaying, position, duration]);
 
     if (!currentTrack) return null;
 
@@ -250,7 +291,6 @@ export default function PlayerScreen() {
                     </Text>
                 </TouchableOpacity>
 
-                {/* ✅ FIXED: Song Info & Actions */}
                 <View className="px-6 mb-4">
                     <View className="flex-row items-start justify-between mb-6">
                         <View className="flex-1 mr-4">
@@ -262,7 +302,6 @@ export default function PlayerScreen() {
                             </Text>
                         </View>
 
-                        {/* ✅ FIXED: Icon Actions - Cân bằng và rộng rãi hơn */}
                         <View className="flex-row items-center gap-6">
                             <TouchableOpacity
                                 onPress={() => toggleLike(currentTrack)}
@@ -322,7 +361,6 @@ export default function PlayerScreen() {
                     </View>
                 </View>
 
-                {/* ✅ FIXED: Playback Controls - Cân bằng và rộng rãi hơn */}
                 <View className="px-8 mb-6">
                     <View className="flex-row items-center justify-between">
                         <TouchableOpacity
