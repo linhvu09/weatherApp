@@ -250,8 +250,9 @@ export default function PlayerScreen() {
                     </Text>
                 </TouchableOpacity>
 
+                {/* ✅ FIXED: Song Info & Actions */}
                 <View className="px-6 mb-4">
-                    <View className="flex-row items-start justify-between mb-4">
+                    <View className="flex-row items-start justify-between mb-6">
                         <View className="flex-1 mr-4">
                             <Text className="text-white text-2xl font-bold mb-1">
                                 {currentTrack.name}
@@ -261,9 +262,11 @@ export default function PlayerScreen() {
                             </Text>
                         </View>
 
-                        <View className="flex-row space-x-4">
+                        {/* ✅ FIXED: Icon Actions - Cân bằng và rộng rãi hơn */}
+                        <View className="flex-row items-center gap-6">
                             <TouchableOpacity
                                 onPress={() => toggleLike(currentTrack)}
+                                className="items-center justify-center"
                             >
                                 <Ionicons
                                     name={
@@ -271,7 +274,7 @@ export default function PlayerScreen() {
                                             ? "heart"
                                             : "heart-outline"
                                     }
-                                    size={26}
+                                    size={28}
                                     color={
                                         isLiked(currentTrack.id)
                                             ? "#EF4444"
@@ -279,17 +282,19 @@ export default function PlayerScreen() {
                                     }
                                 />
                             </TouchableOpacity>
-                            <TouchableOpacity>
+
+                            <TouchableOpacity className="items-center justify-center">
                                 <Ionicons
                                     name="download-outline"
-                                    size={26}
+                                    size={28}
                                     color="white"
                                 />
                             </TouchableOpacity>
-                            <TouchableOpacity>
+
+                            <TouchableOpacity className="items-center justify-center">
                                 <Ionicons
                                     name="share-outline"
-                                    size={26}
+                                    size={28}
                                     color="white"
                                 />
                             </TouchableOpacity>
@@ -317,20 +322,27 @@ export default function PlayerScreen() {
                     </View>
                 </View>
 
-                <View className="px-6 mb-6">
-                    <View className="flex-row items-center justify-between mb-4">
-                        <TouchableOpacity onPress={toggleShuffle}>
+                {/* ✅ FIXED: Playback Controls - Cân bằng và rộng rãi hơn */}
+                <View className="px-8 mb-6">
+                    <View className="flex-row items-center justify-between">
+                        <TouchableOpacity
+                            onPress={toggleShuffle}
+                            className="items-center justify-center w-10 h-10"
+                        >
                             <Ionicons
                                 name="shuffle"
-                                size={22}
+                                size={24}
                                 color={shuffle ? "#1DB954" : "#B3B3B3"}
                             />
                         </TouchableOpacity>
 
-                        <TouchableOpacity onPress={playPrevious}>
+                        <TouchableOpacity
+                            onPress={playPrevious}
+                            className="items-center justify-center w-12 h-12"
+                        >
                             <Ionicons
                                 name="play-skip-back"
-                                size={32}
+                                size={34}
                                 color="white"
                             />
                         </TouchableOpacity>
@@ -347,22 +359,28 @@ export default function PlayerScreen() {
                             />
                         </TouchableOpacity>
 
-                        <TouchableOpacity onPress={playNext}>
+                        <TouchableOpacity
+                            onPress={playNext}
+                            className="items-center justify-center w-12 h-12"
+                        >
                             <Ionicons
                                 name="play-skip-forward"
-                                size={32}
+                                size={34}
                                 color="white"
                             />
                         </TouchableOpacity>
 
-                        <TouchableOpacity onPress={toggleRepeat}>
+                        <TouchableOpacity
+                            onPress={toggleRepeat}
+                            className="items-center justify-center w-10 h-10"
+                        >
                             <Ionicons
                                 name={
                                     repeat === "track"
                                         ? "repeat-outline"
                                         : "repeat"
                                 }
-                                size={22}
+                                size={24}
                                 color={repeat !== "off" ? "#1DB954" : "#B3B3B3"}
                             />
                         </TouchableOpacity>
