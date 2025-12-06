@@ -41,7 +41,6 @@ export async function getSpotifyToken(): Promise<string | null> {
         cachedToken = res.data.access_token;
         tokenExpiry = now + (res.data.expires_in - 300) * 1000;
 
-        console.log("Spotify token refreshed");
         return cachedToken;
     } catch (err: any) {
         console.error(
