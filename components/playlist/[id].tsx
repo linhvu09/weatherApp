@@ -14,13 +14,14 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { PlaylistFormModal } from "@/components/playlist/PlaylistFormModal";
+import SongItem from "@/components/song/songItem";
 import TrackMenuModal from "@/components/song/TrackMenuModal";
 import { formatDurationToHMS } from "@/data/formatTime";
 import { albumService } from "@/services/album/album.service";
 import { authService } from "@/services/auth/auth.service";
 import { playlistService } from "@/services/playlist/playlist.service";
 import { SimplifiedTrack } from "@/types/playlist";
-import SongItem from "../song/songItem";
 
 export default function PlaylistDetailScreen() {
     const params = useLocalSearchParams();
@@ -36,6 +37,8 @@ export default function PlaylistDetailScreen() {
     const [isFollowLoading, setIsFollowLoading] = useState(false);
     const [selectedTrack, setSelectedTrack] = useState<any>(null);
     const [menuVisible, setMenuVisible] = useState(false);
+    const [showEditModal, setShowEditModal] = useState(false);
+    const [playlistName, setPlaylistName] = useState(albumTitle as string);
 
     const isValidPlaylistId = useMemo(() => {
         if (!playlistId || Array.isArray(playlistId)) return false;
@@ -52,10 +55,14 @@ export default function PlaylistDetailScreen() {
         if (!playlistData) return;
 
         const ownerId =
-            typeof playlistData.owner === "string" ? playlistData.owner : null;
+            typeof playlistData.owner === "string"
+                ? playlistData.owner
+                : (playlistData.owner as any)._id;
 
         const isOwner = currentUserId === ownerId;
         setIsUserPlaylist(isOwner);
+
+        setPlaylistName(playlistData.name);
 
         // Chỉ set follow status nếu không phải owner
         setIsFollowing(isOwner ? false : followStatus);
@@ -155,7 +162,7 @@ export default function PlaylistDetailScreen() {
     const handleDeletePlaylist = useCallback(() => {
         Alert.alert(
             "Xóa Playlist",
-            `Bạn có chắc muốn xóa "${albumTitle}"? Hành động này không thể hoàn tác.`,
+            `Bạn có chắc muốn xóa "${playlistName}"? Hành động này không thể hoàn tác.`,
             [
                 { text: "Hủy", style: "cancel" },
                 {
@@ -179,7 +186,24 @@ export default function PlaylistDetailScreen() {
                 },
             ],
         );
-    }, [playlistId, albumTitle]);
+    }, [playlistId, playlistName]);
+
+    const handleEditPlaylist = useCallback(() => {
+        if (!isUserPlaylist) {
+            Alert.alert(
+                "Không thể chỉnh sửa",
+                "Bạn chỉ có thể chỉnh sửa playlist của mình",
+            );
+            return;
+        }
+        setShowEditModal(true);
+    }, [isUserPlaylist]);
+
+    const handlePlaylistUpdated = useCallback(() => {
+        // Reload playlist data sau khi cập nhật
+        fetchPlaylistSongs();
+        setShowEditModal(false);
+    }, [fetchPlaylistSongs]);
 
     const handleFollowToggle = useCallback(async () => {
         if (!playlistId) {
@@ -216,7 +240,7 @@ export default function PlaylistDetailScreen() {
             setIsFollowLoading(true);
 
             const playlistData = {
-                name: albumTitle as string,
+                name: playlistName,
                 imageUrl: image as string,
             };
 
@@ -241,7 +265,7 @@ export default function PlaylistDetailScreen() {
         } finally {
             setIsFollowLoading(false);
         }
-    }, [playlistId, albumTitle, image, isUserPlaylist]);
+    }, [playlistId, playlistName, image, isUserPlaylist]);
 
     const handleSongMenuPress = useCallback((song: SimplifiedTrack) => {
         setSelectedTrack({
@@ -301,7 +325,6 @@ export default function PlaylistDetailScreen() {
             style={{ flex: 1, backgroundColor: "#000" }}
             edges={["bottom", "top"]}
         >
-            {/* Banner */}
             <View>
                 <View style={{ position: "relative" }}>
                     <Image
@@ -355,7 +378,7 @@ export default function PlaylistDetailScreen() {
                             }}
                             numberOfLines={2}
                         >
-                            {albumTitle}
+                            {playlistName}
                         </Text>
                     </View>
                 </View>
@@ -382,16 +405,52 @@ export default function PlaylistDetailScreen() {
                         }}
                     >
                         {isUserPlaylist ? (
-                            <TouchableOpacity
-                                onPress={handleDeletePlaylist}
-                                disabled={isDeleting}
-                            >
-                                <Ionicons
-                                    name="trash-outline"
-                                    size={28}
-                                    color={isDeleting ? "#666" : "#ef4444"}
-                                />
-                            </TouchableOpacity>
+                            <>
+                                <TouchableOpacity
+                                    onPress={handleEditPlaylist}
+                                    style={{
+                                        backgroundColor:
+                                            "rgba(29, 185, 84, 0.1)",
+                                        borderRadius: 20,
+                                        paddingHorizontal: 12,
+                                        paddingVertical: 6,
+                                        marginRight: 8,
+                                    }}
+                                >
+                                    <View
+                                        style={{
+                                            flexDirection: "row",
+                                            alignItems: "center",
+                                            gap: 6,
+                                        }}
+                                    >
+                                        <Ionicons
+                                            name="create-outline"
+                                            size={18}
+                                            color="#1DB954"
+                                        />
+                                        <Text
+                                            style={{
+                                                color: "#1DB954",
+                                                fontSize: 14,
+                                                fontWeight: "600",
+                                            }}
+                                        >
+                                            Chỉnh sửa
+                                        </Text>
+                                    </View>
+                                </TouchableOpacity>
+                                <TouchableOpacity
+                                    onPress={handleDeletePlaylist}
+                                    disabled={isDeleting}
+                                >
+                                    <Ionicons
+                                        name="trash-outline"
+                                        size={28}
+                                        color={isDeleting ? "#666" : "#ef4444"}
+                                    />
+                                </TouchableOpacity>
+                            </>
                         ) : (
                             <TouchableOpacity
                                 onPress={handleFollowToggle}
@@ -466,6 +525,17 @@ export default function PlaylistDetailScreen() {
                 track={selectedTrack}
                 onClose={() => setMenuVisible(false)}
             />
+
+            {/* Modal Chỉnh Sửa Playlist */}
+            <PlaylistFormModal
+                visible={showEditModal}
+                mode="edit"
+                playlistId={playlistId as string}
+                playlistName={playlistName}
+                onClose={() => setShowEditModal(false)}
+                onSuccess={handlePlaylistUpdated}
+            />
+
             <View style={{ height: 40 }} />
         </SafeAreaView>
     );

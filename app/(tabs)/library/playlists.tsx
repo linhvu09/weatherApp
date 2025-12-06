@@ -1,5 +1,5 @@
 import { PlaylistCard } from "@/components/library/playlistCard";
-import { PlaylistFormModal } from "@/components/library/PlaylistFormModal";
+import { PlaylistFormModal } from "@/components/playlist/PlaylistFormModal";
 import { playlistService } from "@/services/playlist/playlist.service";
 import { Playlist } from "@/types/playlist";
 import { Ionicons } from "@expo/vector-icons";

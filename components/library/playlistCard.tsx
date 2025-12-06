@@ -28,8 +28,7 @@ export function PlaylistCard({
         playlist.coverImage ||
         `https://picsum.photos/200/200?random=${playlist._id}`;
 
-    const subtitle =
-        type === "my" ? "Playlist • Myself" : "Playlist • Followed";
+    const subtitle = type === "my" ? "" : "Đang theo dõi";
 
     const navigate = useCallback(() => {
         router.push({
