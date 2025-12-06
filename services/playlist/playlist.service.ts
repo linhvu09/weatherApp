@@ -295,6 +295,10 @@ class PlaylistService {
         return playlists.length;
     }
 
+    async getFollowedPlaylistsCount(): Promise<number> {
+        return this.getFollowingCount();
+    }
+
     async clearAllFollowedPlaylists(): Promise<void> {
         try {
             const key = await getFollowedPlaylistsKey();
@@ -302,6 +306,118 @@ class PlaylistService {
             console.log(`🗑️ Cleared all followed playlists for key: ${key}`);
         } catch (error) {
             console.error("Error clearing followed playlists:", error);
+        }
+    }
+
+    async updatePlaylist(
+        playlistId: string,
+        data: {
+            name?: string;
+            description?: string;
+            isPublic?: boolean;
+            coverImage?: string;
+            imageUrl?: string;
+        },
+    ): Promise<BackendPlaylist> {
+        try {
+            const response = await userApiClient.put<
+                ApiResponse<BackendPlaylist>
+            >(`/api/playlists/${playlistId}`, data);
+
+            console.log(
+                " Playlist updated successfully:",
+                response.data.data.name,
+            );
+            return response.data.data;
+        } catch (error: any) {
+            console.error(
+                " Error updating playlist:",
+                error.response?.data || error,
+            );
+            throw new Error(
+                error.response?.data?.message || "Không thể cập nhật playlist",
+            );
+        }
+    }
+
+    /**
+     * Add single or multiple songs to playlist
+     * @param playlistId - MongoDB playlist ID
+     * @param songIds - Single song ID (string) or array of song IDs (string[])
+     */
+    async addSongToPlaylist(
+        playlistId: string,
+        songIds: string[],
+    ): Promise<{ addedCount: number; skippedCount: number }> {
+        try {
+            const idsArray = Array.isArray(songIds) ? songIds : [songIds];
+            const isSingle = !Array.isArray(songIds);
+
+            // Prepare request body
+            const requestBody = isSingle
+                ? { songId: songIds }
+                : { songIds: idsArray };
+
+            const response = await userApiClient.post<
+                ApiResponse<{
+                    playlist: BackendPlaylist;
+                    addedCount: number;
+                    skippedCount: number;
+                }>
+            >(`/api/playlists/${playlistId}/songs`, requestBody);
+
+            const { addedCount, skippedCount } = response.data.data;
+
+            console.log(
+                `✅ Added ${addedCount} song${addedCount > 1 ? "s" : ""} to playlist` +
+                    (skippedCount > 0 ? ` (${skippedCount} skipped)` : ""),
+            );
+
+            return { addedCount, skippedCount };
+        } catch (error: any) {
+            console.error(
+                "❌ Error adding song(s) to playlist:",
+                error.response?.data || error,
+            );
+
+            if (
+                error.response?.data?.message?.includes("đã có trong playlist")
+            ) {
+                throw new Error("Bài hát đã có trong playlist");
+            }
+
+            if (
+                error.response?.data?.message?.includes("Tất cả bài hát đã có")
+            ) {
+                throw new Error("Tất cả bài hát đã có trong playlist");
+            }
+
+            throw new Error(
+                error.response?.data?.message ||
+                    "Không thể thêm bài hát vào playlist",
+            );
+        }
+    }
+
+    async removeSongFromPlaylist(
+        playlistId: string,
+        songId: string,
+    ): Promise<void> {
+        try {
+            await userApiClient.delete(
+                `/api/playlists/${playlistId}/songs/${songId}`,
+            );
+
+            console.log(` Removed song ${songId} from playlist`);
+        } catch (error: any) {
+            console.error(
+                " Error removing song:",
+                error.response?.data || error,
+            );
+            throw new Error(
+                error.response?.data?.message ||
+                    "Không thể xóa bài hát khỏi playlist",
+            );
         }
     }
 }

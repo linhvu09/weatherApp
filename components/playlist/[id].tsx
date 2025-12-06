@@ -54,8 +54,11 @@ export default function PlaylistDetailScreen() {
         const ownerId =
             typeof playlistData.owner === "string" ? playlistData.owner : null;
 
-        setIsUserPlaylist(currentUserId === ownerId);
-        setIsFollowing(followStatus);
+        const isOwner = currentUserId === ownerId;
+        setIsUserPlaylist(isOwner);
+
+        // Chỉ set follow status nếu không phải owner
+        setIsFollowing(isOwner ? false : followStatus);
 
         if (playlistData.songs?.length) {
             const tracks = playlistData.songs.map(
@@ -187,7 +190,7 @@ export default function PlaylistDetailScreen() {
         if (isUserPlaylist) {
             Alert.alert(
                 "Không thể thực hiện",
-                "Bạn không thể follow playlist của chính mình!",
+                "Bạn không thể theo dõi playlist của chính mình!",
             );
             return;
         }
@@ -232,8 +235,9 @@ export default function PlaylistDetailScreen() {
                 "Thành công",
                 newStatus ? "Đã theo dõi playlist" : "Đã bỏ theo dõi playlist",
             );
-        } catch {
-            Alert.alert("Lỗi", "Có lỗi xảy ra");
+        } catch (error) {
+            console.error("Follow error:", error);
+            Alert.alert("Lỗi", "Có lỗi xảy ra khi thực hiện thao tác");
         } finally {
             setIsFollowLoading(false);
         }

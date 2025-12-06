@@ -1,5 +1,6 @@
 import { RecentlyPlayedTrack, TrackMockData } from "@/types/player";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { apiClient } from "../api-client";
 import { userApiClient } from "../api-user-be";
 import { authService } from "../auth/auth.service";
 
@@ -178,6 +179,24 @@ export class TrackService {
     async getRecentlyPlayedCount(): Promise<number> {
         const tracks = await this.getRecentlyPlayed(999);
         return tracks.length;
+    }
+
+    async searchTracks(query: string, limit: number = 20): Promise<any[]> {
+        try {
+            const response = await apiClient.get("/search", {
+                params: {
+                    q: query,
+                    type: "track",
+                    limit: limit,
+                    market: "VN",
+                },
+            });
+
+            return response.data?.tracks?.items || [];
+        } catch (error) {
+            console.error("Search tracks error:", error);
+            return [];
+        }
     }
 }
 

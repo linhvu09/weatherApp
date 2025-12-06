@@ -1,6 +1,6 @@
-import { IconSymbol } from "@/components/ui/icon-symbol";
 import { artistService } from "@/services/artist/artist.service";
 import { FollowingArtist, followingService } from "@/services/following";
+import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
 import { Stack, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
@@ -15,11 +15,7 @@ import {
     TouchableOpacity,
     View,
 } from "react-native";
-import Animated, {
-    FadeIn,
-    FadeInDown,
-    FadeInUp,
-} from "react-native-reanimated";
+import Animated, { FadeIn, FadeInUp } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 function ArtistCard({
@@ -132,25 +128,25 @@ function AddArtistModal({
             onRequestClose={onClose}
         >
             <SafeAreaView className="flex-1 bg-[#080808]" edges={["top"]}>
-                <View className="px-5 pt-3 pb-4">
-                    <View className="flex-row items-center mb-4">
-                        <TouchableOpacity onPress={onClose} className="mr-4">
-                            <IconSymbol name="xmark" size={24} color="#fff" />
+                <View className="px-6 py-4">
+                    <View className="flex-row items-center justify-between mb-4">
+                        <TouchableOpacity
+                            onPress={onClose}
+                            className="w-10 h-10 items-center justify-center rounded-full bg-neutral-900"
+                        >
+                            <Ionicons name="close" size={24} color="#fff" />
                         </TouchableOpacity>
-                        <Text className="text-white text-2xl font-bold flex-1">
-                            Chọn thêm các nghệ sĩ bạn thích
+                        <Text className="text-white text-xl font-bold flex-1 text-center">
+                            Thêm nghệ sĩ
                         </Text>
+                        <View className="w-10" />
                     </View>
 
-                    <View className="flex-row items-center bg-gray-800 rounded-lg px-4 py-3">
-                        <IconSymbol
-                            name="magnifyingglass"
-                            size={20}
-                            color="#9ca3af"
-                        />
+                    <View className="flex-row items-center bg-neutral-900 rounded-full px-4 py-3">
+                        <Ionicons name="search" size={20} color="#666" />
                         <TextInput
-                            placeholder="Tìm kiếm"
-                            placeholderTextColor="#9ca3af"
+                            placeholder="Tìm kiếm nghệ sĩ..."
+                            placeholderTextColor="#666"
                             className="flex-1 ml-3 text-white text-base"
                             value={searchQuery}
                             onChangeText={setSearchQuery}
@@ -159,20 +155,33 @@ function AddArtistModal({
                             <TouchableOpacity
                                 onPress={() => setSearchQuery("")}
                             >
-                                <IconSymbol
-                                    name="xmark.circle.fill"
+                                <Ionicons
+                                    name="close-circle"
                                     size={20}
-                                    color="#9ca3af"
+                                    color="#666"
                                 />
                             </TouchableOpacity>
                         )}
                     </View>
                 </View>
 
-                <ScrollView className="flex-1 px-5">
+                <ScrollView className="flex-1 px-6">
                     {loading ? (
                         <View className="py-20 items-center">
                             <ActivityIndicator size="large" color="#1DB954" />
+                        </View>
+                    ) : filteredArtists.length === 0 ? (
+                        <View className="py-20 items-center">
+                            <Ionicons
+                                name="musical-notes-outline"
+                                size={64}
+                                color="#666"
+                            />
+                            <Text className="text-gray-400 mt-4 text-center">
+                                {searchQuery
+                                    ? "Không tìm thấy nghệ sĩ"
+                                    : "Không có nghệ sĩ"}
+                            </Text>
                         </View>
                     ) : (
                         <View className="flex-row flex-wrap justify-between">
@@ -203,18 +212,6 @@ function AddArtistModal({
                     )}
                     <View className="h-32" />
                 </ScrollView>
-
-                <View className="px-5 pb-5">
-                    <TouchableOpacity
-                        className="bg-white rounded-full py-4"
-                        onPress={onClose}
-                        activeOpacity={0.8}
-                    >
-                        <Text className="text-black text-center font-bold text-base">
-                            Xong
-                        </Text>
-                    </TouchableOpacity>
-                </View>
             </SafeAreaView>
         </Modal>
     );
@@ -311,66 +308,58 @@ export default function ArtistsScreen() {
         <SafeAreaView className="flex-1 bg-[#080808]" edges={["top"]}>
             <Stack.Screen options={{ headerShown: false }} />
 
-            <Animated.View
-                entering={FadeInDown.duration(300)}
-                className="px-5 pt-3 pb-4"
-            >
-                <View className="flex-row items-center mb-4">
+            {/* Header */}
+            <View className="px-6 py-4">
+                <View className="flex-row items-center justify-between mb-4">
                     <TouchableOpacity
                         onPress={() => router.back()}
-                        className="mr-4"
+                        className="w-10 h-10 items-center justify-center rounded-full bg-neutral-900"
                     >
-                        <IconSymbol
-                            name="chevron.left"
-                            size={24}
-                            color="#fff"
-                        />
+                        <Ionicons name="chevron-back" size={24} color="#fff" />
                     </TouchableOpacity>
-                    <Text className="text-white text-2xl font-bold flex-1">
-                        Nghệ Sĩ
+                    <Text className="text-white text-xl font-bold">
+                        Nghệ sĩ
                     </Text>
                     <TouchableOpacity
                         onPress={() => setShowAddModal(true)}
-                        className="bg-green-600 rounded-lg p-2"
-                        activeOpacity={0.8}
+                        className="w-10 h-10 items-center justify-center rounded-full bg-green-500"
                     >
-                        <IconSymbol name="plus" size={24} color="#fff" />
+                        <Ionicons name="add" size={24} color="#000" />
                     </TouchableOpacity>
                 </View>
 
-                <Text className="text-gray-400 text-sm mb-4">
-                    {filteredArtists.length} nghệ sĩ đang theo dõi
-                    {searchQuery &&
-                        ` • Tìm thấy ${filteredArtists.length} kết quả`}
-                </Text>
-
-                <View className="flex-row items-center bg-gray-800 rounded-lg px-4 py-3">
-                    <IconSymbol
-                        name="magnifyingglass"
-                        size={20}
-                        color="#9ca3af"
-                    />
+                {/* Search Bar */}
+                <View className="flex-row items-center bg-neutral-900 rounded-full px-4 py-3 mb-4">
+                    <Ionicons name="search" size={20} color="#666" />
                     <TextInput
                         placeholder="Tìm kiếm nghệ sĩ..."
-                        placeholderTextColor="#9ca3af"
+                        placeholderTextColor="#666"
                         className="flex-1 ml-3 text-white text-base"
                         value={searchQuery}
                         onChangeText={setSearchQuery}
                     />
                     {searchQuery.length > 0 && (
                         <TouchableOpacity onPress={() => setSearchQuery("")}>
-                            <IconSymbol
-                                name="xmark.circle.fill"
+                            <Ionicons
+                                name="close-circle"
                                 size={20}
-                                color="#9ca3af"
+                                color="#666"
                             />
                         </TouchableOpacity>
                     )}
                 </View>
-            </Animated.View>
 
+                {/* Stats */}
+                <Text className="text-gray-400 text-sm">
+                    {filteredArtists.length} nghệ sĩ
+                    {searchQuery &&
+                        ` • Tìm thấy ${filteredArtists.length} kết quả`}
+                </Text>
+            </View>
+
+            {/* Content */}
             <ScrollView
-                className="flex-1 px-5"
+                className="flex-1 px-6"
                 showsVerticalScrollIndicator={false}
             >
                 {loading ? (
@@ -383,28 +372,41 @@ export default function ArtistsScreen() {
                         entering={FadeIn.duration(300)}
                         className="flex-1 items-center justify-center py-20"
                     >
-                        <IconSymbol name="person.2" size={64} color="#666" />
-                        <Text className="text-gray-400 mt-4 text-center text-base">
+                        <View className="bg-neutral-900 rounded-full p-8 mb-6">
+                            <Ionicons
+                                name={
+                                    searchQuery
+                                        ? "search-outline"
+                                        : "people-outline"
+                                }
+                                size={64}
+                                color="#666"
+                            />
+                        </View>
+                        <Text className="text-white text-xl font-bold mb-2">
+                            {searchQuery ? "Không tìm thấy" : "Chưa có nghệ sĩ"}
+                        </Text>
+                        <Text className="text-gray-400 text-center text-base mb-6 px-8">
                             {searchQuery
-                                ? "Không tìm thấy nghệ sĩ"
-                                : "Bạn chưa theo dõi nghệ sĩ nào"}
+                                ? "Thử tìm kiếm với từ khóa khác"
+                                : "Khám phá và theo dõi nghệ sĩ yêu thích"}
                         </Text>
                         {!searchQuery && (
-                            <>
-                                <Text className="text-gray-500 mt-2 text-center text-sm px-8">
-                                    Khám phá và theo dõi nghệ sĩ yêu thích của
-                                    bạn
+                            <TouchableOpacity
+                                onPress={() => setShowAddModal(true)}
+                                className="bg-green-500 rounded-full px-8 py-3"
+                                style={{
+                                    shadowColor: "#1DB954",
+                                    shadowOffset: { width: 0, height: 4 },
+                                    shadowOpacity: 0.3,
+                                    shadowRadius: 8,
+                                    elevation: 5,
+                                }}
+                            >
+                                <Text className="text-black font-bold text-base">
+                                    Thêm nghệ sĩ
                                 </Text>
-                                <TouchableOpacity
-                                    className="mt-6 bg-green-600 px-8 py-3 rounded-full"
-                                    onPress={() => setShowAddModal(true)}
-                                    activeOpacity={0.8}
-                                >
-                                    <Text className="text-white font-semibold text-base">
-                                        Thêm Nghệ Sĩ
-                                    </Text>
-                                </TouchableOpacity>
-                            </>
+                            </TouchableOpacity>
                         )}
                     </Animated.View>
                 ) : (
@@ -422,7 +424,7 @@ export default function ArtistsScreen() {
                     </View>
                 )}
 
-                <View className="h-32" />
+                <View className="h-24" />
             </ScrollView>
 
             <AddArtistModal
