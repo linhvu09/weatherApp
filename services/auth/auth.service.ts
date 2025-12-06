@@ -1,3 +1,4 @@
+import { UpdateProfileData } from "@/types";
 import type {
     AuthResponse,
     LoginCredentials,
@@ -173,6 +174,35 @@ class AuthService {
         } catch (error) {
             console.error("Lỗi lấy user ID:", error);
             return null;
+        }
+    }
+
+    async updateProfile(data: UpdateProfileData): Promise<any> {
+        try {
+            const response = await userApiClient.put("/api/auth/me", data);
+
+            const { user } = response.data.data;
+
+            await this.updateStoredUser(user);
+            return {
+                user,
+                message:
+                    response.data.message || "Profile updated successfully",
+            };
+        } catch (error: any) {
+            if (error.response?.status === 403) {
+                throw new Error(
+                    "Tài khoản đăng nhập qua mạng xã hội không thể cập nhật thông tin này",
+                );
+            }
+
+            console.error(
+                "Lỗi cập nhật profile:",
+                error.response?.data || error.message,
+            );
+            throw new Error(
+                error.response?.data?.message || "Không thể cập nhật thông tin",
+            );
         }
     }
 }

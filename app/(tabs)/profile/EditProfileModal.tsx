@@ -116,7 +116,6 @@ export function EditProfileModal({
                     </View>
 
                     <ScrollView showsVerticalScrollIndicator={false}>
-                        {/* Avatar */}
                         <View className="mb-6 items-center">
                             <TouchableOpacity
                                 onPress={handlePickImage}

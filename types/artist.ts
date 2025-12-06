@@ -64,3 +64,12 @@ export interface FollowedArtist {
         spotify: string;
     };
 }
+export interface UpdateProfileData {
+    displayName?: string;
+    avatar?: string;
+    password?: string;
+    gender?: "male" | "female" | "other";
+    namSinh?: string | Date;
+    bio?: string;
+    phone?: string;
+}
