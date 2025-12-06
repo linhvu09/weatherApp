@@ -1,7 +1,6 @@
 import { LyricLine } from "@/types/player";
 import axios from "axios";
 
-// Sử dụng LRCLIB API (miễn phí, không cần API key)
 const LRCLIB_API = "https://lrclib.net/api";
 
 interface LRCLIBResponse {
@@ -15,13 +14,6 @@ interface LRCLIBResponse {
 }
 
 export class LyricsService {
-    /**
-     * Lấy lời bài hát từ LRCLIB
-     * @param trackName - Tên bài hát
-     * @param artistName - Tên ca sĩ
-     * @param albumName - Tên album (optional)
-     * @param duration - Thời lượng bài hát (giây) (optional)
-     */
     async getLyrics(
         trackName: string,
         artistName: string,
@@ -29,23 +21,17 @@ export class LyricsService {
         duration?: number,
     ): Promise<LyricLine[] | null> {
         try {
-            console.log(`🎵 Fetching lyrics for: ${trackName} - ${artistName}`);
-
-            // Try with full artist name first
-            let result = await this.fetchFromAPI(
+            let res = await this.fetchFromAPI(
                 trackName,
                 artistName,
                 albumName,
                 duration,
             );
 
-            // If not found and artist has comma (multiple artists), try with first artist only
-            if (!result && artistName.includes(",")) {
+            // nếu meta nhiều nghệ sĩ → thử lấy nghệ sĩ đầu
+            if (!res && artistName.includes(",")) {
                 const firstArtist = artistName.split(",")[0].trim();
-                console.log(
-                    `🔄 Retrying with first artist only: ${firstArtist}`,
-                );
-                result = await this.fetchFromAPI(
+                res = await this.fetchFromAPI(
                     trackName,
                     firstArtist,
                     albumName,
@@ -53,9 +39,8 @@ export class LyricsService {
                 );
             }
 
-            return result;
-        } catch (error: any) {
-            console.log("⚠️ Could not fetch lyrics:", error.message);
+            return res;
+        } catch {
             return null;
         }
     }
@@ -75,81 +60,57 @@ export class LyricsService {
             if (albumName) params.album_name = albumName;
             if (duration) params.duration = Math.floor(duration);
 
-            console.log(`🔍 API Request:`, params);
+            const res = await axios.get<LRCLIBResponse>(`${LRCLIB_API}/get`, {
+                params,
+                timeout: 10000,
+            });
 
-            const response = await axios.get<LRCLIBResponse>(
-                `${LRCLIB_API}/get`,
-                {
-                    params,
-                    timeout: 10000,
-                },
-            );
+            const data = res.data;
 
-            if (response.data.syncedLyrics) {
-                console.log("✅ Synced lyrics found");
-                return this.parseLRC(response.data.syncedLyrics);
-            } else if (response.data.plainLyrics) {
-                console.log("✅ Plain lyrics found");
-                return this.parsePlainLyrics(response.data.plainLyrics);
+            if (data.syncedLyrics) {
+                return this.parseLRC(data.syncedLyrics);
+            }
+
+            if (data.plainLyrics) {
+                return this.parsePlainLyrics(data.plainLyrics);
             }
 
             return null;
-        } catch (error: any) {
-            if (error.response?.status === 404) {
-                console.log("⚠️ Lyrics not found for this search");
-            } else if (
-                error.code === "ECONNABORTED" ||
-                error.message?.includes("timeout")
-            ) {
-                console.log("⚠️ Lyrics request timeout");
-            } else {
-                throw error;
-            }
-            return null;
+        } catch (err: any) {
+            if (err?.response?.status === 404) return null;
+            if (err?.code === "ECONNABORTED") return null;
+            if (err?.message?.includes("timeout")) return null;
+            throw err;
         }
     }
 
-    /**
-     * Parse LRC format lyrics
-     * Format: [mm:ss.xx]lyric text
-     */
-    private parseLRC(lrcText: string): LyricLine[] {
-        const lines: LyricLine[] = [];
-        const lrcLines = lrcText.split("\n");
+    private parseLRC(text: string): LyricLine[] {
+        return text
+            .split("\n")
+            .map((line) => {
+                const match = line.match(/\[(\d{2}):(\d{2})\.(\d{2})\](.*)/);
+                if (!match) return null;
 
-        for (const line of lrcLines) {
-            const match = line.match(/\[(\d{2}):(\d{2})\.(\d{2})\](.*)/);
-            if (match) {
-                const minutes = parseInt(match[1], 10);
-                const seconds = parseInt(match[2], 10);
-                const centiseconds = parseInt(match[3], 10);
-                const text = match[4].trim();
+                const mins = Number(match[1]);
+                const secs = Number(match[2]);
+                const cs = Number(match[3]); // centiseconds
+                const lyric = match[4].trim();
 
-                const timeMs =
-                    minutes * 60 * 1000 + seconds * 1000 + centiseconds * 10;
-
-                lines.push({ time: timeMs, text });
-            }
-        }
-
-        return lines;
+                return {
+                    time: mins * 60000 + secs * 1000 + cs * 10,
+                    text: lyric,
+                };
+            })
+            .filter(Boolean) as LyricLine[];
     }
 
-    /**
-     * Parse plain lyrics (không có timestamp)
-     */
-    private parsePlainLyrics(plainText: string): LyricLine[] {
-        const lines = plainText.split("\n");
-        return lines.map((text, index) => ({
-            time: index * 3000, // Mỗi dòng cách nhau 3 giây
-            text: text.trim(),
+    private parsePlainLyrics(text: string): LyricLine[] {
+        return text.split("\n").map((line, index) => ({
+            time: index * 3000,
+            text: line.trim(),
         }));
     }
 
-    /**
-     * Search lyrics by track ID (Spotify)
-     * Cần thông tin track để tìm
-     */
     async getLyricsByTrackId(
         trackId: string,
         trackName: string,
@@ -157,10 +118,8 @@ export class LyricsService {
         albumName?: string,
         durationMs?: number,
     ): Promise<LyricLine[] | null> {
-        const durationSec = durationMs
-            ? Math.floor(durationMs / 1000)
-            : undefined;
-        return this.getLyrics(trackName, artistName, albumName, durationSec);
+        const duration = durationMs ? Math.floor(durationMs / 1000) : undefined;
+        return this.getLyrics(trackName, artistName, albumName, duration);
     }
 }
 

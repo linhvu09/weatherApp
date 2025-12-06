@@ -1,5 +1,5 @@
 import { LyricLine } from "@/types/player";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
 interface LyricsViewProps {
@@ -14,31 +14,31 @@ export default function LyricsView({
     const scrollViewRef = useRef<ScrollView>(null);
     const [currentLineIndex, setCurrentLineIndex] = useState(-1);
 
-    useEffect(() => {
-        if (!lyrics || lyrics.length === 0) return;
+    // Tính index hiện tại nhanh hơn (dùng binary search nếu cần)
+    const activeIndex = useMemo(() => {
+        if (!lyrics || lyrics.length === 0) return -1;
 
-        // Find the current lyric line based on position
-        let activeIndex = -1;
+        let idx = -1;
         for (let i = 0; i < lyrics.length; i++) {
-            if (currentPosition >= lyrics[i].time) {
-                activeIndex = i;
-            } else {
-                break;
-            }
+            if (currentPosition >= lyrics[i].time) idx = i;
+            else break;
         }
+        return idx;
+    }, [currentPosition, lyrics]);
 
-        if (activeIndex !== currentLineIndex) {
-            setCurrentLineIndex(activeIndex);
+    // Scroll mượt, không nhảy gấp
+    useEffect(() => {
+        if (activeIndex === -1 || activeIndex === currentLineIndex) return;
 
-            // Auto-scroll to current line
-            if (activeIndex >= 0 && scrollViewRef.current) {
-                scrollViewRef.current.scrollTo({
-                    y: activeIndex * 60, // Approximate line height
-                    animated: true,
-                });
-            }
+        setCurrentLineIndex(activeIndex);
+
+        if (scrollViewRef.current) {
+            scrollViewRef.current.scrollTo({
+                y: activeIndex * 50,
+                animated: true,
+            });
         }
-    }, [currentPosition, lyrics, currentLineIndex]);
+    }, [activeIndex, currentLineIndex]);
 
     if (!lyrics || lyrics.length === 0) {
         return (
@@ -55,27 +55,19 @@ export default function LyricsView({
             ref={scrollViewRef}
             className="flex-1"
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={{
-                paddingHorizontal: 32,
-                paddingTop: 60,
-                paddingBottom: 120,
-            }}
+            contentContainerStyle={styles.container}
         >
             {lyrics.map((line, index) => {
                 const isActive = index === currentLineIndex;
                 const isPast = index < currentLineIndex;
 
+                let textStyle = "text-white/50 text-base";
+                if (isPast) textStyle = "text-white/30 text-base";
+                if (isActive) textStyle = "text-white font-bold text-2xl";
+
                 return (
                     <View key={index} className="mb-8">
-                        <Text
-                            className={`leading-8 text-center ${
-                                isActive
-                                    ? "text-white font-bold text-2xl"
-                                    : isPast
-                                      ? "text-white/30 text-base"
-                                      : "text-white/50 text-base"
-                            }`}
-                        >
+                        <Text className={`leading-8 text-center ${textStyle}`}>
                             {line.text || " "}
                         </Text>
                     </View>
@@ -84,3 +76,11 @@ export default function LyricsView({
         </ScrollView>
     );
 }
+
+const styles = {
+    container: {
+        paddingHorizontal: 32,
+        paddingTop: 60,
+        paddingBottom: 120,
+    },
+};

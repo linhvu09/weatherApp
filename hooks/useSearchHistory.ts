@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 const STORAGE_KEY = "search_history";
 
@@ -17,58 +17,68 @@ export function useSearchHistory() {
         loadHistory();
     }, []);
 
-    const loadHistory = async () => {
-        const data = await AsyncStorage.getItem(STORAGE_KEY);
-        if (data) {
-            try {
-                const parsed = JSON.parse(data);
-                // Migrate old string[] to new format
-                if (Array.isArray(parsed) && parsed.length > 0) {
-                    if (typeof parsed[0] === "string") {
-                        const migrated = parsed.map((item) => ({
-                            name: item,
-                            type: "text" as const,
-                        }));
-                        setHistory(migrated);
-                        await AsyncStorage.setItem(
-                            STORAGE_KEY,
-                            JSON.stringify(migrated),
-                        );
-                    } else {
-                        setHistory(parsed);
-                    }
-                }
-            } catch (e) {
-                console.error("Error loading history:", e);
+    const loadHistory = useCallback(async () => {
+        try {
+            const raw = await AsyncStorage.getItem(STORAGE_KEY);
+            if (!raw) return;
+
+            const parsed = JSON.parse(raw);
+
+            // Trường hợp dữ liệu cũ dạng string[]
+            if (Array.isArray(parsed) && typeof parsed[0] === "string") {
+                const migrated: SearchHistoryItem[] = parsed.map((name) => ({
+                    name,
+                    type: "text",
+                }));
+
+                setHistory(migrated);
+                await AsyncStorage.setItem(
+                    STORAGE_KEY,
+                    JSON.stringify(migrated),
+                );
+                return;
             }
+
+            // Dữ liệu mới
+            if (Array.isArray(parsed)) {
+                setHistory(parsed);
+            }
+        } catch (err) {
+            console.warn("Lỗi khi đọc SearchHistory:", err);
         }
-    };
+    }, []);
 
-    const addHistory = async (item: string | SearchHistoryItem) => {
-        const newItem: SearchHistoryItem =
-            typeof item === "string" ? { name: item, type: "text" } : item;
+    const addHistory = useCallback(
+        async (item: string | SearchHistoryItem) => {
+            const entry: SearchHistoryItem =
+                typeof item === "string" ? { name: item, type: "text" } : item;
 
-        if (!newItem.name.trim()) return;
+            if (!entry.name.trim()) return;
 
-        const updated = [
-            newItem,
-            ...history.filter((h) => h.name !== newItem.name),
-        ].slice(0, 20); // Limit to 20 items
+            const updated = [
+                entry,
+                ...history.filter((h) => h.name !== entry.name),
+            ].slice(0, 20);
 
-        setHistory(updated);
-        await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-    };
+            setHistory(updated);
+            await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+        },
+        [history],
+    );
 
-    const removeHistoryItem = async (name: string) => {
-        const updated = history.filter((item) => item.name !== name);
-        setHistory(updated);
-        await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-    };
+    const removeHistoryItem = useCallback(
+        async (name: string) => {
+            const updated = history.filter((item) => item.name !== name);
+            setHistory(updated);
+            await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+        },
+        [history],
+    );
 
-    const clearHistory = async () => {
+    const clearHistory = useCallback(async () => {
         setHistory([]);
         await AsyncStorage.removeItem(STORAGE_KEY);
-    };
+    }, []);
 
     return { history, addHistory, removeHistoryItem, clearHistory };
 }

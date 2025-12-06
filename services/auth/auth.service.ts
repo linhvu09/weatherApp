@@ -29,45 +29,36 @@ class AuthService {
                 "Lỗi đăng nhập:",
                 error.response?.data || error.message,
             );
-
-            if (error.response?.status === 401) {
-                throw new Error("Tên đăng nhập hoặc mật khẩu không đúng");
-            }
-
-            throw new Error(
-                error.response?.data?.message || "Đăng nhập thất bại",
-            );
+            throw error;
         }
     }
 
     async register(data: RegisterData): Promise<AuthResponse> {
         try {
-            const response = await userApiClient.post<any>(
+            const response = await userApiClient.post(
                 "/api/auth/register",
                 data,
             );
 
             const { token, user } = response.data?.data;
 
-            if (!token || !user) {
-                throw new Error("Backend không trả về token hoặc user");
-            }
+            if (!token || !user)
+                throw new Error("Backend không trả về dữ liệu");
 
             await AsyncStorage.setItem("userToken", token);
             await AsyncStorage.setItem("user", JSON.stringify(user));
+
             return { token, user };
         } catch (error: any) {
-            if (error.response?.status === 400) {
-                throw new Error("Tên đăng nhập hoặc email đã tồn tại");
-            }
-
-            throw new Error(
-                error.response?.data?.message || "Đăng ký thất bại",
+            console.error(
+                "Lỗi đăng ký:",
+                error.response?.data || error.message,
             );
+            throw error;
         }
     }
 
-    async loginWithGoogle(): Promise<AuthResponse | any> {
+    async loginWithGoogle(): Promise<AuthResponse | null> {
         try {
             const baseUrl = userApiClient.defaults.baseURL;
             const authUrl = `${baseUrl}/api/auth/google`;
@@ -78,44 +69,33 @@ class AuthService {
                 appRedirect,
             );
 
-            if (result.type === "success") {
-                console.log("Success URL:", result.url);
+            if (result.type !== "success") return null;
 
-                const url = new URL(result.url);
-                const token = url.searchParams.get("token");
-                const userParam = url.searchParams.get("user");
-                const error = url.searchParams.get("error");
+            const url = new URL(result.url);
+            const token = url.searchParams.get("token");
+            const userParam = url.searchParams.get("user");
+            const error = url.searchParams.get("error");
 
-                if (error) {
-                    throw new Error(decodeURIComponent(error));
-                }
+            if (error) throw new Error(decodeURIComponent(error));
+            if (!token || !userParam)
+                throw new Error("Không nhận được dữ liệu");
 
-                if (!token || !userParam) {
-                    throw new Error("Không nhận được thông tin từ Google");
-                }
+            const user: User = JSON.parse(decodeURIComponent(userParam));
 
-                const user: User = JSON.parse(decodeURIComponent(userParam));
+            await AsyncStorage.setItem("userToken", token);
+            await AsyncStorage.setItem("user", JSON.stringify(user));
 
-                await AsyncStorage.setItem("userToken", token);
-                await AsyncStorage.setItem("user", JSON.stringify(user));
-
-                return { token, user };
-            } else if (result.type === "cancel") {
-                return null as any;
-            } else {
-                return null as any;
-            }
+            return { token, user };
         } catch (error: any) {
             console.error("Lỗi đăng nhập Google:", error.message);
-            return null as any;
+            return null;
         }
     }
 
-    async loginWithFacebook(): Promise<AuthResponse> {
+    async loginWithFacebook(): Promise<AuthResponse | null> {
         try {
             const baseUrl = userApiClient.defaults.baseURL;
             const authUrl = `${baseUrl}/api/auth/facebook`;
-
             const appRedirect = "musicapp://auth/callback";
 
             const result = await WebBrowser.openAuthSessionAsync(
@@ -123,36 +103,26 @@ class AuthService {
                 appRedirect,
             );
 
-            if (result.type === "success") {
-                console.log("Success URL:", result.url);
+            if (result.type !== "success") return null;
 
-                const url = new URL(result.url);
-                const token = url.searchParams.get("token");
-                const userParam = url.searchParams.get("user");
-                const error = url.searchParams.get("error");
+            const url = new URL(result.url);
+            const token = url.searchParams.get("token");
+            const userParam = url.searchParams.get("user");
+            const error = url.searchParams.get("error");
 
-                if (error) {
-                    throw new Error(decodeURIComponent(error));
-                }
+            if (error) throw new Error(decodeURIComponent(error));
+            if (!token || !userParam)
+                throw new Error("Không nhận được dữ liệu");
 
-                if (!token || !userParam) {
-                    throw new Error("Không nhận được thông tin từ Facebook");
-                }
+            const user: User = JSON.parse(decodeURIComponent(userParam));
 
-                const user: User = JSON.parse(decodeURIComponent(userParam));
+            await AsyncStorage.setItem("userToken", token);
+            await AsyncStorage.setItem("user", JSON.stringify(user));
 
-                await AsyncStorage.setItem("userToken", token);
-                await AsyncStorage.setItem("user", JSON.stringify(user));
-
-                return { token, user };
-            } else if (result.type === "cancel") {
-                return null as any;
-            } else {
-                return null as any;
-            }
+            return { token, user };
         } catch (error: any) {
             console.error("Lỗi đăng nhập Facebook:", error.message);
-            return null as any;
+            return null;
         }
     }
 
@@ -169,7 +139,7 @@ class AuthService {
             const userString = await AsyncStorage.getItem("user");
             return userString ? JSON.parse(userString) : null;
         } catch (error) {
-            console.error("Lỗi đọc user từ storage:", error);
+            console.error("Lỗi đọc user:", error);
             return null;
         }
     }
@@ -178,7 +148,7 @@ class AuthService {
         try {
             return await AsyncStorage.getItem("userToken");
         } catch (error) {
-            console.error("Lỗi đọc token từ storage:", error);
+            console.error("Lỗi đọc token:", error);
             return null;
         }
     }
@@ -191,7 +161,6 @@ class AuthService {
     async updateStoredUser(user: User): Promise<void> {
         try {
             await AsyncStorage.setItem("user", JSON.stringify(user));
-            console.log("Đã cập nhật user trong storage");
         } catch (error) {
             console.error("Lỗi cập nhật user:", error);
         }
