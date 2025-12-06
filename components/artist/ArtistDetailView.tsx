@@ -1,4 +1,4 @@
-import TrackMenuModal from "@/components/ui/TrackMenuModal";
+import TrackMenuModal from "@/components/song/TrackMenuModal";
 import { usePlayer } from "@/contexts/PlayerContext";
 import { getBackendTrackId } from "@/data/trackMapping";
 import { trackService } from "@/services";

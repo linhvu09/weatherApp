@@ -1,7 +1,7 @@
-import { IconSymbol } from "@/components/ui/icon-symbol";
+import SongItem from "@/components/song/songItem";
 import type { Song } from "@/types/library";
-import { memo } from "react";
-import { Image, Text, TouchableOpacity, View } from "react-native";
+import { SimplifiedTrack } from "@/types/playlist";
+import { memo, useMemo } from "react";
 
 interface RecentlyPlayedItemProps {
     song: Song;
@@ -14,32 +14,22 @@ export const RecentlyPlayedItem = memo(function RecentlyPlayedItem({
     onPress,
     onMorePress,
 }: RecentlyPlayedItemProps) {
+    const simplifiedTrack: SimplifiedTrack = useMemo(
+        () => ({
+            id: song.id || "",
+            title: song.title,
+            artistName: song.artist,
+            imageUrl: song.coverUrl,
+            duration: 0,
+        }),
+        [song],
+    );
+
     return (
-        <TouchableOpacity
+        <SongItem
+            item={simplifiedTrack}
             onPress={onPress}
-            className="flex-row items-center py-2 px-4"
-            activeOpacity={0.7}
-        >
-            <Image
-                source={{ uri: song.coverUrl }}
-                className="w-14 h-14 rounded-md"
-            />
-
-            <View className="flex-1 ml-3 justify-center">
-                <Text
-                    className="text-white font-medium text-base"
-                    numberOfLines={1}
-                >
-                    {song.title}
-                </Text>
-                <Text className="text-gray-400 text-sm" numberOfLines={1}>
-                    {song.artist}
-                </Text>
-            </View>
-
-            <TouchableOpacity onPress={onMorePress} className="p-2">
-                <IconSymbol name="ellipsis" size={20} color="#9ca3af" />
-            </TouchableOpacity>
-        </TouchableOpacity>
+            onMenuPress={onMorePress}
+        />
     );
 });

@@ -57,3 +57,10 @@ export interface GetArtistAlbumsResponse {
     total: number;
     items: SimplifiedAlbumObject[];
 }
+export interface FollowedArtist {
+    _id: string;
+    id: string; // Spotify Artist ID
+    external_urls: {
+        spotify: string;
+    };
+}

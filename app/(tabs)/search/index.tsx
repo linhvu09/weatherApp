@@ -1,5 +1,5 @@
 import FollowButton from "@/components/artist/FollowButton";
-import TrackMenuModal from "@/components/ui/TrackMenuModal";
+import TrackMenuModal from "@/components/song/TrackMenuModal";
 import { usePlayer } from "@/contexts/PlayerContext";
 import { useSearch } from "@/hooks/useSearch";
 import { useSearchHistory } from "@/hooks/useSearchHistory";

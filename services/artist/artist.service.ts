@@ -1,17 +1,10 @@
 import type {
+    FollowedArtist,
     GetArtistAlbumsParams,
     GetArtistAlbumsResponse,
 } from "@/types/artist";
 import { apiClient } from "../api-client";
 import { userApiClient } from "../api-user-be";
-
-interface FollowedArtist {
-    _id: string;
-    id: string;
-    external_urls: {
-        spotify: string;
-    };
-}
 
 class ArtistService {
     async getTopArtists(limit: number = 10): Promise<any[]> {
@@ -20,29 +13,44 @@ class ArtistService {
                 params: {
                     q: "vietnam",
                     type: "artist",
-                    limit,
+                    limit: limit,
                     market: "VN",
                 },
             });
+
             return response.data.artists?.items || [];
         } catch (error) {
-            console.error("Lỗi:", error);
+            console.error("Lỗi khi tải top artists:", error);
             return [];
         }
     }
 
     async getSeveralArtists(artistIds: string[]): Promise<any[]> {
-        if (!artistIds || artistIds.length === 0) return [];
-        if (artistIds.length > 50) return [];
+        if (!artistIds || artistIds.length === 0) {
+            return [];
+        }
+
+        // Spotify API giới hạn tối đa 50 IDs một lần
+        if (artistIds.length > 50) {
+            throw new Error("Tối đa 50 artist IDs một lần");
+        }
 
         try {
             const response = await apiClient.get("/artists", {
-                params: { ids: artistIds.join(",") },
+                params: {
+                    ids: artistIds.join(","),
+                },
             });
-            return (response.data.artists || []).filter((a: any) => a !== null);
+
+            return (response.data.artists || []).filter(
+                (artist: any) => artist !== null,
+            );
         } catch (error: any) {
-            console.error("Lỗi:", error);
-            return [];
+            console.error("Lỗi khi tải thông tin nghệ sĩ:", error);
+            throw new Error(
+                error.response?.data?.message ||
+                    "Không thể tải thông tin nghệ sĩ",
+            );
         }
     }
 
@@ -51,70 +59,105 @@ class ArtistService {
             const response = await userApiClient.get("/api/artists/followed");
             const followedArtists: FollowedArtist[] = response.data.data || [];
 
-            if (followedArtists.length === 0) return [];
+            if (followedArtists.length === 0) {
+                return [];
+            }
 
             const artistIds = followedArtists.map((a) => a.id);
-            const chunks: string[][] = [];
 
+            // Chia thành chunks 50 IDs (giới hạn của Spotify API)
+            const chunks: string[][] = [];
             for (let i = 0; i < artistIds.length; i += 50) {
                 chunks.push(artistIds.slice(i, i + 50));
             }
 
-            const promises = chunks.map((chunk) =>
+            const artistDetailsPromises = chunks.map((chunk) =>
                 this.getSeveralArtists(chunk),
             );
-            const results = await Promise.all(promises);
+
+            const results = await Promise.all(artistDetailsPromises);
 
             return results.flat();
-        } catch (error) {
-            console.error("Lỗi:", error);
-            return [];
+        } catch (error: any) {
+            console.error("Lỗi khi tải danh sách nghệ sĩ đã theo dõi:", error);
+            throw new Error(
+                error.response?.data?.message ||
+                    "Không thể tải danh sách nghệ sĩ đã theo dõi",
+            );
         }
     }
 
     async followArtist(artistId: string): Promise<void> {
-        if (!artistId?.trim()) return;
+        if (!artistId || artistId.trim().length === 0) {
+            throw new Error("ID nghệ sĩ không được để trống");
+        }
 
         try {
             await userApiClient.post(`/api/artists/${artistId}/follow`);
-        } catch (error) {
-            console.error("Lỗi:", error);
+        } catch (error: any) {
+            if (error.response?.status === 404) {
+                throw new Error("Không tìm thấy người dùng");
+            }
+            if (error.response?.status === 400) {
+                throw new Error("Bạn đã theo dõi nghệ sĩ này rồi");
+            }
+            console.error("Lỗi khi theo dõi nghệ sĩ:", error);
+            throw new Error(
+                error.response?.data?.message || "Không thể theo dõi nghệ sĩ",
+            );
         }
     }
 
     async unfollowArtist(artistId: string): Promise<void> {
-        if (!artistId?.trim()) return;
+        if (!artistId || artistId.trim().length === 0) {
+            throw new Error("ID nghệ sĩ không được để trống");
+        }
 
         try {
             await userApiClient.delete(`/api/artists/${artistId}/unfollow`);
-        } catch (error) {
-            console.error("Lỗi:", error);
+        } catch (error: any) {
+            if (error.response?.status === 404) {
+                throw new Error("Không tìm thấy nghệ sĩ hoặc người dùng");
+            }
+            console.error("Lỗi khi bỏ theo dõi nghệ sĩ:", error);
+            throw new Error(
+                error.response?.data?.message ||
+                    "Không thể bỏ theo dõi nghệ sĩ",
+            );
         }
     }
 
     async isFollowing(artistId: string): Promise<boolean> {
-        if (!artistId?.trim()) return false;
+        if (!artistId || artistId.trim().length === 0) {
+            return false;
+        }
 
         try {
             const response = await userApiClient.get("/api/artists/followed");
             const followedArtists: FollowedArtist[] = response.data.data || [];
             return followedArtists.some((a) => a.id === artistId);
         } catch (error) {
-            console.error("Lỗi:", error);
+            console.error("Lỗi khi kiểm tra trạng thái theo dõi:", error);
             return false;
         }
     }
 
     async getArtistAlbums(
         params: GetArtistAlbumsParams,
-    ): Promise<GetArtistAlbumsResponse | null> {
-        if (!params.id?.trim()) return null;
-
-        if (params.limit !== undefined) {
-            if (params.limit < 1 || params.limit > 50) return null;
+    ): Promise<GetArtistAlbumsResponse> {
+        if (!params.id || params.id.trim().length === 0) {
+            throw new Error("ID nghệ sĩ không được để trống");
         }
 
-        if (params.offset !== undefined && params.offset < 0) return null;
+        if (params.limit !== undefined) {
+            if (params.limit < 1 || params.limit > 50) {
+                throw new Error("Limit phải từ 1 đến 50");
+            }
+        }
+
+        if (params.offset !== undefined && params.offset < 0) {
+            throw new Error("Offset không được âm");
+        }
 
         if (params.include_groups) {
             const validGroups = [
@@ -129,7 +172,13 @@ class ArtistService {
             const invalidGroups = groups.filter(
                 (g) => !validGroups.includes(g),
             );
-            if (invalidGroups.length > 0) return null;
+
+            if (invalidGroups.length > 0) {
+                throw new Error(
+                    `Include_groups không hợp lệ: ${invalidGroups.join(", ")}. ` +
+                        `Chỉ chấp nhận: ${validGroups.join(", ")}`,
+                );
+            }
         }
 
         try {
@@ -144,10 +193,14 @@ class ArtistService {
                     },
                 },
             );
+
             return response.data;
         } catch (error: any) {
-            console.error("Lỗi:", error);
-            return null;
+            if (error.response?.status === 404) {
+                throw new Error("Không tìm thấy nghệ sĩ");
+            }
+            console.error("Lỗi khi tải albums của nghệ sĩ:", error);
+            throw error;
         }
     }
 }

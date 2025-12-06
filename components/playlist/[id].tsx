@@ -14,7 +14,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import TrackMenuModal from "@/components/ui/TrackMenuModal";
+import TrackMenuModal from "@/components/song/TrackMenuModal";
 import { formatDurationToHMS } from "@/data/formatTime";
 import { albumService } from "@/services/album/album.service";
 import { authService } from "@/services/auth/auth.service";

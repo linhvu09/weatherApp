@@ -1,5 +1,5 @@
 import SongItem from "@/components/song/songItem";
-import TrackMenuModal from "@/components/ui/TrackMenuModal";
+import TrackMenuModal from "@/components/song/TrackMenuModal";
 import { usePlayer } from "@/contexts/PlayerContext";
 import { playlistService } from "@/services/playlist/playlist.service";
 import { trackService } from "@/services/track/track.service";
