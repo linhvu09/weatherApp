@@ -1,19 +1,24 @@
 import { RecentlyPlayedItem } from "@/components/library/recently-played-item";
-import { IconSymbol } from "@/components/ui/icon-symbol";
 import { usePlayer } from "@/contexts/PlayerContext";
 import { trackService } from "@/services";
 import type { Song } from "@/types/library";
+import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Stack, useRouter } from "expo-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
+    ActivityIndicator,
+    Alert,
     ScrollView,
     Text,
     TextInput,
     TouchableOpacity,
     View,
 } from "react-native";
+import Animated, { FadeInUp } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
+
+type SortOption = "date" | "title" | "artist";
 
 const DOWNLOADED_SONGS: Song[] = [
     {
@@ -77,6 +82,13 @@ const DOWNLOADED_SONGS: Song[] = [
 export default function DownloadsScreen() {
     const router = useRouter();
     const { playTrack } = usePlayer();
+    const [searchQuery, setSearchQuery] = useState("");
+    const [sortBy, setSortBy] = useState<SortOption>("date");
+    const [downloadedSongs, setDownloadedSongs] =
+        useState<Song[]>(DOWNLOADED_SONGS);
+    const [loading, setLoading] = useState(false);
+    const [selectedSong, setSelectedSong] = useState<Song | null>(null);
+    const [showMenu, setShowMenu] = useState(false);
 
     useEffect(() => {
         const getToken = async () => {
@@ -120,7 +132,10 @@ export default function DownloadsScreen() {
             };
 
             if (!track.preview_url) {
-                alert("Bài hát này không có preview nên không thể phát");
+                Alert.alert(
+                    "Thông báo",
+                    "Bài hát này không có preview nên không thể phát",
+                );
                 return;
             }
 
@@ -131,66 +146,271 @@ export default function DownloadsScreen() {
             }, 100);
         } catch (error: any) {
             console.error("Message:", error.message);
+            Alert.alert("Lỗi", "Không thể phát bài hát");
         }
     };
+
+    const handlePlayAll = () => {
+        if (displayedSongs.length === 0) return;
+        handleSongPress(displayedSongs[0]);
+    };
+
+    const handleShuffle = () => {
+        if (displayedSongs.length === 0) return;
+        const randomIndex = Math.floor(Math.random() * displayedSongs.length);
+        handleSongPress(displayedSongs[randomIndex]);
+    };
+
+    const handleMorePress = (song: Song) => {
+        setSelectedSong(song);
+        setShowMenu(true);
+    };
+
+    const handleDeleteDownload = (songId: string) => {
+        Alert.alert(
+            "Xác nhận",
+            "Bạn có chắc muốn xóa bài hát này khỏi tải xuống?",
+            [
+                { text: "Hủy", style: "cancel" },
+                {
+                    text: "Xóa",
+                    style: "destructive",
+                    onPress: () => {
+                        setDownloadedSongs((prev) =>
+                            prev.filter((song) => song.id !== songId),
+                        );
+                        setShowMenu(false);
+                        Alert.alert("Thành công", "Đã xóa bài hát");
+                    },
+                },
+            ],
+        );
+    };
+
+    const getSortedAndFilteredSongs = () => {
+        let filtered = downloadedSongs.filter(
+            (song) =>
+                song.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                song.artist.toLowerCase().includes(searchQuery.toLowerCase()),
+        );
+
+        switch (sortBy) {
+            case "title":
+                return filtered.sort((a, b) =>
+                    a.title.localeCompare(b.title, "vi"),
+                );
+            case "artist":
+                return filtered.sort((a, b) =>
+                    a.artist.localeCompare(b.artist, "vi"),
+                );
+            default:
+                return filtered;
+        }
+    };
+
+    const displayedSongs = getSortedAndFilteredSongs();
+
+    const getSortLabel = () => {
+        switch (sortBy) {
+            case "title":
+                return "Tên bài hát";
+            case "artist":
+                return "Nghệ sĩ";
+            default:
+                return "Mới nhất";
+        }
+    };
+
+    const toggleSort = () => {
+        if (sortBy === "date") setSortBy("title");
+        else if (sortBy === "title") setSortBy("artist");
+        else setSortBy("date");
+    };
+
+    if (loading) {
+        return (
+            <SafeAreaView className="flex-1 bg-black items-center justify-center">
+                <ActivityIndicator size="large" color="#1DB954" />
+                <Text className="text-gray-400 mt-4 text-base">
+                    Đang tải...
+                </Text>
+            </SafeAreaView>
+        );
+    }
 
     return (
         <SafeAreaView className="flex-1 bg-[#080808]" edges={["top"]}>
             <Stack.Screen options={{ headerShown: false }} />
-            <View className="px-5 pt-3 pb-4">
-                <View className="flex-row items-center mb-4">
+
+            {/* Header */}
+            <View className="px-6 py-4">
+                <View className="flex-row items-center justify-between mb-4">
                     <TouchableOpacity
                         onPress={() => router.back()}
-                        className="mr-4"
+                        className="w-10 h-10 items-center justify-center rounded-full bg-neutral-900"
                     >
-                        <IconSymbol
-                            name="chevron.left"
-                            size={24}
-                            color="#fff"
-                        />
+                        <Ionicons name="chevron-back" size={24} color="#fff" />
                     </TouchableOpacity>
-                    <Text className="text-white text-2xl font-bold">
+                    <Text className="text-white text-xl font-bold">
                         Tải xuống
                     </Text>
+                    <View className="w-10" />
                 </View>
 
-                <Text className="text-gray-400 text-sm mb-4">
-                    {DOWNLOADED_SONGS.length} bài hát đã tải
-                </Text>
-
-                <View className="flex-row items-center bg-gray-800 rounded-lg px-4 py-3">
-                    <IconSymbol
-                        name="magnifyingglass"
-                        size={20}
-                        color="#9ca3af"
-                    />
+                {/* Search Bar */}
+                <View className="flex-row items-center bg-neutral-900 rounded-full px-4 py-3 mb-4">
+                    <Ionicons name="search" size={20} color="#666" />
                     <TextInput
-                        placeholder="Tìm kiếm"
-                        placeholderTextColor="#9ca3af"
+                        placeholder="Tìm kiếm bài hát..."
+                        placeholderTextColor="#666"
+                        value={searchQuery}
+                        onChangeText={setSearchQuery}
                         className="flex-1 ml-3 text-white text-base"
                     />
-                    <TouchableOpacity>
-                        <IconSymbol
-                            name="arrow.up.arrow.down"
-                            size={20}
-                            color="#9ca3af"
-                        />
-                    </TouchableOpacity>
+                    {searchQuery.length > 0 && (
+                        <TouchableOpacity onPress={() => setSearchQuery("")}>
+                            <Ionicons
+                                name="close-circle"
+                                size={20}
+                                color="#666"
+                            />
+                        </TouchableOpacity>
+                    )}
+                </View>
+
+                {/* Stats & Controls */}
+                <View className="flex-row items-center justify-between mb-4">
+                    <View>
+                        <Text className="text-gray-400 text-sm">
+                            {displayedSongs.length} bài hát
+                        </Text>
+                        <TouchableOpacity
+                            onPress={toggleSort}
+                            className="flex-row items-center mt-1"
+                        >
+                            <Ionicons
+                                name="swap-vertical"
+                                size={16}
+                                color="#1DB954"
+                            />
+                            <Text className="text-green-500 text-sm ml-1 font-medium">
+                                {getSortLabel()}
+                            </Text>
+                        </TouchableOpacity>
+                    </View>
+
+                    <View className="flex-row gap-3">
+                        <TouchableOpacity
+                            onPress={handlePlayAll}
+                            className="bg-green-500 rounded-full w-12 h-12 items-center justify-center"
+                            style={{
+                                shadowColor: "#1DB954",
+                                shadowOffset: { width: 0, height: 4 },
+                                shadowOpacity: 0.3,
+                                shadowRadius: 8,
+                                elevation: 5,
+                            }}
+                        >
+                            <Ionicons name="play" size={24} color="#000" />
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
+                            onPress={handleShuffle}
+                            className="bg-neutral-800 rounded-full w-12 h-12 items-center justify-center border border-neutral-700"
+                        >
+                            <Ionicons name="shuffle" size={20} color="#fff" />
+                        </TouchableOpacity>
+                    </View>
                 </View>
             </View>
 
+            {/* Song List */}
             <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-                {DOWNLOADED_SONGS.map((song) => (
-                    <RecentlyPlayedItem
-                        key={song.id}
-                        song={song}
-                        onPress={() => handleSongPress(song)}
-                        onMorePress={() => {}}
-                    />
-                ))}
+                {displayedSongs.length === 0 ? (
+                    <Animated.View
+                        entering={FadeInUp.duration(300)}
+                        className="flex-1 items-center justify-center py-20 px-6"
+                    >
+                        <View className="bg-neutral-900 rounded-full p-8 mb-6">
+                            <Ionicons
+                                name={
+                                    searchQuery
+                                        ? "search-outline"
+                                        : "cloud-download-outline"
+                                }
+                                size={64}
+                                color="#666"
+                            />
+                        </View>
+                        <Text className="text-white text-xl font-bold mb-2">
+                            {searchQuery
+                                ? "Không tìm thấy"
+                                : "Chưa có bài hát nào"}
+                        </Text>
+                        <Text className="text-gray-400 text-center text-base">
+                            {searchQuery
+                                ? "Thử tìm kiếm với từ khóa khác"
+                                : "Hãy tải xuống bài hát để nghe offline"}
+                        </Text>
+                    </Animated.View>
+                ) : (
+                    displayedSongs.map((song, index) => (
+                        <Animated.View
+                            key={song.id}
+                            entering={FadeInUp.delay(index * 30)
+                                .duration(300)
+                                .springify()}
+                        >
+                            <RecentlyPlayedItem
+                                song={song}
+                                onPress={() => handleSongPress(song)}
+                                onMorePress={() => handleMorePress(song)}
+                            />
+                        </Animated.View>
+                    ))
+                )}
 
                 <View className="h-24" />
             </ScrollView>
+
+            {/* Song Menu Modal */}
+            {/* <SongMenuModal
+                visible={showMenu}
+                song={
+                    selectedSong
+                        ? {
+                              id: selectedSong.id,
+                              title: selectedSong.title,
+                              artistName: selectedSong.artist,
+                              imageUrl: selectedSong.coverUrl,
+                              duration: selectedSong.duration,
+                          }
+                        : null
+                }
+                onClose={() => setShowMenu(false)}
+                extraOptions={
+                    selectedSong
+                        ? [
+                              {
+                                  label: "Xóa tải xuống",
+                                  icon: "trash",
+                                  color: "#ef4444",
+                                  onPress: () =>
+                                      handleDeleteDownload(selectedSong.id),
+                              },
+                              {
+                                  label: "Phát ngay",
+                                  icon: "play",
+                                  color: "#1DB954",
+                                  onPress: () => {
+                                      setShowMenu(false);
+                                      handleSongPress(selectedSong);
+                                  },
+                              },
+                          ]
+                        : []
+                }
+            /> */}
         </SafeAreaView>
     );
 }

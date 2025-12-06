@@ -1,4 +1,3 @@
-import { HapticTab } from "@/components/haptic-tab";
 import { PlayerBar } from "@/components/player/PlayerBar";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { BlurView } from "expo-blur";
@@ -74,7 +73,7 @@ export default function TabLayout() {
                     tabBarItemStyle: {
                         paddingVertical: 4,
                     },
-                    tabBarButton: HapticTab,
+                    // tabBarButton: HapticTab,
                 }}
             >
                 {tabScreens.map(({ name, title, iconDefault, iconFocused }) => (

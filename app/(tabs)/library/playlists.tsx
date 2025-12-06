@@ -1,5 +1,5 @@
-import { CreatePlaylistModal } from "@/components/library/CreatePlaylistModal";
 import { PlaylistCard } from "@/components/library/playlistCard";
+import { PlaylistFormModal } from "@/components/library/PlaylistFormModal";
 import { playlistService } from "@/services/playlist/playlist.service";
 import { Playlist } from "@/types/playlist";
 import { Ionicons } from "@expo/vector-icons";
@@ -549,8 +549,9 @@ export default function PlaylistsScreen() {
                 </TouchableOpacity>
             </Modal>
 
-            <CreatePlaylistModal
+            <PlaylistFormModal
                 visible={showCreateModal}
+                mode="create"
                 onClose={() => setShowCreateModal(false)}
                 onSuccess={handlePlaylistCreated}
             />

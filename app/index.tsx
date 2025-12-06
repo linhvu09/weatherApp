@@ -1,4 +1,4 @@
-import SplashCustom from "@/components/splash-custom";
+import SplashCustom from "@/components/ui/splash-custom";
 import { authService } from "@/services";
 import { useLibraryStore } from "@/stores/library.store";
 import { useRouter } from "expo-router";
