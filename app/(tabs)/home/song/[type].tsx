@@ -1,11 +1,14 @@
+import SongItem from "@/components/song/songItem";
+import TrackMenuModal from "@/components/ui/TrackMenuModal";
+import { usePlayer } from "@/contexts/PlayerContext";
 import { playlistService } from "@/services/playlist/playlist.service";
+import { trackService } from "@/services/track/track.service";
 import { SimplifiedTrack } from "@/types/playlist";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
-import React, { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
     ActivityIndicator,
-    Image,
     ScrollView,
     Text,
     TouchableOpacity,
@@ -13,115 +16,44 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-interface DisplayTrack extends SimplifiedTrack {
-    image?: { uri: string };
-}
-
-const SongItem: React.FC<{ item: SimplifiedTrack }> = ({ item }) => {
-    const handleTrackPress = () => {};
-    const handleMenuPress = () => {};
-
-    const imageUrl =
-        item.imageUrl || "https://via.placeholder.com/80x80.png?text=New";
-    const artistText = item.artistName || "Unknown Artist";
-
-    return (
-        <View
-            style={{
-                flexDirection: "row",
-                alignItems: "center",
-                paddingHorizontal: 16,
-            }}
-        >
-            <TouchableOpacity
-                onPress={handleTrackPress}
-                style={{
-                    flex: 1,
-                    flexDirection: "row",
-                    alignItems: "center",
-                    paddingVertical: 8,
-                }}
-            >
-                <Image
-                    source={{ uri: imageUrl }}
-                    style={{
-                        width: 48,
-                        height: 48,
-                        borderRadius: 8,
-                        marginRight: 12,
-                    }}
-                />
-                <View style={{ flex: 1 }}>
-                    <Text
-                        style={{
-                            color: "white",
-                            fontSize: 16,
-                            fontWeight: "600",
-                        }}
-                        numberOfLines={1}
-                    >
-                        {item.title}
-                    </Text>
-                    <Text
-                        style={{ color: "#888", fontSize: 14 }}
-                        numberOfLines={1}
-                    >
-                        {artistText}
-                    </Text>
-                </View>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-                onPress={handleMenuPress}
-                style={{ paddingVertical: 8, paddingLeft: 12 }}
-            >
-                <Ionicons name="ellipsis-vertical" size={20} color="gray" />
-            </TouchableOpacity>
-        </View>
-    );
-};
-
 export default function SongDetailScreen() {
     const params = useLocalSearchParams();
+    const { playTrack } = usePlayer();
 
     const playlistId = params.playlistId as string;
     const routeTitle = (params.title as string) || "Danh sách bài hát";
-    const songsDataString = params.songsData as string;
     const sourceType = params.sourceType as string;
+    const songsDataString = params.songsData as string;
 
     const [displayedSongs, setDisplayedSongs] = useState<SimplifiedTrack[]>([]);
     const [isLoading, setIsLoading] = useState(true);
+    const [selectedTrack, setSelectedTrack] = useState<any>(null);
+    const [menuVisible, setMenuVisible] = useState(false);
 
     useEffect(() => {
         const loadSongs = async () => {
             setIsLoading(true);
 
-            if (sourceType === "recently-played" && songsDataString) {
-                try {
-                    const songs = JSON.parse(songsDataString) as DisplayTrack[];
-                    setDisplayedSongs(songs);
-                    setIsLoading(false);
-                } catch (e) {
-                    console.error("Lỗi parsing dữ liệu nghe gần đây:", e);
-                    setDisplayedSongs([]);
-                    setIsLoading(false);
+            try {
+                if (sourceType === "recently-played" && songsDataString) {
+                    setDisplayedSongs(JSON.parse(songsDataString));
+                    return;
                 }
-            } else if (sourceType === "new-releases" && playlistId) {
-                try {
+
+                if (sourceType === "new-releases" && playlistId) {
                     const result =
                         await playlistService.getPlaylistTracksWithTotal(
                             playlistId,
                         );
-
                     setDisplayedSongs(result.tracks);
-                    setIsLoading(false);
-                } catch (e) {
-                    console.error("Lỗi tải dữ liệu thật Spotify:", e);
-                    setDisplayedSongs([]);
-                    setIsLoading(false);
+                    return;
                 }
-            } else {
+
                 setDisplayedSongs([]);
+            } catch (err) {
+                console.error("Lỗi tải bài hát:", err);
+                setDisplayedSongs([]);
+            } finally {
                 setIsLoading(false);
             }
         };
@@ -129,53 +61,101 @@ export default function SongDetailScreen() {
         loadSongs();
     }, [sourceType, playlistId, songsDataString]);
 
+    const handleSongPress = useCallback(
+        async (song: SimplifiedTrack) => {
+            try {
+                const spotifyId = song.id.split("-")[0];
+                const trackData = await trackService.getTrackById(spotifyId);
+
+                playTrack({
+                    id: spotifyId,
+                    name: song.title,
+                    artists: [{ id: "", name: song.artistName }],
+                    album: {
+                        id: "",
+                        name: "",
+                        images: song.imageUrl
+                            ? [{ url: song.imageUrl, height: 0, width: 0 }]
+                            : [],
+                    },
+                    duration_ms: song.duration,
+                    preview_url: trackData.preview_url,
+                    uri: "",
+                });
+
+                router.push(`/player/${spotifyId}`);
+            } catch (err) {
+                console.error("Error playing track:", err);
+            }
+        },
+        [playTrack],
+    );
+
+    const handleSongMenuPress = useCallback((song: SimplifiedTrack) => {
+        setSelectedTrack({
+            id: song.id,
+            name: song.title,
+            artists: [{ name: song.artistName }],
+            album: { images: [{ url: song.imageUrl }] },
+            duration_ms: song.duration,
+        });
+        setMenuVisible(true);
+    }, []);
+
     return (
-        <SafeAreaView style={{ flex: 1 }} edges={["bottom"]}>
-            <View style={{ paddingHorizontal: 16, paddingVertical: 12 }}>
+        <SafeAreaView className="flex-1 bg-[#080808]" edges={["bottom"]}>
+            <View className="px-4 py-3">
                 <TouchableOpacity
                     onPress={() => router.back()}
-                    style={{
-                        position: "absolute",
-                        top: 10,
-                        left: 10,
-                        zIndex: 10,
-                        backgroundColor: "rgba(0,0,0,0.5)",
-                        borderRadius: 999,
-                        padding: 8,
-                    }}
+                    className="absolute top-2 left-2 z-10 bg-black/50 rounded-full p-2"
                 >
                     <Ionicons name="arrow-back" size={24} color="white" />
                 </TouchableOpacity>
 
-                <Text
-                    style={{
-                        color: "white",
-                        fontSize: 24,
-                        fontWeight: "800",
-                        textAlign: "center",
-                        marginTop: 4,
-                    }}
-                >
+                <Text className="text-white text-2xl font-extrabold text-center mt-1">
                     {routeTitle}
                 </Text>
             </View>
 
-            <View style={{ flex: 1, marginTop: 10 }}>
+            <View className="flex-1 mt-2">
                 {isLoading ? (
                     <ActivityIndicator
                         size="large"
                         color="#1DB954"
                         className="mt-10"
                     />
+                ) : displayedSongs.length === 0 ? (
+                    <View className="flex-1 items-center justify-center">
+                        <Ionicons
+                            name="musical-notes-outline"
+                            size={64}
+                            color="#666"
+                        />
+                        <Text className="text-gray-400 mt-4">
+                            Không có bài hát nào
+                        </Text>
+                    </View>
                 ) : (
                     <ScrollView showsVerticalScrollIndicator={false}>
                         {displayedSongs.map((song) => (
-                            <SongItem key={song.id} item={song} />
+                            <SongItem
+                                key={song.id}
+                                item={song}
+                                onPress={() => handleSongPress(song)}
+                                onMenuPress={() => handleSongMenuPress(song)}
+                            />
                         ))}
-                        <View style={{ height: 20 }} />
+
+                        <View className="h-5" />
                     </ScrollView>
                 )}
             </View>
+
+            <TrackMenuModal
+                visible={menuVisible}
+                track={selectedTrack}
+                onClose={() => setMenuVisible(false)}
+            />
         </SafeAreaView>
     );
 }

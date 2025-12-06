@@ -4,11 +4,22 @@ import { Image, Text, TouchableOpacity, View } from "react-native";
 
 interface SongItemProps {
     item: SimplifiedTrack;
-    onMenuPress: () => void;
+    onPress?: () => void;
+    onMenuPress?: () => void;
 }
 
-const SongItem = ({ item, onMenuPress }: SongItemProps) => {
-    const handleTrackPress = () => {};
+const SongItem = ({ item, onPress, onMenuPress }: SongItemProps) => {
+    const handleTrackPress = () => {
+        if (onPress) {
+            onPress();
+        }
+    };
+
+    const handleMenuPress = () => {
+        if (onMenuPress) {
+            onMenuPress();
+        }
+    };
 
     return (
         <View
@@ -66,12 +77,14 @@ const SongItem = ({ item, onMenuPress }: SongItemProps) => {
                 </View>
             </TouchableOpacity>
 
-            <TouchableOpacity
-                onPress={onMenuPress}
-                style={{ paddingVertical: 8, paddingLeft: 12 }}
-            >
-                <Ionicons name="ellipsis-vertical" size={20} color="gray" />
-            </TouchableOpacity>
+            {onMenuPress && (
+                <TouchableOpacity
+                    onPress={handleMenuPress}
+                    style={{ paddingVertical: 8, paddingLeft: 12 }}
+                >
+                    <Ionicons name="ellipsis-vertical" size={20} color="gray" />
+                </TouchableOpacity>
+            )}
         </View>
     );
 };

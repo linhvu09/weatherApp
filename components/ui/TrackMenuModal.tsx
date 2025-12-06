@@ -29,7 +29,7 @@ export default function TrackMenuModal({
         if (!track) return;
 
         try {
-            const trackData = await trackService.getTrackById(track.id);
+            const data = await trackService.getTrackById(track.id);
 
             const trackToAdd = {
                 id: track.id,
@@ -37,29 +37,26 @@ export default function TrackMenuModal({
                 artists: track.artists,
                 album: track.album,
                 duration_ms: track.duration_ms,
-                preview_url: trackData.preview_url || track.preview_url,
+                preview_url: data.preview_url || track.preview_url,
                 uri: track.uri,
             };
 
-            // Nếu chưa có bài nào → set làm bài hiện tại (KHÔNG phát)
-            if (!currentTrack) {
-                playTrack(trackToAdd, false); // autoPlay = false
-                onClose();
-                onSuccess?.();
-                Alert.alert(
-                    "Đã thêm",
-                    `"${track.name}" sẵn sàng phát. Thêm bài khác hoặc ấn Play để bắt đầu.`,
-                );
-            } else {
-                // Có bài rồi → thêm vào queue
-                addToQueue(trackToAdd);
-                onClose();
-                onSuccess?.();
-                Alert.alert(
-                    "Thành công",
-                    `Đã thêm "${track.name}" vào hàng đợi`,
-                );
-            }
+            const message = !currentTrack
+                ? {
+                      title: "Đã thêm",
+                      content: `"${track.name}" sẵn sàng phát. Thêm bài khác hoặc ấn Play để bắt đầu.`,
+                      action: () => playTrack(trackToAdd, false),
+                  }
+                : {
+                      title: "Thành công",
+                      content: `Đã thêm "${track.name}" vào hàng đợi`,
+                      action: () => addToQueue(trackToAdd),
+                  };
+
+            message.action();
+            onClose();
+            onSuccess?.();
+            Alert.alert(message.title, message.content);
         } catch (error) {
             console.error("Error adding to queue:", error);
             Alert.alert("Lỗi", "Không thể thêm vào hàng đợi");
@@ -67,6 +64,7 @@ export default function TrackMenuModal({
     };
 
     if (!track) return null;
+    const albumImage = track.album?.images?.[0]?.url;
 
     return (
         <Modal
@@ -86,9 +84,7 @@ export default function TrackMenuModal({
                             {/* Track Info */}
                             <View className="flex-row items-center mb-6">
                                 <Image
-                                    source={{
-                                        uri: track.album.images?.[0]?.url,
-                                    }}
+                                    source={{ uri: albumImage }}
                                     className="w-12 h-12 rounded-lg mr-3"
                                 />
                                 <View className="flex-1">
@@ -102,7 +98,7 @@ export default function TrackMenuModal({
                                         className="text-gray-400 text-sm"
                                         numberOfLines={1}
                                     >
-                                        {track.artists[0].name}
+                                        {track.artists?.[0]?.name}
                                     </Text>
                                 </View>
                             </View>

@@ -20,7 +20,7 @@ import { albumService } from "@/services/album/album.service";
 import { authService } from "@/services/auth/auth.service";
 import { playlistService } from "@/services/playlist/playlist.service";
 import { SimplifiedTrack } from "@/types/playlist";
-import SongItem from "./songItem";
+import SongItem from "../song/songItem";
 
 export default function PlaylistDetailScreen() {
     const params = useLocalSearchParams();

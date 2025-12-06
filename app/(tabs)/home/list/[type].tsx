@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
     Image,
     ScrollView,
@@ -9,7 +9,6 @@ import {
     TouchableOpacity,
     View,
 } from "react-native";
-
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export interface PlaylistData {
@@ -24,30 +23,39 @@ export interface PlaylistData {
 export default function PlaylistListView({ onPressItem, onBack }: any) {
     const router = useRouter();
     const insets = useSafeAreaInsets();
-
     const [ready, setReady] = useState(false);
+
+    const { title, playlists, subtitle: listSubtitle } = useLocalSearchParams();
 
     useEffect(() => {
         requestAnimationFrame(() => setReady(true));
     }, []);
 
-    const { title, playlists, subtitle: listSubtitle } = useLocalSearchParams();
+    // ❗❗ Hook ALWAYS RUN — Không đặt sau return nữa
+    const parsedPlaylists: PlaylistData[] = useMemo(() => {
+        try {
+            return playlists ? JSON.parse(playlists as string) : [];
+        } catch {
+            return [];
+        }
+    }, [playlists]);
 
+    const rows = useMemo(() => {
+        const list: PlaylistData[][] = [];
+        for (let i = 0; i < parsedPlaylists.length; i += 2) {
+            list.push(parsedPlaylists.slice(i, i + 2));
+        }
+        return list;
+    }, [parsedPlaylists]);
+
+    // Đây là chỗ return placeholder
     if (!ready || !insets.top) {
         return <View style={{ flex: 1 }} />;
     }
 
-    let parsedPlaylists: PlaylistData[] = [];
-    try {
-        parsedPlaylists = playlists ? JSON.parse(playlists as string) : [];
-    } catch {}
+    const HEADER_HEIGHT = 80;
 
-    const rows: PlaylistData[][] = [];
-    for (let i = 0; i < parsedPlaylists.length; i += 2) {
-        rows.push(parsedPlaylists.slice(i, i + 2));
-    }
-
-    const handlePressItem = (item: any) => {
+    const handlePressItem = (item: PlaylistData) => {
         if (onPressItem) return onPressItem(item);
 
         router.push({
@@ -61,9 +69,6 @@ export default function PlaylistListView({ onPressItem, onBack }: any) {
         });
     };
 
-    const HEADER_HEIGHT = 80;
-    const HEADER_TOP_OFFSET = -45;
-
     return (
         <View style={{ flex: 1 }}>
             <StatusBar translucent={false} />
@@ -71,14 +76,14 @@ export default function PlaylistListView({ onPressItem, onBack }: any) {
             <ScrollView
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={{
-                    paddingTop: HEADER_HEIGHT + insets.top + HEADER_TOP_OFFSET,
+                    paddingTop: HEADER_HEIGHT + insets.top - 45,
                     paddingHorizontal: 16,
                     paddingBottom: 20,
                 }}
             >
-                {rows.map((row, index) => (
+                {rows.map((row, rowIndex) => (
                     <View
-                        key={index}
+                        key={rowIndex}
                         style={{
                             flexDirection: "row",
                             justifyContent: "space-between",
@@ -91,7 +96,7 @@ export default function PlaylistListView({ onPressItem, onBack }: any) {
                                 activeOpacity={0.7}
                                 style={{
                                     width: "48%",
-                                    marginBottom: 30,
+                                    marginBottom: 28,
                                 }}
                             >
                                 <Image
@@ -119,7 +124,7 @@ export default function PlaylistListView({ onPressItem, onBack }: any) {
                                     <Text
                                         style={{
                                             color: "#9ca3af",
-                                            fontSize: 14,
+                                            fontSize: 13,
                                             marginTop: 2,
                                         }}
                                         numberOfLines={1}
@@ -148,7 +153,7 @@ export default function PlaylistListView({ onPressItem, onBack }: any) {
             >
                 <TouchableOpacity
                     onPress={onBack ? onBack : () => router.back()}
-                    style={{}}
+                    style={{ padding: 6 }}
                 >
                     <Ionicons name="arrow-back" size={24} color="white" />
                 </TouchableOpacity>
