@@ -122,7 +122,6 @@ export function HorizontalTrackCard({ item }: { item: SimplifiedTrack }) {
                             }}
                         />
 
-                        {/* Nút 3 chấm đứng */}
                         <TouchableOpacity
                             onPress={() =>
                                 console.log("Open modal for", item.title)
@@ -131,12 +130,12 @@ export function HorizontalTrackCard({ item }: { item: SimplifiedTrack }) {
                                 position: "absolute",
                                 top: 6,
                                 right: 6,
-                                width: 28, // nền oval nhỏ ngang
-                                height: 40, // nền oval cao dọc
+                                width: 28,
+                                height: 40,
                                 backgroundColor: "rgba(0,0,0,0.4)",
-                                borderRadius: 14, // bo nhẹ, oval dọc
+                                borderRadius: 14,
                                 justifyContent: "center",
-                                alignItems: "center", // căn giữa dấu 3 chấm
+                                alignItems: "center",
                             }}
                         >
                             <Ionicons

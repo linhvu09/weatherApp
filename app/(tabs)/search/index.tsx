@@ -1,9 +1,11 @@
 import FollowButton from "@/components/artist/FollowButton";
 import TrackMenuModal from "@/components/song/TrackMenuModal";
 import { usePlayer } from "@/contexts/PlayerContext";
+import { searchCategoryPlaylistIds } from "@/data/searchCategoryPlaylistIds";
 import { useSearch } from "@/hooks/useSearch";
 import { useSearchHistory } from "@/hooks/useSearchHistory";
 import { artistService } from "@/services/artist/artist.service";
+import { playlistService } from "@/services/playlist/playlist.service";
 import { trackService } from "@/services/track/track.service";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
@@ -30,6 +32,7 @@ export default function SearchScreen() {
     const [loadingTrackId, setLoadingTrackId] = useState<string | null>(null);
     const [selectedTrack, setSelectedTrack] = useState<any>(null);
     const [showMenu, setShowMenu] = useState(false);
+    const [loadingCategory, setLoadingCategory] = useState<string | null>(null);
 
     const { history, addHistory, removeHistoryItem, clearHistory } =
         useSearchHistory();
@@ -667,12 +670,84 @@ export default function SearchScreen() {
                                 <TouchableOpacity
                                     key={index}
                                     className="w-[48%] h-28 mb-6 rounded-xl overflow-hidden"
+                                    disabled={loadingCategory === cat.name}
+                                    onPress={async () => {
+                                        try {
+                                            setLoadingCategory(cat.name);
+
+                                            const playlistIds =
+                                                searchCategoryPlaylistIds[
+                                                    cat.name
+                                                ] || [];
+
+                                            if (playlistIds.length === 0) {
+                                                setLoadingCategory(null);
+                                                return;
+                                            }
+
+                                            const playlistsData =
+                                                await Promise.all(
+                                                    playlistIds.map(
+                                                        async (
+                                                            playlistId,
+                                                            idx,
+                                                        ) => {
+                                                            const info =
+                                                                await playlistService.getPlaylistInfo(
+                                                                    playlistId,
+                                                                );
+                                                            return {
+                                                                id: idx + 1,
+                                                                playlistId:
+                                                                    playlistId,
+                                                                title:
+                                                                    info.name ||
+                                                                    "Unknown Playlist",
+                                                                imageUrl:
+                                                                    info.imageUrl ||
+                                                                    cat.img,
+                                                            };
+                                                        },
+                                                    ),
+                                                );
+
+                                            setLoadingCategory(null);
+
+                                            router.push({
+                                                pathname:
+                                                    `/(tabs)/search/list/playlist-list-view` as any,
+                                                params: {
+                                                    title: cat.name,
+                                                    playlists:
+                                                        JSON.stringify(
+                                                            playlistsData,
+                                                        ),
+                                                },
+                                            });
+                                        } catch (error) {
+                                            console.error(
+                                                "Error loading playlists:",
+                                                error,
+                                            );
+                                            setLoadingCategory(null);
+                                        }
+                                    }}
                                 >
                                     <Image
                                         source={{ uri: cat.img }}
                                         className="w-full h-full absolute opacity-80"
                                     />
                                     <View className="absolute inset-0 bg-black/30" />
+
+                                    {loadingCategory === cat.name ? (
+                                        <View className="absolute inset-0 bg-black/50 justify-center items-center">
+                                            <ActivityIndicator
+                                                color="white"
+                                                size="small"
+                                            />
+                                        </View>
+                                    ) : null}
+
                                     <Text className="text-white text-lg font-bold absolute bottom-2 left-2">
                                         {cat.name}
                                     </Text>
@@ -690,6 +765,7 @@ export default function SearchScreen() {
                 onClose={() => setShowMenu(false)}
                 onSuccess={() => setQuery("")}
             />
+            <View style={{ height: 20 }} />
         </SafeAreaView>
     );
 }

@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { useLocalSearchParams, usePathname, useRouter } from "expo-router";
+import { useEffect, useState } from "react";
 import {
     Image,
     ScrollView,
@@ -22,6 +22,7 @@ export interface PlaylistData {
 
 export default function PlaylistListView({ onPressItem, onBack }: any) {
     const router = useRouter();
+    const pathname = usePathname();
     const insets = useSafeAreaInsets();
     const [ready, setReady] = useState(false);
 
@@ -31,25 +32,9 @@ export default function PlaylistListView({ onPressItem, onBack }: any) {
         requestAnimationFrame(() => setReady(true));
     }, []);
 
-    // ❗❗ Hook ALWAYS RUN — Không đặt sau return nữa
-    const parsedPlaylists: PlaylistData[] = useMemo(() => {
-        try {
-            return playlists ? JSON.parse(playlists as string) : [];
-        } catch {
-            return [];
-        }
-    }, [playlists]);
+    const { title, playlists, subtitle: listSubtitle } = useLocalSearchParams();
 
-    const rows = useMemo(() => {
-        const list: PlaylistData[][] = [];
-        for (let i = 0; i < parsedPlaylists.length; i += 2) {
-            list.push(parsedPlaylists.slice(i, i + 2));
-        }
-        return list;
-    }, [parsedPlaylists]);
-
-    // Đây là chỗ return placeholder
-    if (!ready || !insets.top) {
+    if (!ready) {
         return <View style={{ flex: 1 }} />;
     }
 
@@ -58,8 +43,13 @@ export default function PlaylistListView({ onPressItem, onBack }: any) {
     const handlePressItem = (item: PlaylistData) => {
         if (onPressItem) return onPressItem(item);
 
+        const isSearchTab = pathname.includes("/search/");
+        const playlistRoute = isSearchTab
+            ? `/(tabs)/search/playlist/${item.id}`
+            : `/(tabs)/home/playlist/${item.id}`;
+
         router.push({
-            pathname: `/(tabs)/home/playlist/${item.id}` as any,
+            pathname: playlistRoute as any,
             params: {
                 albumTitle: item.title,
                 subtitle: title || listSubtitle,
@@ -73,12 +63,57 @@ export default function PlaylistListView({ onPressItem, onBack }: any) {
         <View style={{ flex: 1 }}>
             <StatusBar translucent={false} />
 
+            {/* HEADER GIỐNG SONG DETAIL */}
+            <View style={{ paddingHorizontal: 16, paddingVertical: 12 }}>
+                <TouchableOpacity
+                    onPress={onBack ? onBack : () => router.back()}
+                    style={{
+                        position: "absolute",
+                        top: insets.top + 10,
+                        left: 16,
+                        zIndex: 10,
+                        backgroundColor: "rgba(0,0,0,0.5)",
+                        borderRadius: 999,
+                        padding: 8,
+                    }}
+                >
+                    <Ionicons name="arrow-back" size={24} color="white" />
+                </TouchableOpacity>
+
+                <Text
+                    style={{
+                        color: "white",
+                        fontSize: 24,
+                        fontWeight: "800",
+                        textAlign: "center",
+                        marginTop: insets.top + 4,
+                    }}
+                    numberOfLines={1}
+                >
+                    {title}
+                </Text>
+
+                {listSubtitle && (
+                    <Text
+                        style={{
+                            color: "#9ca3af",
+                            fontSize: 14,
+                            textAlign: "center",
+                            marginTop: 4,
+                        }}
+                        numberOfLines={1}
+                    >
+                        {listSubtitle}
+                    </Text>
+                )}
+            </View>
+
             <ScrollView
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={{
-                    paddingTop: HEADER_HEIGHT + insets.top - 45,
                     paddingHorizontal: 16,
                     paddingBottom: 20,
+                    paddingTop: 20,
                 }}
             >
                 {rows.map((row, rowIndex) => (
@@ -137,55 +172,7 @@ export default function PlaylistListView({ onPressItem, onBack }: any) {
                     </View>
                 ))}
             </ScrollView>
-
-            <View
-                style={{
-                    position: "absolute",
-                    top: insets.top,
-                    left: 0,
-                    right: 0,
-                    height: HEADER_HEIGHT,
-                    paddingHorizontal: 16,
-                    flexDirection: "row",
-                    alignItems: "center",
-                    marginTop: -55,
-                }}
-            >
-                <TouchableOpacity
-                    onPress={onBack ? onBack : () => router.back()}
-                    style={{ padding: 6 }}
-                >
-                    <Ionicons name="arrow-back" size={24} color="white" />
-                </TouchableOpacity>
-
-                <View style={{ flex: 1, alignItems: "center" }}>
-                    <Text
-                        style={{
-                            color: "white",
-                            fontSize: 22,
-                            fontWeight: "800",
-                            textAlign: "center",
-                        }}
-                        numberOfLines={1}
-                    >
-                        {title}
-                    </Text>
-
-                    {listSubtitle && (
-                        <Text
-                            style={{
-                                color: "#9ca3af",
-                                fontSize: 14,
-                                marginTop: 2,
-                                textAlign: "center",
-                            }}
-                            numberOfLines={1}
-                        >
-                            {listSubtitle}
-                        </Text>
-                    )}
-                </View>
-            </View>
+            <View style={{ height: 60 }} />
         </View>
     );
 }

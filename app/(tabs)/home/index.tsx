@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { ScrollView, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import ArtistsYouFollow from "./artists-you-follow";
 import CategorySelector from "./categorySelector";
 import FeaturingToday from "./featuring-today";
@@ -24,27 +26,34 @@ export default function HomeScreen() {
         categoriesWithRecommended.includes(activeCategory);
 
     return (
-        <>
-            <GreetingHeader />
+        <SafeAreaView className="flex-1 bg-[#080808]">
+            <ScrollView
+                showsVerticalScrollIndicator={false}
+                removeClippedSubviews={false}
+            >
+                <GreetingHeader />
 
-            <CategorySelector
-                activeCategory={activeCategory}
-                onCategoryChange={setActiveCategory}
-            />
+                <CategorySelector
+                    activeCategory={activeCategory}
+                    onCategoryChange={setActiveCategory}
+                />
 
-            {isForYou && (
-                <>
-                    <FeaturingToday />
-                    <RecentlyPlayed />
-                    <NewRealeases />
-                    <ArtistsYouFollow />
-                    <TopPlaylists />
-                </>
-            )}
+                {isForYou && (
+                    <>
+                        <FeaturingToday />
+                        <RecentlyPlayed />
+                        <NewRealeases />
+                        <ArtistsYouFollow />
+                        <TopPlaylists />
+                    </>
+                )}
 
-            {isRecommendedCategory && (
-                <RecommendedSongs category={activeCategory} />
-            )}
-        </>
+                {isRecommendedCategory && (
+                    <RecommendedSongs category={activeCategory} />
+                )}
+
+                <View className="h-20" />
+            </ScrollView>
+        </SafeAreaView>
     );
 }
