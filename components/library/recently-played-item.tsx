@@ -1,5 +1,6 @@
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import type { Song } from "@/types/library";
+import { memo } from "react";
 import { Image, Text, TouchableOpacity, View } from "react-native";
 
 interface RecentlyPlayedItemProps {
@@ -8,7 +9,7 @@ interface RecentlyPlayedItemProps {
     onMorePress?: () => void;
 }
 
-export function RecentlyPlayedItem({
+export const RecentlyPlayedItem = memo(function RecentlyPlayedItem({
     song,
     onPress,
     onMorePress,
@@ -16,17 +17,17 @@ export function RecentlyPlayedItem({
     return (
         <TouchableOpacity
             onPress={onPress}
-            className="flex-row items-center py-1.5 px-4"
+            className="flex-row items-center py-2 px-4"
             activeOpacity={0.7}
         >
             <Image
                 source={{ uri: song.coverUrl }}
-                className="w-12 h-12 rounded-md"
+                className="w-14 h-14 rounded-md"
             />
 
             <View className="flex-1 ml-3 justify-center">
                 <Text
-                    className="text-white font-medium text-base mt-5 "
+                    className="text-white font-medium text-base"
                     numberOfLines={1}
                 >
                     {song.title}
@@ -41,4 +42,4 @@ export function RecentlyPlayedItem({
             </TouchableOpacity>
         </TouchableOpacity>
     );
-}
+});

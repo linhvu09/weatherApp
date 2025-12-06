@@ -97,9 +97,9 @@ export default function ProfileScreen() {
         ]);
     };
 
-    const handleFollowingPress = () => {
-        router.push("/(tabs)/library/artists");
-    };
+    // const handleFollowingPress = () => {
+    //     router.push("/(tabs)/library/artists");
+    // };
 
     const handleSaveProfile = async () => {
         try {
@@ -182,7 +182,7 @@ export default function ProfileScreen() {
     }
 
     return (
-        <SafeAreaView className="flex-1 bg-black" edges={["top"]}>
+        <SafeAreaView className="flex-1 bg-[#080808]" edges={["top"]}>
             <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
                 {/* Header */}
                 <View className="px-6 pt-4 pb-6">
@@ -274,7 +274,7 @@ export default function ProfileScreen() {
 
                     {/* Following */}
                     <TouchableOpacity
-                        onPress={handleFollowingPress}
+                        // onPress={handleFollowingPress}
                         className="flex-row items-center justify-between bg-neutral-900 rounded-xl p-4 mb-3"
                     >
                         <View className="flex-row items-center flex-1">

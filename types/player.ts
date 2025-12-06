@@ -58,6 +58,20 @@ export interface LikedSong {
     updatedAt: string;
 }
 
+export interface RecentlyPlayedTrack {
+    _id: string;
+    track: {
+        _id: string;
+        name: string;
+        artists: string[];
+        preview_url: string;
+        album?: {
+            images: Array<{ url: string }>;
+        };
+    };
+    playedAt: string;
+}
+
 export interface LikedSongsContextType {
     likedSongs: Track[];
     isLiked: (trackId: string) => boolean;

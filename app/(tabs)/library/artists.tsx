@@ -131,7 +131,7 @@ function AddArtistModal({
             presentationStyle="pageSheet"
             onRequestClose={onClose}
         >
-            <SafeAreaView className="flex-1 bg-black">
+            <SafeAreaView className="flex-1 bg-[#080808]" edges={["top"]}>
                 <View className="px-5 pt-3 pb-4">
                     <View className="flex-row items-center mb-4">
                         <TouchableOpacity onPress={onClose} className="mr-4">
@@ -308,7 +308,7 @@ export default function ArtistsScreen() {
     );
 
     return (
-        <SafeAreaView className="flex-1 bg-black" edges={["top"]}>
+        <SafeAreaView className="flex-1 bg-[#080808]" edges={["top"]}>
             <Stack.Screen options={{ headerShown: false }} />
 
             <Animated.View

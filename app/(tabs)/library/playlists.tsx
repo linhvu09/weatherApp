@@ -96,7 +96,7 @@ export default function PlaylistsScreen() {
     );
 
     return (
-        <SafeAreaView className="flex-1 bg-black" edges={["top"]}>
+        <SafeAreaView className="flex-1 bg-[#080808]" edges={["top"]}>
             <Stack.Screen options={{ headerShown: false }} />
 
             {/* Header */}

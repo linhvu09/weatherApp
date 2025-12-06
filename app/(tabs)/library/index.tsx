@@ -1,8 +1,12 @@
 import { LibraryCard } from "@/components/library/library-card";
 import { LibraryHeader } from "@/components/library/library-header";
 import { RecentlyPlayedItem } from "@/components/library/recently-played-item";
+import { trackService } from "@/services/track/track.service";
 import { useLibraryStore } from "@/stores/library.store";
 import type { Song } from "@/types/library";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
 import {
     ActivityIndicator,
     ScrollView,
@@ -12,8 +16,42 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+const MOCK_RECENTLY_PLAYED: Song[] = [
+    {
+        id: "1",
+        title: "Inside Out",
+        artist: "The Chainsmokers, Charlee",
+        coverUrl: "https://picsum.photos/200/200?random=1",
+        duration: 180,
+    },
+    {
+        id: "2",
+        title: "Young",
+        artist: "The Chainsmokers",
+        coverUrl: "https://picsum.photos/200/200?random=2",
+        duration: 200,
+    },
+    {
+        id: "3",
+        title: "Beach House",
+        artist: "The Chainsmokers - Sick",
+        coverUrl: "https://picsum.photos/200/200?random=3",
+        duration: 190,
+    },
+    {
+        id: "4",
+        title: "Kills You Slowly",
+        artist: "The Chainsmokers - World",
+        coverUrl: "https://picsum.photos/200/200?random=4",
+        duration: 210,
+    },
+];
+
 export default function LibraryScreen() {
+    const router = useRouter();
     const { counts, loading } = useLibraryStore();
+    const [recentlyPlayed, setRecentlyPlayed] = useState<Song[]>([]);
+    const [loadingRecent, setLoadingRecent] = useState(true);
 
     const LIBRARY_CATEGORIES = [
         {
@@ -50,6 +88,43 @@ export default function LibraryScreen() {
         },
     ];
 
+    const loadRecentlyPlayed = useCallback(async () => {
+        try {
+            setLoadingRecent(true);
+            const tracks = await trackService.getRecentlyPlayed(4);
+
+            if (tracks.length === 0) {
+                setRecentlyPlayed(MOCK_RECENTLY_PLAYED);
+                return;
+            }
+
+            const formatted: Song[] = tracks.map((item) => ({
+                id: item.track._id,
+                title: item.track.name,
+                artist: item.track.artists.join(", "),
+                coverUrl:
+                    item.track.album?.images?.[0]?.url ||
+                    "https://picsum.photos/200/200",
+                duration: 180,
+            }));
+
+            setRecentlyPlayed(formatted);
+        } catch (error) {
+            console.error("Error loading recently played:", error);
+            setRecentlyPlayed(MOCK_RECENTLY_PLAYED);
+        } finally {
+            setLoadingRecent(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        loadRecentlyPlayed();
+    }, [loadRecentlyPlayed]);
+
+    const handleSeeAllRecent = () => {
+        router.push("/library/rencently-played");
+    };
+
     return (
         <SafeAreaView className="flex-1 bg-[#080808]" edges={["top"]}>
             <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
@@ -76,24 +151,50 @@ export default function LibraryScreen() {
 
                 <View className="mb-6">
                     <View className="flex-row justify-between items-center px-5 mb-3">
-                        <Text className="text-white text-xl font-bold">
-                            Đã nghe gần đây
-                        </Text>
-                        <TouchableOpacity>
-                            <Text className="text-gray-400 text-sm font-medium">
-                                Xem thêm
+                        <View className="flex-row items-center gap-2">
+                            <Ionicons
+                                name="swap-vertical"
+                                size={20}
+                                color="white"
+                            />
+                            <Text className="text-white text-sm font-medium">
+                                Gần đây
                             </Text>
+                        </View>
+                        <TouchableOpacity onPress={handleSeeAllRecent}>
+                            <Ionicons
+                                name="grid-outline"
+                                size={22}
+                                color="white"
+                            />
                         </TouchableOpacity>
                     </View>
 
-                    {RECENTLY_PLAYED.map((song) => (
-                        <RecentlyPlayedItem
-                            key={song.id}
-                            song={song}
-                            onPress={() => {}}
-                            onMorePress={() => {}}
-                        />
-                    ))}
+                    {loadingRecent ? (
+                        <View className="py-8 items-center">
+                            <ActivityIndicator size="small" color="#1DB954" />
+                        </View>
+                    ) : recentlyPlayed.length > 0 ? (
+                        recentlyPlayed.map((song) => (
+                            <RecentlyPlayedItem
+                                key={song.id}
+                                song={song}
+                                onPress={() => {}}
+                                onMorePress={() => {}}
+                            />
+                        ))
+                    ) : (
+                        <View className="py-8 items-center">
+                            <Ionicons
+                                name="musical-notes-outline"
+                                size={48}
+                                color="#666"
+                            />
+                            <Text className="text-gray-500 mt-3">
+                                Chưa có bài hát nào
+                            </Text>
+                        </View>
+                    )}
                 </View>
 
                 <View className="h-24" />
@@ -101,34 +202,3 @@ export default function LibraryScreen() {
         </SafeAreaView>
     );
 }
-
-const RECENTLY_PLAYED: Song[] = [
-    {
-        id: "1",
-        title: "Inside Out",
-        artist: "The Chainsmokers, Charlee",
-        coverUrl: "https://picsum.photos/200/200?random=1",
-        duration: 180,
-    },
-    {
-        id: "2",
-        title: "Young",
-        artist: "The Chainsmokers",
-        coverUrl: "https://picsum.photos/200/200?random=2",
-        duration: 200,
-    },
-    {
-        id: "3",
-        title: "Beach House",
-        artist: "The Chainsmokers - Sick",
-        coverUrl: "https://picsum.photos/200/200?random=3",
-        duration: 190,
-    },
-    {
-        id: "4",
-        title: "Kills You Slowly",
-        artist: "The Chainsmokers - World",
-        coverUrl: "https://picsum.photos/200/200?random=4",
-        duration: 210,
-    },
-];
