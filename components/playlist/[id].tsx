@@ -1,10 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
     ActivityIndicator,
     Alert,
     Image,
+    Platform,
     ScrollView,
     Text,
     TouchableOpacity,
@@ -221,6 +223,10 @@ export default function PlaylistDetailScreen() {
             );
 
             setIsFollowing(newStatus);
+
+            if (newStatus && Platform.OS === "ios") {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+            }
 
             Alert.alert(
                 "Thành công",
