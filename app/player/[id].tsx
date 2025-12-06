@@ -1,11 +1,10 @@
 import LyricsView from "@/components/player/LyricsView";
+import { useLikedSongs } from "@/contexts/LikedSongsContext";
 import { usePlayer } from "@/contexts/PlayerContext";
-import { trackService } from "@/services";
 import { Ionicons } from "@expo/vector-icons";
 import Slider from "@react-native-community/slider";
-import { useFocusEffect } from "@react-navigation/native";
 import { useRouter } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
     Dimensions,
     FlatList,
@@ -16,6 +15,8 @@ import {
     View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { QueueItem } from "./queueItem";
+import { RecommendedTrack } from "./recommendTrack";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
@@ -25,6 +26,11 @@ const formatTime = (ms: number) => {
     const seconds = totalSeconds % 60;
     return `${minutes}:${seconds.toString().padStart(2, "0")}`;
 };
+
+const ALBUM_LYRICS_DATA = [
+    { key: "album", type: "album" },
+    { key: "lyrics", type: "lyrics" },
+] as const;
 
 export default function PlayerScreen() {
     const router = useRouter();
@@ -45,55 +51,24 @@ export default function PlayerScreen() {
         removeFromQueue,
     } = usePlayer();
 
+    const { isLiked, toggleLike } = useLikedSongs();
     const [showQueue, setShowQueue] = useState(false);
     const [currentPage, setCurrentPage] = useState(0);
-    const [isLiked, setIsLiked] = useState(false);
-    const [isLiking, setIsLiking] = useState(false);
     const flatListRef = useRef<FlatList>(null);
 
-    const checkLikedStatus = useCallback(async () => {
-        if (currentTrack) {
-            const liked = await trackService.isLikedSong(currentTrack.id);
-            setIsLiked(liked);
-        }
-    }, [currentTrack]);
+    const artistNames = useMemo(
+        () => currentTrack?.artists.map((a) => a.name).join(", ") || "",
+        [currentTrack?.artists],
+    );
 
-    useEffect(() => {
-        checkLikedStatus();
-    }, [checkLikedStatus]);
-
-    useFocusEffect(
-        useCallback(() => {
-            checkLikedStatus();
-        }, [checkLikedStatus]),
+    const nextTrackArtists = useMemo(
+        () => queue[0]?.artists.map((a) => a.name).join(", ") || "",
+        [queue],
     );
 
     useEffect(() => {
-        if (!currentTrack) {
-            router.back();
-        }
+        if (!currentTrack) router.back();
     }, [currentTrack, router]);
-
-    const handleToggleLike = async () => {
-        if (!currentTrack || isLiking) return;
-
-        try {
-            setIsLiking(true);
-            const newLikedState = await trackService.toggleLike(
-                currentTrack.id,
-                {
-                    name: currentTrack.name,
-                    artists: currentTrack.artists.map((a) => a.name),
-                    preview_url: currentTrack.preview_url || "",
-                },
-            );
-            setIsLiked(newLikedState);
-        } catch (error) {
-            console.error("Error toggling like:", error);
-        } finally {
-            setIsLiking(false);
-        }
-    };
 
     if (!currentTrack) return null;
 
@@ -125,8 +100,7 @@ export default function PlayerScreen() {
                         Đang phát:
                     </Text>
                     <Text className="text-white text-base font-semibold">
-                        &quot;{currentTrack.name}&quot; -{" "}
-                        {currentTrack.artists.map((a) => a.name).join(", ")}
+                        &quot;{currentTrack.name}&quot; - {artistNames}
                     </Text>
                 </View>
 
@@ -139,57 +113,7 @@ export default function PlayerScreen() {
                         data={queue}
                         keyExtractor={(item) => item.id}
                         renderItem={({ item }) => (
-                            <View className="flex-row items-center px-4 py-3">
-                                <Ionicons
-                                    name="reorder-two"
-                                    size={20}
-                                    color="#666"
-                                    className="mr-3"
-                                />
-                                <Image
-                                    source={{ uri: item.album.images[0]?.url }}
-                                    className="w-12 h-12 rounded mr-3"
-                                />
-                                <View className="flex-1">
-                                    <Text
-                                        className="text-white font-semibold"
-                                        numberOfLines={1}
-                                    >
-                                        {item.name}
-                                    </Text>
-                                    <Text
-                                        className="text-gray-400 text-sm"
-                                        numberOfLines={1}
-                                    >
-                                        {item.artists
-                                            .map((a) => a.name)
-                                            .join(", ")}
-                                    </Text>
-                                </View>
-                                <View className="flex-row items-center space-x-3">
-                                    <Ionicons
-                                        name="bar-chart"
-                                        size={20}
-                                        color="#1DB954"
-                                    />
-                                    <TouchableOpacity>
-                                        <Ionicons
-                                            name="checkmark-circle"
-                                            size={20}
-                                            color="white"
-                                        />
-                                    </TouchableOpacity>
-                                    <TouchableOpacity
-                                        onPress={() => removeFromQueue(item.id)}
-                                    >
-                                        <Ionicons
-                                            name="ellipsis-vertical"
-                                            size={20}
-                                            color="#999"
-                                        />
-                                    </TouchableOpacity>
-                                </View>
-                            </View>
+                            <QueueItem item={item} onRemove={removeFromQueue} />
                         )}
                         ListEmptyComponent={
                             <View className="items-center py-12">
@@ -215,38 +139,7 @@ export default function PlayerScreen() {
                             </View>
                         </View>
                         {[1, 2, 3].map((i) => (
-                            <View
-                                key={i}
-                                className="flex-row items-center py-2"
-                            >
-                                <Image
-                                    source={{
-                                        uri: "https://via.placeholder.com/48",
-                                    }}
-                                    className="w-12 h-12 rounded mr-3"
-                                />
-                                <View className="flex-1">
-                                    <Text
-                                        className="text-white"
-                                        numberOfLines={1}
-                                    >
-                                        Track {i}
-                                    </Text>
-                                    <Text
-                                        className="text-gray-400 text-sm"
-                                        numberOfLines={1}
-                                    >
-                                        Artist {i}
-                                    </Text>
-                                </View>
-                                <TouchableOpacity>
-                                    <Ionicons
-                                        name="ellipsis-vertical"
-                                        size={20}
-                                        color="#999"
-                                    />
-                                </TouchableOpacity>
-                            </View>
+                            <RecommendedTrack key={i} index={i} />
                         ))}
                     </View>
                 </View>
@@ -282,10 +175,7 @@ export default function PlayerScreen() {
                     <View className="w-full aspect-square overflow-hidden">
                         <FlatList
                             ref={flatListRef}
-                            data={[
-                                { key: "album", type: "album" },
-                                { key: "lyrics", type: "lyrics" },
-                            ]}
+                            data={ALBUM_LYRICS_DATA}
                             horizontal
                             pagingEnabled
                             snapToInterval={SCREEN_WIDTH}
@@ -367,21 +257,26 @@ export default function PlayerScreen() {
                                 {currentTrack.name}
                             </Text>
                             <Text className="text-white/70 text-base">
-                                {currentTrack.artists
-                                    .map((a) => a.name)
-                                    .join(", ")}
+                                {artistNames}
                             </Text>
                         </View>
 
                         <View className="flex-row space-x-4">
                             <TouchableOpacity
-                                onPress={handleToggleLike}
-                                disabled={isLiking}
+                                onPress={() => toggleLike(currentTrack)}
                             >
                                 <Ionicons
-                                    name={isLiked ? "heart" : "heart-outline"}
+                                    name={
+                                        isLiked(currentTrack.id)
+                                            ? "heart"
+                                            : "heart-outline"
+                                    }
                                     size={26}
-                                    color={isLiked ? "#1DB954" : "white"}
+                                    color={
+                                        isLiked(currentTrack.id)
+                                            ? "#EF4444"
+                                            : "white"
+                                    }
                                 />
                             </TouchableOpacity>
                             <TouchableOpacity>
@@ -510,9 +405,7 @@ export default function PlayerScreen() {
                                     className="text-gray-400 text-sm"
                                     numberOfLines={1}
                                 >
-                                    {queue[0].artists
-                                        .map((a) => a.name)
-                                        .join(", ")}
+                                    {nextTrackArtists}
                                 </Text>
                             </View>
                         </View>
