@@ -6,6 +6,7 @@ import {
     ActivityIndicator,
     Alert,
     Image,
+    Modal,
     Platform,
     ScrollView,
     Text,
@@ -14,6 +15,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { AddSongModal } from "@/components/playlist/AddSongModal";
 import { PlaylistFormModal } from "@/components/playlist/PlaylistFormModal";
 import SongItem from "@/components/song/songItem";
 import TrackMenuModal from "@/components/song/TrackMenuModal";
@@ -32,12 +34,13 @@ export default function PlaylistDetailScreen() {
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [isUserPlaylist, setIsUserPlaylist] = useState(false);
-    const [isDeleting, setIsDeleting] = useState(false);
     const [isFollowing, setIsFollowing] = useState(false);
     const [isFollowLoading, setIsFollowLoading] = useState(false);
     const [selectedTrack, setSelectedTrack] = useState<any>(null);
     const [menuVisible, setMenuVisible] = useState(false);
     const [showEditModal, setShowEditModal] = useState(false);
+    const [showAddSongModal, setShowAddSongModal] = useState(false);
+    const [showPlaylistMenu, setShowPlaylistMenu] = useState(false);
     const [playlistName, setPlaylistName] = useState(albumTitle as string);
 
     const isValidPlaylistId = useMemo(() => {
@@ -61,10 +64,7 @@ export default function PlaylistDetailScreen() {
 
         const isOwner = currentUserId === ownerId;
         setIsUserPlaylist(isOwner);
-
         setPlaylistName(playlistData.name);
-
-        // Chỉ set follow status nếu không phải owner
         setIsFollowing(isOwner ? false : followStatus);
 
         if (playlistData.songs?.length) {
@@ -159,36 +159,8 @@ export default function PlaylistDetailScreen() {
         fetchPlaylistSongs();
     }, [fetchPlaylistSongs]);
 
-    const handleDeletePlaylist = useCallback(() => {
-        Alert.alert(
-            "Xóa Playlist",
-            `Bạn có chắc muốn xóa "${playlistName}"? Hành động này không thể hoàn tác.`,
-            [
-                { text: "Hủy", style: "cancel" },
-                {
-                    text: "Xóa",
-                    style: "destructive",
-                    onPress: async () => {
-                        try {
-                            setIsDeleting(true);
-                            await playlistService.deletePlaylist(
-                                playlistId as string,
-                            );
-                            Alert.alert("Thành công", "Playlist đã được xóa", [
-                                { text: "OK", onPress: () => router.back() },
-                            ]);
-                        } catch {
-                            Alert.alert("Lỗi", "Không thể xóa playlist");
-                        } finally {
-                            setIsDeleting(false);
-                        }
-                    },
-                },
-            ],
-        );
-    }, [playlistId, playlistName]);
-
     const handleEditPlaylist = useCallback(() => {
+        setShowPlaylistMenu(false);
         if (!isUserPlaylist) {
             Alert.alert(
                 "Không thể chỉnh sửa",
@@ -199,10 +171,19 @@ export default function PlaylistDetailScreen() {
         setShowEditModal(true);
     }, [isUserPlaylist]);
 
+    const handleSharePlaylist = useCallback(() => {
+        setShowPlaylistMenu(false);
+        Alert.alert("Chia sẻ", "Chức năng chia sẻ đang được phát triển");
+    }, []);
+
     const handlePlaylistUpdated = useCallback(() => {
-        // Reload playlist data sau khi cập nhật
         fetchPlaylistSongs();
         setShowEditModal(false);
+    }, [fetchPlaylistSongs]);
+
+    const handleAddSongSuccess = useCallback(() => {
+        fetchPlaylistSongs();
+        setShowAddSongModal(false);
     }, [fetchPlaylistSongs]);
 
     const handleFollowToggle = useCallback(async () => {
@@ -325,6 +306,7 @@ export default function PlaylistDetailScreen() {
             style={{ flex: 1, backgroundColor: "#000" }}
             edges={["bottom", "top"]}
         >
+            {/* Banner */}
             <View>
                 <View style={{ position: "relative" }}>
                     <Image
@@ -404,54 +386,7 @@ export default function PlaylistDetailScreen() {
                             gap: 6,
                         }}
                     >
-                        {isUserPlaylist ? (
-                            <>
-                                <TouchableOpacity
-                                    onPress={handleEditPlaylist}
-                                    style={{
-                                        backgroundColor:
-                                            "rgba(29, 185, 84, 0.1)",
-                                        borderRadius: 20,
-                                        paddingHorizontal: 12,
-                                        paddingVertical: 6,
-                                        marginRight: 8,
-                                    }}
-                                >
-                                    <View
-                                        style={{
-                                            flexDirection: "row",
-                                            alignItems: "center",
-                                            gap: 6,
-                                        }}
-                                    >
-                                        <Ionicons
-                                            name="create-outline"
-                                            size={18}
-                                            color="#1DB954"
-                                        />
-                                        <Text
-                                            style={{
-                                                color: "#1DB954",
-                                                fontSize: 14,
-                                                fontWeight: "600",
-                                            }}
-                                        >
-                                            Chỉnh sửa
-                                        </Text>
-                                    </View>
-                                </TouchableOpacity>
-                                <TouchableOpacity
-                                    onPress={handleDeletePlaylist}
-                                    disabled={isDeleting}
-                                >
-                                    <Ionicons
-                                        name="trash-outline"
-                                        size={28}
-                                        color={isDeleting ? "#666" : "#ef4444"}
-                                    />
-                                </TouchableOpacity>
-                            </>
-                        ) : (
+                        {!isUserPlaylist && (
                             <TouchableOpacity
                                 onPress={handleFollowToggle}
                                 disabled={isFollowLoading}
@@ -466,7 +401,9 @@ export default function PlaylistDetailScreen() {
                             </TouchableOpacity>
                         )}
 
-                        <TouchableOpacity>
+                        <TouchableOpacity
+                            onPress={() => setShowPlaylistMenu(true)}
+                        >
                             <Ionicons
                                 name="ellipsis-vertical"
                                 size={28}
@@ -506,20 +443,252 @@ export default function PlaylistDetailScreen() {
                                     ? "Chưa có bài hát nào"
                                     : "Không tìm thấy bài hát"}
                             </Text>
+
+                            {isUserPlaylist && (
+                                <TouchableOpacity
+                                    onPress={() => setShowAddSongModal(true)}
+                                    style={{
+                                        marginTop: 20,
+                                        backgroundColor: "#1DB954",
+                                        paddingHorizontal: 24,
+                                        paddingVertical: 12,
+                                        borderRadius: 24,
+                                        flexDirection: "row",
+                                        alignItems: "center",
+                                    }}
+                                >
+                                    <Ionicons
+                                        name="add"
+                                        size={20}
+                                        color="white"
+                                    />
+                                    <Text
+                                        style={{
+                                            color: "white",
+                                            fontSize: 15,
+                                            fontWeight: "700",
+                                            marginLeft: 6,
+                                        }}
+                                    >
+                                        Thêm bài hát
+                                    </Text>
+                                </TouchableOpacity>
+                            )}
                         </View>
                     ) : (
-                        albumSongs.map((song) => (
-                            <SongItem
-                                key={song.id}
-                                item={song}
-                                onMenuPress={() => handleSongMenuPress(song)}
-                            />
-                        ))
+                        <>
+                            {isUserPlaylist && (
+                                <TouchableOpacity
+                                    onPress={() => setShowAddSongModal(true)}
+                                    style={{
+                                        flexDirection: "row",
+                                        alignItems: "center",
+                                        padding: 16,
+                                        marginHorizontal: 16,
+                                        marginBottom: 12,
+                                        backgroundColor:
+                                            "rgba(29, 185, 84, 0.1)",
+                                        borderRadius: 8,
+                                        borderWidth: 1,
+                                        borderColor: "rgba(29, 185, 84, 0.3)",
+                                        borderStyle: "dashed",
+                                    }}
+                                >
+                                    <View
+                                        style={{
+                                            width: 40,
+                                            height: 40,
+                                            backgroundColor: "#1DB954",
+                                            borderRadius: 20,
+                                            justifyContent: "center",
+                                            alignItems: "center",
+                                            marginRight: 12,
+                                        }}
+                                    >
+                                        <Ionicons
+                                            name="add"
+                                            size={24}
+                                            color="white"
+                                        />
+                                    </View>
+                                    <Text
+                                        style={{
+                                            color: "#1DB954",
+                                            fontSize: 16,
+                                            fontWeight: "700",
+                                        }}
+                                    >
+                                        Thêm bài hát vào playlist
+                                    </Text>
+                                </TouchableOpacity>
+                            )}
+
+                            {albumSongs.map((song) => (
+                                <SongItem
+                                    key={song.id}
+                                    item={song}
+                                    onMenuPress={() =>
+                                        handleSongMenuPress(song)
+                                    }
+                                />
+                            ))}
+                        </>
                     )}
                     <View style={{ height: 20 }} />
                 </ScrollView>
             </View>
 
+            {/* Playlist Menu Modal - RÚT GỌN */}
+            <Modal
+                visible={showPlaylistMenu}
+                transparent
+                animationType="fade"
+                onRequestClose={() => setShowPlaylistMenu(false)}
+            >
+                <TouchableOpacity
+                    activeOpacity={1}
+                    onPress={() => setShowPlaylistMenu(false)}
+                    style={{
+                        flex: 1,
+                        backgroundColor: "rgba(0,0,0,0.8)",
+                        justifyContent: "flex-end",
+                    }}
+                >
+                    <View
+                        style={{
+                            backgroundColor: "#1a1a1a",
+                            borderTopLeftRadius: 20,
+                            borderTopRightRadius: 20,
+                            paddingBottom: 40,
+                        }}
+                    >
+                        {/* Header */}
+                        <View
+                            style={{
+                                padding: 20,
+                                borderBottomWidth: 1,
+                                borderBottomColor: "#333",
+                            }}
+                        >
+                            <Text
+                                style={{
+                                    color: "white",
+                                    fontSize: 18,
+                                    fontWeight: "700",
+                                }}
+                            >
+                                Tùy chọn
+                            </Text>
+                        </View>
+
+                        {/* Menu Items */}
+                        <View style={{ paddingHorizontal: 12, paddingTop: 8 }}>
+                            {/* Chia sẻ */}
+                            <TouchableOpacity
+                                onPress={handleSharePlaylist}
+                                style={{
+                                    flexDirection: "row",
+                                    alignItems: "center",
+                                    padding: 16,
+                                    borderRadius: 8,
+                                }}
+                            >
+                                <View
+                                    style={{
+                                        width: 40,
+                                        height: 40,
+                                        backgroundColor:
+                                            "rgba(59, 130, 246, 0.2)",
+                                        borderRadius: 20,
+                                        justifyContent: "center",
+                                        alignItems: "center",
+                                        marginRight: 16,
+                                    }}
+                                >
+                                    <Ionicons
+                                        name="share-social"
+                                        size={20}
+                                        color="#3b82f6"
+                                    />
+                                </View>
+                                <Text
+                                    style={{
+                                        color: "white",
+                                        fontSize: 16,
+                                        fontWeight: "600",
+                                    }}
+                                >
+                                    Chia sẻ
+                                </Text>
+                            </TouchableOpacity>
+
+                            {isUserPlaylist && (
+                                <TouchableOpacity
+                                    onPress={handleEditPlaylist}
+                                    style={{
+                                        flexDirection: "row",
+                                        alignItems: "center",
+                                        padding: 16,
+                                        borderRadius: 8,
+                                    }}
+                                >
+                                    <View
+                                        style={{
+                                            width: 40,
+                                            height: 40,
+                                            backgroundColor:
+                                                "rgba(29, 185, 84, 0.2)",
+                                            borderRadius: 20,
+                                            justifyContent: "center",
+                                            alignItems: "center",
+                                            marginRight: 16,
+                                        }}
+                                    >
+                                        <Ionicons
+                                            name="create-outline"
+                                            size={20}
+                                            color="#1DB954"
+                                        />
+                                    </View>
+                                    <Text
+                                        style={{
+                                            color: "white",
+                                            fontSize: 16,
+                                            fontWeight: "600",
+                                        }}
+                                    >
+                                        Chỉnh sửa
+                                    </Text>
+                                </TouchableOpacity>
+                            )}
+
+                            {/* Nút Đóng */}
+                            <TouchableOpacity
+                                onPress={() => setShowPlaylistMenu(false)}
+                                style={{
+                                    marginTop: 8,
+                                    padding: 16,
+                                    backgroundColor: "#333",
+                                    borderRadius: 8,
+                                    alignItems: "center",
+                                }}
+                            >
+                                <Text
+                                    style={{
+                                        color: "white",
+                                        fontSize: 16,
+                                        fontWeight: "600",
+                                    }}
+                                >
+                                    Đóng
+                                </Text>
+                            </TouchableOpacity>
+                        </View>
+                    </View>
+                </TouchableOpacity>
+            </Modal>
+
+            {/* Track Menu Modal */}
             <TrackMenuModal
                 visible={menuVisible}
                 track={selectedTrack}
@@ -532,8 +701,17 @@ export default function PlaylistDetailScreen() {
                 mode="edit"
                 playlistId={playlistId as string}
                 playlistName={playlistName}
+                playlistImage={image as string}
                 onClose={() => setShowEditModal(false)}
                 onSuccess={handlePlaylistUpdated}
+            />
+
+            {/* Modal Thêm Bài Hát */}
+            <AddSongModal
+                visible={showAddSongModal}
+                playlistId={playlistId as string}
+                onClose={() => setShowAddSongModal(false)}
+                onSuccess={handleAddSongSuccess}
             />
 
             <View style={{ height: 40 }} />
