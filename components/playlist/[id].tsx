@@ -159,6 +159,34 @@ export default function PlaylistDetailScreen() {
         fetchPlaylistSongs();
     }, [fetchPlaylistSongs]);
 
+    useEffect(() => {
+        if (!playlistId || Array.isArray(playlistId)) return;
+
+        const currentPlaylistId = playlistId as string;
+
+        const checkFollowStatus = async () => {
+            if (!isUserPlaylist) {
+                const status =
+                    await playlistService.checkFollowStatus(currentPlaylistId);
+                setIsFollowing(status);
+            }
+        };
+
+        checkFollowStatus();
+
+        const unsubscribe = playlistService.addFollowChangeListener(
+            (changedPlaylistId, newStatus) => {
+                if (changedPlaylistId === currentPlaylistId) {
+                    setIsFollowing(newStatus);
+                }
+            },
+        );
+
+        return () => {
+            unsubscribe();
+        };
+    }, [playlistId, isUserPlaylist]);
+
     const handleEditPlaylist = useCallback(() => {
         setShowPlaylistMenu(false);
         if (!isUserPlaylist) {
@@ -411,12 +439,8 @@ export default function PlaylistDetailScreen() {
                             />
                         </TouchableOpacity>
 
-                        <TouchableOpacity>
-                            <Ionicons
-                                name="play-circle-sharp"
-                                size={48}
-                                color="#1DB954"
-                            />
+                        <TouchableOpacity className="bg-[#1DB954] rounded-full p-3">
+                            <Ionicons name="play" size={22} color="white" />
                         </TouchableOpacity>
                     </View>
                 </View>

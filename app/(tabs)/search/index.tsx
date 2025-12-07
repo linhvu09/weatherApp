@@ -607,7 +607,7 @@ export default function SearchScreen() {
 
                 {/* TRENDING */}
                 {query.trim().length === 0 && !focused && (
-                    <View className="mt-10">
+                    <View className="mt-5">
                         <Text className="text-white text-lg font-semibold mb-3">
                             🔥 Đề xuất
                         </Text>
@@ -660,7 +660,7 @@ export default function SearchScreen() {
 
                 {/* BROWSE */}
                 {query.trim().length === 0 && !focused && (
-                    <View className="mt-8 mb-10">
+                    <View className="mt-5 mb-10">
                         <Text className="text-white text-lg font-semibold mb-3">
                             Browse
                         </Text>

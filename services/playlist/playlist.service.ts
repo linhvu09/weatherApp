@@ -34,6 +34,13 @@ const getFollowedPlaylistsKey = async (): Promise<string> => {
     return `followedPlaylists_${userId}`;
 };
 
+type FollowChangeListener = (playlistId: string, isFollowing: boolean) => void;
+const followListeners: FollowChangeListener[] = [];
+
+const notifyFollowChange = (playlistId: string, isFollowing: boolean) => {
+    followListeners.forEach((listener) => listener(playlistId, isFollowing));
+};
+
 const mapToSimplifiedTrack = (
     trackItem: PlaylistTrackItem,
     index: number,
@@ -51,6 +58,16 @@ const mapToSimplifiedTrack = (
 };
 
 class PlaylistService {
+    addFollowChangeListener(listener: FollowChangeListener): () => void {
+        followListeners.push(listener);
+        return () => {
+            const index = followListeners.indexOf(listener);
+            if (index > -1) {
+                followListeners.splice(index, 1);
+            }
+        };
+    }
+
     async getPlaylistTracksWithTotal(
         playlistId: string,
         limit?: number,
@@ -213,6 +230,8 @@ class PlaylistService {
                 await getFollowedPlaylistsKey(),
                 JSON.stringify([newPlaylist, ...playlists]),
             );
+
+            notifyFollowChange(playlistId, true);
         } catch (err) {
             console.error("followPlaylist error:", err);
             throw err;
@@ -227,6 +246,8 @@ class PlaylistService {
                 await getFollowedPlaylistsKey(),
                 JSON.stringify(updated),
             );
+
+            notifyFollowChange(playlistId, false);
         } catch (err) {
             console.error("unfollowPlaylist error:", err);
             throw err;

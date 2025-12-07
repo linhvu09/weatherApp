@@ -1,14 +1,21 @@
+import TrackMenuModal from "@/components/song/TrackMenuModal";
 import { recommendedPlaylistIdsByCategory } from "@/data/recommendedPlaylistIds";
+import { authService } from "@/services/auth/auth.service";
 import { playlistService } from "@/services/playlist/playlist.service";
+import { Ionicons } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { Heart, MoreVertical, Play } from "lucide-react-native";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
     ActivityIndicator,
+    Alert,
     Dimensions,
     Image,
     ImageSourcePropType,
+    Modal,
+    Platform,
     ScrollView,
     Text,
     TouchableOpacity,
@@ -40,18 +47,17 @@ interface SongItemProps {
     artist: string;
     imageSource: { uri: string } | ImageSourcePropType;
     onPress?: () => void;
+    onMenuPress?: () => void;
 }
 
 const SCREEN_WIDTH = Dimensions.get("window").width;
 
-/* ---------------------------------------------------
-   SONG ITEM — giữ nguyên logic
---------------------------------------------------- */
 const SongItem = React.memo(function SongItem({
     title,
     artist,
     imageSource,
     onPress,
+    onMenuPress,
 }: SongItemProps) {
     return (
         <TouchableOpacity
@@ -78,22 +84,30 @@ const SongItem = React.memo(function SongItem({
                 </View>
             </View>
 
-            <TouchableOpacity className="p-2 ml-2">
+            <TouchableOpacity className="p-2 ml-2" onPress={onMenuPress}>
                 <MoreVertical size={20} color="#9ca3af" />
             </TouchableOpacity>
         </TouchableOpacity>
     );
 });
 
-/* ---------------------------------------------------
-   PLAYLIST CARD — tối ưu render
---------------------------------------------------- */
 const PlaylistCard = React.memo(function PlaylistCard({
     playlistData,
     category,
+    onSongMenuPress,
+    onFollowToggle,
+    onPlaylistMenuPress,
+    isFollowing,
 }: {
     playlistData: APIBasedPlaylistInfo;
     category: string;
+    onSongMenuPress: (song: APIBasedSong) => void;
+    onFollowToggle: (
+        playlistId: string,
+        playlistData: { name: string; imageUrl: string },
+    ) => void;
+    onPlaylistMenuPress: (playlistId: string) => void;
+    isFollowing: boolean;
 }) {
     const router = useRouter();
 
@@ -107,7 +121,7 @@ const PlaylistCard = React.memo(function PlaylistCard({
                 playlistId: playlistData.playlistId,
             },
         });
-    }, [playlistData, category]);
+    }, [router, playlistData, category]);
 
     const tracksToShow = useMemo(
         () => playlistData.tracks.slice(0, 4),
@@ -135,7 +149,6 @@ const PlaylistCard = React.memo(function PlaylistCard({
             }}
         >
             <View className="flex-col justify-between">
-                {/* HEADER */}
                 <View className="flex-row items-start justify-between mb-5">
                     <Image
                         source={playlistImage}
@@ -158,11 +171,45 @@ const PlaylistCard = React.memo(function PlaylistCard({
                                 </Text>
 
                                 <View className="flex-row items-center">
-                                    <TouchableOpacity className="p-2">
-                                        <Heart size={20} color="#9ca3af" />
+                                    <TouchableOpacity
+                                        className="p-2"
+                                        onPress={() =>
+                                            onFollowToggle(
+                                                playlistData.playlistId,
+                                                {
+                                                    name:
+                                                        playlistData.title ||
+                                                        "",
+                                                    imageUrl:
+                                                        playlistData.imageUrl ||
+                                                        "",
+                                                },
+                                            )
+                                        }
+                                    >
+                                        <Heart
+                                            size={20}
+                                            color={
+                                                isFollowing
+                                                    ? "#1DB954"
+                                                    : "#9ca3af"
+                                            }
+                                            fill={
+                                                isFollowing
+                                                    ? "#1DB954"
+                                                    : "transparent"
+                                            }
+                                        />
                                     </TouchableOpacity>
 
-                                    <TouchableOpacity className="p-2 ml-1">
+                                    <TouchableOpacity
+                                        className="p-2 ml-1"
+                                        onPress={() =>
+                                            onPlaylistMenuPress(
+                                                playlistData.playlistId,
+                                            )
+                                        }
+                                    >
                                         <MoreVertical
                                             size={20}
                                             color="#9ca3af"
@@ -178,7 +225,6 @@ const PlaylistCard = React.memo(function PlaylistCard({
                     </View>
                 </View>
 
-                {/* LIST SONGS */}
                 <View className="mt-1">
                     {tracksToShow.map((song) => (
                         <SongItem
@@ -190,6 +236,7 @@ const PlaylistCard = React.memo(function PlaylistCard({
                                     song.imageUrl ||
                                     "https://via.placeholder.com/100",
                             }}
+                            onMenuPress={() => onSongMenuPress(song)}
                         />
                     ))}
 
@@ -198,7 +245,6 @@ const PlaylistCard = React.memo(function PlaylistCard({
                     ))}
                 </View>
 
-                {/* BUTTON */}
                 <TouchableOpacity
                     className="mt-5 self-end bg-white px-5 py-2 rounded-full"
                     onPress={handleSeeAll}
@@ -210,15 +256,23 @@ const PlaylistCard = React.memo(function PlaylistCard({
     );
 });
 
-/* ---------------------------------------------------
-   HORIZONTAL LIST
---------------------------------------------------- */
 const HorizontalPlaylistList = React.memo(function HorizontalPlaylistList({
     data,
     category,
+    onSongMenuPress,
+    onFollowToggle,
+    onPlaylistMenuPress,
+    followedPlaylists,
 }: {
     data: APIBasedPlaylistInfo[];
     category: string;
+    onSongMenuPress: (song: APIBasedSong) => void;
+    onFollowToggle: (
+        playlistId: string,
+        playlistData: { name: string; imageUrl: string },
+    ) => void;
+    onPlaylistMenuPress: (playlistId: string) => void;
+    followedPlaylists: Set<string>;
 }) {
     return (
         <View className="mb-6">
@@ -232,6 +286,10 @@ const HorizontalPlaylistList = React.memo(function HorizontalPlaylistList({
                         key={item.playlistId}
                         playlistData={item}
                         category={category}
+                        onSongMenuPress={onSongMenuPress}
+                        onFollowToggle={onFollowToggle}
+                        onPlaylistMenuPress={onPlaylistMenuPress}
+                        isFollowing={followedPlaylists.has(item.playlistId)}
                     />
                 ))}
             </ScrollView>
@@ -239,12 +297,116 @@ const HorizontalPlaylistList = React.memo(function HorizontalPlaylistList({
     );
 });
 
-/* ---------------------------------------------------
-   MAIN SCREEN
---------------------------------------------------- */
 export default function RecommendedSongs({ category }: RecommendedSongsProps) {
     const [playlists, setPlaylists] = useState<APIBasedPlaylistInfo[]>([]);
     const [loading, setLoading] = useState(true);
+    const [followedPlaylists, setFollowedPlaylists] = useState<Set<string>>(
+        new Set(),
+    );
+    const [selectedTrack, setSelectedTrack] = useState<any>(null);
+    const [menuVisible, setMenuVisible] = useState(false);
+    const [showPlaylistMenu, setShowPlaylistMenu] = useState(false);
+    const [selectedPlaylistId, setSelectedPlaylistId] = useState<string>("");
+
+    useEffect(() => {
+        const loadFollowStatus = async () => {
+            const followedSet = new Set<string>();
+            for (const playlist of playlists) {
+                const status = await playlistService.checkFollowStatus(
+                    playlist.playlistId,
+                );
+                if (status) {
+                    followedSet.add(playlist.playlistId);
+                }
+            }
+            setFollowedPlaylists(followedSet);
+        };
+
+        if (playlists.length > 0) {
+            loadFollowStatus();
+        }
+
+        const unsubscribe = playlistService.addFollowChangeListener(
+            (changedPlaylistId, newStatus) => {
+                setFollowedPlaylists((prev) => {
+                    const newSet = new Set(prev);
+                    if (newStatus) {
+                        newSet.add(changedPlaylistId);
+                    } else {
+                        newSet.delete(changedPlaylistId);
+                    }
+                    return newSet;
+                });
+            },
+        );
+
+        return () => {
+            unsubscribe();
+        };
+    }, [playlists]);
+
+    const handleSongMenuPress = useCallback((song: APIBasedSong) => {
+        setSelectedTrack({
+            id: song.id,
+            name: song.title,
+            artists: [{ name: song.artistName }],
+            album: { images: [{ url: song.imageUrl }] },
+            duration_ms: song.duration,
+        });
+        setMenuVisible(true);
+    }, []);
+
+    const handleFollowToggle = useCallback(
+        async (
+            playlistId: string,
+            playlistData: { name: string; imageUrl: string },
+        ) => {
+            try {
+                const userId = await authService.getCurrentUserId();
+
+                if (!userId) {
+                    Alert.alert(
+                        "Yêu cầu đăng nhập",
+                        "Bạn cần đăng nhập để theo dõi playlist này",
+                    );
+                    return;
+                }
+
+                const newStatus = await playlistService.toggleFollow(
+                    playlistId,
+                    playlistData,
+                );
+
+                setFollowedPlaylists((prev) => {
+                    const newSet = new Set(prev);
+                    if (newStatus) {
+                        newSet.add(playlistId);
+                    } else {
+                        newSet.delete(playlistId);
+                    }
+                    return newSet;
+                });
+
+                if (newStatus && Platform.OS === "ios") {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                }
+            } catch (error) {
+                console.error("Follow error:", error);
+                Alert.alert("Lỗi", "Có lỗi xảy ra khi thực hiện thao tác");
+            }
+        },
+        [],
+    );
+
+    const handlePlaylistMenuPress = useCallback((playlistId: string) => {
+        setSelectedPlaylistId(playlistId);
+        setShowPlaylistMenu(true);
+    }, []);
+
+    const handleSharePlaylist = useCallback(() => {
+        setShowPlaylistMenu(false);
+        Alert.alert("Chia sẻ", "Chức năng chia sẻ đang được phát triển");
+    }, []);
 
     useEffect(() => {
         const playlistIds = recommendedPlaylistIdsByCategory[category] || [];
@@ -318,12 +480,135 @@ export default function RecommendedSongs({ category }: RecommendedSongsProps) {
     }
 
     return (
-        <ScrollView className="flex-1 pt-6 pl-2">
-            <Text className="text-3xl text-gray-200 mb-6 px-4">
-                Gợi ý cho bạn
-            </Text>
+        <>
+            <ScrollView className="flex-1 pt-6 pl-2">
+                <Text
+                    className="text-white font-extrabold mb-6 px-4"
+                    style={{ fontSize: 24 }}
+                >
+                    Gợi ý cho bạn
+                </Text>
 
-            <HorizontalPlaylistList data={playlists} category={category} />
-        </ScrollView>
+                <HorizontalPlaylistList
+                    data={playlists}
+                    category={category}
+                    onSongMenuPress={handleSongMenuPress}
+                    onFollowToggle={handleFollowToggle}
+                    onPlaylistMenuPress={handlePlaylistMenuPress}
+                    followedPlaylists={followedPlaylists}
+                />
+            </ScrollView>
+
+            <TrackMenuModal
+                visible={menuVisible}
+                track={selectedTrack}
+                onClose={() => setMenuVisible(false)}
+            />
+
+            <Modal
+                visible={showPlaylistMenu}
+                transparent
+                animationType="fade"
+                onRequestClose={() => setShowPlaylistMenu(false)}
+            >
+                <TouchableOpacity
+                    activeOpacity={1}
+                    onPress={() => setShowPlaylistMenu(false)}
+                    style={{
+                        flex: 1,
+                        backgroundColor: "rgba(0,0,0,0.8)",
+                        justifyContent: "flex-end",
+                    }}
+                >
+                    <View
+                        style={{
+                            backgroundColor: "#1a1a1a",
+                            borderTopLeftRadius: 20,
+                            borderTopRightRadius: 20,
+                            paddingBottom: 40,
+                        }}
+                    >
+                        <View
+                            style={{
+                                padding: 20,
+                                borderBottomWidth: 1,
+                                borderBottomColor: "#333",
+                            }}
+                        >
+                            <Text
+                                style={{
+                                    color: "white",
+                                    fontSize: 18,
+                                    fontWeight: "700",
+                                }}
+                            >
+                                Tùy chọn
+                            </Text>
+                        </View>
+
+                        <View style={{ paddingHorizontal: 12, paddingTop: 8 }}>
+                            <TouchableOpacity
+                                onPress={handleSharePlaylist}
+                                style={{
+                                    flexDirection: "row",
+                                    alignItems: "center",
+                                    padding: 16,
+                                    borderRadius: 8,
+                                }}
+                            >
+                                <View
+                                    style={{
+                                        width: 40,
+                                        height: 40,
+                                        backgroundColor:
+                                            "rgba(59, 130, 246, 0.2)",
+                                        borderRadius: 20,
+                                        justifyContent: "center",
+                                        alignItems: "center",
+                                        marginRight: 16,
+                                    }}
+                                >
+                                    <Ionicons
+                                        name="share-social"
+                                        size={20}
+                                        color="#3b82f6"
+                                    />
+                                </View>
+                                <Text
+                                    style={{
+                                        color: "white",
+                                        fontSize: 16,
+                                        fontWeight: "600",
+                                    }}
+                                >
+                                    Chia sẻ
+                                </Text>
+                            </TouchableOpacity>
+
+                            <TouchableOpacity
+                                onPress={() => setShowPlaylistMenu(false)}
+                                style={{
+                                    marginTop: 8,
+                                    padding: 16,
+                                    backgroundColor: "#333",
+                                    borderRadius: 8,
+                                    alignItems: "center",
+                                }}
+                            >
+                                <Text
+                                    style={{
+                                        color: "white",
+                                        fontSize: 16,
+                                        fontWeight: "600",
+                                    }}
+                                >
+                                    Đóng
+                                </Text>
+                            </TouchableOpacity>
+                        </View>
+                    </View>
+                </TouchableOpacity>
+            </Modal>
+        </>
     );
 }
