@@ -103,7 +103,7 @@ export default function SongDetailScreen() {
     }, []);
 
     return (
-        <SafeAreaView className="flex-1 bg-[#080808]" edges={["bottom"]}>
+        <SafeAreaView className="flex-1 bg-[#080808]" edges={["bottom", "top"]}>
             <View className="px-4 py-3">
                 <TouchableOpacity
                     onPress={() => router.back()}
@@ -146,7 +146,7 @@ export default function SongDetailScreen() {
                             />
                         ))}
 
-                        <View className="h-5" />
+                        <View className="h-20" />
                     </ScrollView>
                 )}
             </View>

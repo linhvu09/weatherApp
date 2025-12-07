@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, usePathname, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
     Image,
@@ -23,6 +23,7 @@ export interface PlaylistData {
 
 export default function PlaylistListView({ onPressItem, onBack }: any) {
     const router = useRouter();
+    const pathname = usePathname();
     const insets = useSafeAreaInsets();
 
     const [ready, setReady] = useState(false);
@@ -50,8 +51,13 @@ export default function PlaylistListView({ onPressItem, onBack }: any) {
     const handlePressItem = (item: any) => {
         if (onPressItem) return onPressItem(item);
 
+        const isSearchTab = pathname.includes("/search/");
+        const playlistRoute = isSearchTab
+            ? `/(tabs)/search/playlist/${item.id}`
+            : `/(tabs)/home/playlist/${item.id}`;
+
         router.push({
-            pathname: `/(tabs)/home/playlist/${item.id}` as any,
+            pathname: playlistRoute as any,
             params: {
                 albumTitle: item.title,
                 subtitle: title || listSubtitle,
@@ -61,17 +67,50 @@ export default function PlaylistListView({ onPressItem, onBack }: any) {
         });
     };
 
-    const HEADER_HEIGHT = 80;
-    const HEADER_TOP_OFFSET = -45;
-
     return (
-        <View style={{ flex: 1 }}>
+        <View style={{ flex: 1, backgroundColor: "#080808" }}>
             <StatusBar translucent={false} />
+
+            <View
+                style={{
+                    paddingHorizontal: 16,
+                    paddingVertical: 12,
+                    paddingTop: insets.top + 8,
+                }}
+            >
+                <TouchableOpacity
+                    onPress={onBack ? onBack : () => router.back()}
+                    style={{
+                        position: "absolute",
+                        top: insets.top + 8,
+                        left: 8,
+                        zIndex: 10,
+                        backgroundColor: "rgba(0, 0, 0, 0.5)",
+                        borderRadius: 9999,
+                        padding: 8,
+                    }}
+                >
+                    <Ionicons name="arrow-back" size={24} color="white" />
+                </TouchableOpacity>
+
+                <Text
+                    style={{
+                        color: "white",
+                        fontSize: 24,
+                        fontWeight: "800",
+                        textAlign: "center",
+                        marginTop: 4,
+                    }}
+                    numberOfLines={1}
+                >
+                    {title}
+                </Text>
+            </View>
 
             <ScrollView
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={{
-                    paddingTop: HEADER_HEIGHT + insets.top + HEADER_TOP_OFFSET,
+                    paddingTop: 20,
                     paddingHorizontal: 16,
                     paddingBottom: 20,
                 }}
@@ -131,56 +170,8 @@ export default function PlaylistListView({ onPressItem, onBack }: any) {
                         ))}
                     </View>
                 ))}
+                <View className="h-20" />
             </ScrollView>
-
-            <View
-                style={{
-                    position: "absolute",
-                    top: insets.top,
-                    left: 0,
-                    right: 0,
-                    height: HEADER_HEIGHT,
-                    paddingHorizontal: 16,
-                    flexDirection: "row",
-                    alignItems: "center",
-                    marginTop: -55,
-                }}
-            >
-                <TouchableOpacity
-                    onPress={onBack ? onBack : () => router.back()}
-                    style={{}}
-                >
-                    <Ionicons name="arrow-back" size={24} color="white" />
-                </TouchableOpacity>
-
-                <View style={{ flex: 1, alignItems: "center" }}>
-                    <Text
-                        style={{
-                            color: "white",
-                            fontSize: 22,
-                            fontWeight: "800",
-                            textAlign: "center",
-                        }}
-                        numberOfLines={1}
-                    >
-                        {title}
-                    </Text>
-
-                    {listSubtitle && (
-                        <Text
-                            style={{
-                                color: "#9ca3af",
-                                fontSize: 14,
-                                marginTop: 2,
-                                textAlign: "center",
-                            }}
-                            numberOfLines={1}
-                        >
-                            {listSubtitle}
-                        </Text>
-                    )}
-                </View>
-            </View>
         </View>
     );
 }

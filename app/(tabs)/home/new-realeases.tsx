@@ -1,3 +1,4 @@
+import TrackMenuModal from "@/components/song/TrackMenuModal";
 import { playlistService } from "@/services/playlist/playlist.service";
 import { SimplifiedTrack } from "@/types/playlist";
 import { Ionicons } from "@expo/vector-icons";
@@ -20,7 +21,13 @@ const TRACK_CARD_WIDTH = 160;
 const CARD_TEXT_HEIGHT = 60;
 const CARD_HEIGHT = TRACK_CARD_WIDTH + CARD_TEXT_HEIGHT;
 
-export function HorizontalTrackCard({ item }: { item: SimplifiedTrack }) {
+export function HorizontalTrackCard({
+    item,
+    onMenuPress,
+}: {
+    item: SimplifiedTrack;
+    onMenuPress: (item: SimplifiedTrack) => void;
+}) {
     const imageUrl =
         item.imageUrl || "https://via.placeholder.com/160.png?text=No+Image";
     const artistName = item.artistName || "Unknown Artist";
@@ -123,9 +130,7 @@ export function HorizontalTrackCard({ item }: { item: SimplifiedTrack }) {
                         />
 
                         <TouchableOpacity
-                            onPress={() =>
-                                console.log("Open modal for", item.title)
-                            }
+                            onPress={() => onMenuPress(item)}
                             style={{
                                 position: "absolute",
                                 top: 6,
@@ -189,6 +194,8 @@ export default function NewReleases() {
     const router = useRouter();
     const [previewData, setPreviewData] = useState<SimplifiedTrack[]>([]);
     const [isLoading, setIsLoading] = useState(true);
+    const [selectedTrack, setSelectedTrack] = useState<any>(null);
+    const [menuVisible, setMenuVisible] = useState(false);
 
     useEffect(() => {
         const fetchPreview = async () => {
@@ -219,9 +226,20 @@ export default function NewReleases() {
         });
     };
 
+    const handleMenuPress = (song: SimplifiedTrack) => {
+        setSelectedTrack({
+            id: song.id,
+            name: song.title,
+            artists: [{ name: song.artistName }],
+            album: { images: [{ url: song.imageUrl }] },
+            duration_ms: song.duration,
+        });
+        setMenuVisible(true);
+    };
+
     const renderHorizontalTrack: ListRenderItem<SimplifiedTrack> = ({
         item,
-    }) => <HorizontalTrackCard item={item} />;
+    }) => <HorizontalTrackCard item={item} onMenuPress={handleMenuPress} />;
 
     return (
         <View style={{ paddingVertical: 16 }}>
@@ -269,6 +287,12 @@ export default function NewReleases() {
                     contentContainerStyle={{ paddingHorizontal: 15 }}
                 />
             )}
+
+            <TrackMenuModal
+                visible={menuVisible}
+                track={selectedTrack}
+                onClose={() => setMenuVisible(false)}
+            />
         </View>
     );
 }

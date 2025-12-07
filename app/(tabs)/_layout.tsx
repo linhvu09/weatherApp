@@ -53,7 +53,7 @@ export default function TabLayout() {
                         borderTopWidth: 0,
                         height: TAB_BAR_HEIGHT,
                         paddingBottom: TAB_BAR_PADDING_BOTTOM,
-                        paddingTop: 10,
+                        paddingTop: 2,
                         elevation: 0,
                     },
                     tabBarBackground: () => (

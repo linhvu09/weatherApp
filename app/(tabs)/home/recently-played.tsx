@@ -87,7 +87,7 @@ function PlaylistCard({ item }: { item: PlaylistItem }): React.JSX.Element {
             <View className="flex-row items-center flex-1">
                 <View
                     style={{ width: IMAGE_SIZE, height: IMAGE_SIZE }}
-                    className="rounded-md overflow-hidden mr-3 shadow-lg shadow-white/10"
+                    className="rounded-xl overflow-hidden mr-3 shadow-lg shadow-white/10"
                 >
                     <Image
                         source={item.image}
