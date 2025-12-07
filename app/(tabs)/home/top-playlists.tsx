@@ -120,11 +120,16 @@ export default function TopPlaylists() {
     }, []);
 
     const handleSeeAllPress = () => {
+        const playlistsWithSubtitle = playlists.map((p) => ({
+            ...p,
+            subtitle: "Playlist",
+        }));
+
         router.push({
             pathname: `/(tabs)/home/list/playlist-list-view` as any,
             params: {
-                title: "Playlists nổi bật",
-                playlists: JSON.stringify(playlists),
+                title: "Danh sách phát nổi bật",
+                playlists: JSON.stringify(playlistsWithSubtitle),
             },
         });
     };
@@ -136,7 +141,7 @@ export default function TopPlaylists() {
                     className="text-white"
                     style={{ fontSize: 24, fontWeight: "bold" }}
                 >
-                    Playlists nổi bật
+                    Danh sách phát nổi bật
                 </Text>
 
                 <TouchableOpacity

@@ -56,11 +56,15 @@ export default function PlaylistListView({ onPressItem, onBack }: any) {
             ? `/(tabs)/search/playlist/${item.id}`
             : `/(tabs)/home/playlist/${item.id}`;
 
+        const subtitle = item.artistName
+            ? `Từ ca sĩ bạn theo dõi • ${item.artistName}`
+            : title || listSubtitle;
+
         router.push({
             pathname: playlistRoute as any,
             params: {
                 albumTitle: item.title,
-                subtitle: title || listSubtitle,
+                subtitle: subtitle,
                 image: item.imageUrl,
                 playlistId: item.playlistId,
             },
@@ -154,18 +158,16 @@ export default function PlaylistListView({ onPressItem, onBack }: any) {
                                     {playlist.title}
                                 </Text>
 
-                                {playlist.subtitle && (
-                                    <Text
-                                        style={{
-                                            color: "#9ca3af",
-                                            fontSize: 14,
-                                            marginTop: 2,
-                                        }}
-                                        numberOfLines={1}
-                                    >
-                                        {playlist.subtitle}
-                                    </Text>
-                                )}
+                                <Text
+                                    style={{
+                                        color: "#9ca3af",
+                                        fontSize: 12,
+                                        marginTop: 4,
+                                    }}
+                                    numberOfLines={1}
+                                >
+                                    {playlist.subtitle || "Playlist"}
+                                </Text>
                             </TouchableOpacity>
                         ))}
                     </View>

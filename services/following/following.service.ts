@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { authService } from "../auth/auth.service";
+import { artistPlaylistsService } from "./artist-playlists.service";
 
 export interface FollowingArtist {
     id: string;
@@ -67,6 +68,11 @@ class FollowingService {
             const updatedArtists = [newArtist, ...artists];
             const key = await getFollowingArtistsKey();
             await AsyncStorage.setItem(key, JSON.stringify(updatedArtists));
+
+            await artistPlaylistsService.addPlaylistsForArtist(
+                artist.id,
+                artist.name,
+            );
         } catch (error) {
             console.error("Error following artist:", error);
             throw error;
@@ -79,6 +85,8 @@ class FollowingService {
             const updatedArtists = artists.filter((a) => a.id !== artistId);
             const key = await getFollowingArtistsKey();
             await AsyncStorage.setItem(key, JSON.stringify(updatedArtists));
+
+            await artistPlaylistsService.removePlaylistsForArtist(artistId);
         } catch (error) {
             console.error("Error unfollowing artist:", error);
             throw error;
@@ -110,6 +118,8 @@ class FollowingService {
         try {
             const key = await getFollowingArtistsKey();
             await AsyncStorage.removeItem(key);
+
+            await artistPlaylistsService.clearAllPlaylists();
         } catch (error) {
             console.error("Error clearing following artists:", error);
         }
