@@ -1,4 +1,5 @@
-import { RecentlyPlayedItem } from "@/components/library/recently-played-item";
+import SongItem from "@/components/song/songItem";
+import TrackMenuModal from "@/components/song/TrackMenuModal";
 import { usePlayer } from "@/contexts/PlayerContext";
 import { trackService } from "@/services";
 import type { Song } from "@/types/library";
@@ -7,14 +8,13 @@ import { Stack, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
     ActivityIndicator,
-    Modal,
     ScrollView,
     Text,
     TextInput,
     TouchableOpacity,
     View,
 } from "react-native";
-import Animated, { FadeIn, FadeInUp, FadeOut } from "react-native-reanimated";
+import Animated, { FadeInUp } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 type SortOption = "date" | "title" | "artist";
@@ -59,10 +59,31 @@ export default function LikedSongsScreen() {
         try {
             await trackService.unlikeSong(songId);
             setLikedSongs((prev) => prev.filter((song) => song.id !== songId));
-            setShowMenu(false);
         } catch (error: any) {
             console.error("Lỗi khi bỏ thích:", error);
         }
+    };
+
+    const convertToTracks = (songs: Song[]) => {
+        return songs.map((song) => ({
+            id: song.id,
+            name: song.title,
+            artists: [{ id: "1", name: song.artist }],
+            album: {
+                id: "1",
+                name: song.title,
+                images: [
+                    {
+                        url: song.coverUrl,
+                        height: 640,
+                        width: 640,
+                    },
+                ],
+            },
+            duration_ms: song.duration,
+            preview_url: song.preview_url,
+            uri: `spotify:track:${song.id}`,
+        }));
     };
 
     const handleSongPress = (song: Song) => {
@@ -283,10 +304,16 @@ export default function LikedSongsScreen() {
                                 .duration(300)
                                 .springify()}
                         >
-                            <RecentlyPlayedItem
-                                song={song}
+                            <SongItem
+                                item={{
+                                    id: song.id,
+                                    title: song.title,
+                                    artistName: song.artist,
+                                    imageUrl: song.coverUrl,
+                                    duration: song.duration,
+                                }}
                                 onPress={() => handleSongPress(song)}
-                                onMorePress={() => handleMorePress(song)}
+                                onMenuPress={() => handleMorePress(song)}
                             />
                         </Animated.View>
                     ))
@@ -295,108 +322,36 @@ export default function LikedSongsScreen() {
                 <View className="h-24" />
             </ScrollView>
 
-            {/* Bottom Sheet Menu */}
-            <Modal
+            {/* Track Menu Modal */}
+            <TrackMenuModal
                 visible={showMenu}
-                transparent
-                animationType="fade"
-                onRequestClose={() => setShowMenu(false)}
-            >
-                <TouchableOpacity
-                    activeOpacity={1}
-                    onPress={() => setShowMenu(false)}
-                    className="flex-1 bg-black/80"
-                >
-                    <View className="flex-1 justify-end">
-                        <Animated.View
-                            entering={FadeIn.duration(200)}
-                            exiting={FadeOut.duration(200)}
-                        >
-                            <TouchableOpacity
-                                activeOpacity={1}
-                                className="bg-neutral-900 rounded-t-3xl px-6 py-6"
-                            >
-                                {selectedSong && (
-                                    <>
-                                        {/* Song Info */}
-                                        <View className="flex-row items-center mb-6 pb-6 border-b border-neutral-800">
-                                            <View className="w-14 h-14 bg-neutral-800 rounded-lg mr-4 items-center justify-center">
-                                                <Ionicons
-                                                    name="musical-notes"
-                                                    size={24}
-                                                    color="#1DB954"
-                                                />
-                                            </View>
-                                            <View className="flex-1">
-                                                <Text
-                                                    className="text-white font-semibold text-base mb-1"
-                                                    numberOfLines={1}
-                                                >
-                                                    {selectedSong.title}
-                                                </Text>
-                                                <Text
-                                                    className="text-gray-400 text-sm"
-                                                    numberOfLines={1}
-                                                >
-                                                    {selectedSong.artist}
-                                                </Text>
-                                            </View>
-                                        </View>
-
-                                        {/* Menu Options */}
-                                        <TouchableOpacity
-                                            onPress={() =>
-                                                handleUnlikeSong(
-                                                    selectedSong.id,
-                                                )
-                                            }
-                                            className="flex-row items-center py-4 px-4 rounded-xl bg-red-500/10 mb-3"
-                                        >
-                                            <View className="w-10 h-10 bg-red-500/20 rounded-full items-center justify-center mr-4">
-                                                <Ionicons
-                                                    name="heart-dislike"
-                                                    size={20}
-                                                    color="#ef4444"
-                                                />
-                                            </View>
-                                            <Text className="text-red-500 font-semibold text-base">
-                                                Bỏ thích
-                                            </Text>
-                                        </TouchableOpacity>
-
-                                        <TouchableOpacity
-                                            onPress={() =>
-                                                handleSongPress(selectedSong)
-                                            }
-                                            className="flex-row items-center py-4 px-4 rounded-xl bg-neutral-800 mb-3"
-                                        >
-                                            <View className="w-10 h-10 bg-green-500/20 rounded-full items-center justify-center mr-4">
-                                                <Ionicons
-                                                    name="play"
-                                                    size={20}
-                                                    color="#1DB954"
-                                                />
-                                            </View>
-                                            <Text className="text-white font-medium text-base">
-                                                Phát ngay
-                                            </Text>
-                                        </TouchableOpacity>
-
-                                        <TouchableOpacity
-                                            onPress={() => setShowMenu(false)}
-                                            className="py-4 px-4 rounded-xl bg-neutral-800 items-center mt-2"
-                                        >
-                                            <Text className="text-gray-400 font-medium text-base">
-                                                Đóng
-                                            </Text>
-                                        </TouchableOpacity>
-                                    </>
-                                )}
-                            </TouchableOpacity>
-                        </Animated.View>
-                    </View>
-                </TouchableOpacity>
-            </Modal>
+                track={selectedSong}
+                onClose={() => setShowMenu(false)}
+                customActions={[
+                    {
+                        icon: "heart-dislike",
+                        label: "Bỏ thích",
+                        color: "#ef4444",
+                        bgColor: "bg-red-500/10",
+                        onPress: () => {
+                            if (selectedSong) {
+                                handleUnlikeSong(selectedSong.id);
+                            }
+                        },
+                    },
+                    {
+                        icon: "play",
+                        label: "Phát ngay",
+                        color: "#1DB954",
+                        bgColor: "bg-green-500/10",
+                        onPress: () => {
+                            if (selectedSong) {
+                                handleSongPress(selectedSong);
+                            }
+                        },
+                    },
+                ]}
+            />
         </SafeAreaView>
     );
 }
