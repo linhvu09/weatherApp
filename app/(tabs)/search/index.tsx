@@ -10,9 +10,11 @@ import { trackService } from "@/services/track/track.service";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
 import { useRouter } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
     ActivityIndicator,
+    Animated,
+    Easing,
     Image,
     ScrollView,
     Text,
@@ -34,6 +36,10 @@ export default function SearchScreen() {
     const [showMenu, setShowMenu] = useState(false);
     const [loadingCategory, setLoadingCategory] = useState<string | null>(null);
 
+    // Animation values
+    const fadeAnim = useRef(new Animated.Value(0)).current;
+    const slideAnim = useRef(new Animated.Value(20)).current;
+
     const { history, addHistory, removeHistoryItem, clearHistory } =
         useSearchHistory();
     const { result, loading, onSearch } = useSearch();
@@ -54,6 +60,44 @@ export default function SearchScreen() {
     useEffect(() => {
         loadTrendingArtists();
     }, []);
+
+    useEffect(() => {
+        if (focused) {
+            // Reset về vị trí ban đầu trước khi animate
+            slideAnim.setValue(20);
+            fadeAnim.setValue(0);
+
+            Animated.parallel([
+                Animated.timing(fadeAnim, {
+                    toValue: 1,
+                    duration: 200,
+                    easing: Easing.out(Easing.cubic),
+                    useNativeDriver: true,
+                }),
+                Animated.timing(slideAnim, {
+                    toValue: 0,
+                    duration: 250,
+                    easing: Easing.out(Easing.cubic),
+                    useNativeDriver: true,
+                }),
+            ]).start();
+        } else {
+            Animated.parallel([
+                Animated.timing(fadeAnim, {
+                    toValue: 0,
+                    duration: 150,
+                    easing: Easing.in(Easing.ease),
+                    useNativeDriver: true,
+                }),
+                Animated.timing(slideAnim, {
+                    toValue: 20,
+                    duration: 150,
+                    easing: Easing.in(Easing.ease),
+                    useNativeDriver: true,
+                }),
+            ]).start();
+        }
+    }, [focused, fadeAnim, slideAnim]);
 
     const loadTrendingArtists = async () => {
         try {
@@ -158,7 +202,13 @@ export default function SearchScreen() {
 
                 {/* LỊCH SỬ TÌM KIẾM */}
                 {query.trim().length === 0 && focused && history.length > 0 && (
-                    <View className="mt-6">
+                    <Animated.View
+                        className="mt-6"
+                        style={{
+                            opacity: fadeAnim,
+                            transform: [{ translateY: slideAnim }],
+                        }}
+                    >
                         <View className="flex-row justify-between mb-3">
                             <Text className="text-white text-lg font-semibold">
                                 Lịch sử tìm kiếm
@@ -171,122 +221,181 @@ export default function SearchScreen() {
                             </TouchableOpacity>
                         </View>
 
-                        {history.map((item, index) => (
-                            <View
-                                key={index}
-                                className="flex-row items-center justify-between mb-3"
-                            >
-                                <TouchableOpacity
-                                    className="flex-row items-center flex-1"
-                                    onPress={async () => {
-                                        if (item.type === "artist" && item.id) {
-                                            // Vào trang artist
-                                            router.push({
-                                                pathname:
-                                                    "/(tabs)/search/artist/[name]" as any,
-                                                params: {
-                                                    id: item.id,
-                                                    name: item.name,
-                                                    img: item.image || "",
-                                                },
-                                            });
-                                        } else if (
-                                            item.type === "track" &&
-                                            item.id
-                                        ) {
-                                            try {
-                                                const trackData =
-                                                    await trackService.getTrackById(
-                                                        item.id,
-                                                    );
-                                                playTrack({
-                                                    id: item.id,
-                                                    name: item.name,
-                                                    artists: [
-                                                        { id: "", name: "" },
-                                                    ],
-                                                    album: {
-                                                        id: "",
-                                                        name: "",
-                                                        images: item.image
-                                                            ? [
-                                                                  {
-                                                                      url: item.image,
-                                                                      height: 0,
-                                                                      width: 0,
-                                                                  },
-                                                              ]
-                                                            : [],
-                                                    },
-                                                    duration_ms: 0,
-                                                    preview_url:
-                                                        trackData.preview_url,
-                                                    uri: "",
-                                                });
-                                                router.push(
-                                                    `/player/${item.id}`,
-                                                );
-                                            } catch (error) {
-                                                console.error(
-                                                    "Error playing track from history:",
-                                                    error,
-                                                );
-                                            }
-                                        } else {
-                                            // Text search - tìm kiếm như cũ
+                        {/* Text search ở trên */}
+                        {history
+                            .filter((item) => item.type === "text")
+                            .map((item, index) => (
+                                <View
+                                    key={`text-${index}`}
+                                    className="flex-row items-center justify-between mb-3"
+                                >
+                                    <TouchableOpacity
+                                        className="flex-row items-center flex-1"
+                                        onPress={() => {
                                             setQuery(item.name);
                                             onSearch(item.name);
-                                        }
-                                    }}
-                                >
-                                    {item.image ? (
-                                        <Image
-                                            source={{ uri: item.image }}
-                                            className={`w-10 h-10 mr-3 ${
-                                                item.type === "artist"
-                                                    ? "rounded-full"
-                                                    : "rounded-md"
-                                            }`}
-                                        />
-                                    ) : (
+                                        }}
+                                    >
                                         <Ionicons
                                             name="time"
-                                            size={18}
+                                            size={20}
                                             color="gray"
                                             style={{ marginRight: 12 }}
                                         />
-                                    )}
-                                    <View className="flex-1">
-                                        <Text className="text-white">
-                                            {item.name}
-                                        </Text>
-                                        {item.type !== "text" && (
-                                            <Text className="text-gray-400 text-xs mt-0.5">
-                                                {item.type === "artist"
-                                                    ? "Nghệ sĩ"
-                                                    : "Bài hát"}
+                                        <View className="flex-1">
+                                            <Text className="text-white text-base">
+                                                {item.name}
                                             </Text>
-                                        )}
-                                    </View>
-                                </TouchableOpacity>
+                                        </View>
+                                    </TouchableOpacity>
 
-                                <TouchableOpacity
-                                    onPress={() => removeHistoryItem(item.name)}
+                                    <TouchableOpacity
+                                        onPress={() =>
+                                            removeHistoryItem(item.name)
+                                        }
+                                    >
+                                        <Ionicons
+                                            name="close"
+                                            size={18}
+                                            color="gray"
+                                        />
+                                    </TouchableOpacity>
+                                </View>
+                            ))}
+
+                        {/* Artist và Track ở dưới */}
+                        {history
+                            .filter((item) => item.type !== "text")
+                            .map((item, index) => (
+                                <View
+                                    key={index}
+                                    className="flex-row items-center justify-between mb-3"
                                 >
-                                    <Ionicons
-                                        name="close"
-                                        size={18}
-                                        color="gray"
-                                    />
-                                </TouchableOpacity>
-                            </View>
-                        ))}
-                    </View>
+                                    <TouchableOpacity
+                                        className="flex-row items-center flex-1"
+                                        onPress={async () => {
+                                            if (
+                                                item.type === "artist" &&
+                                                item.id
+                                            ) {
+                                                // Vào trang artist
+                                                router.push({
+                                                    pathname:
+                                                        "/(tabs)/search/artist/[name]" as any,
+                                                    params: {
+                                                        id: item.id,
+                                                        name: item.name,
+                                                        img: item.image || "",
+                                                    },
+                                                });
+                                            } else if (
+                                                item.type === "track" &&
+                                                item.id
+                                            ) {
+                                                try {
+                                                    const trackData =
+                                                        await trackService.getTrackById(
+                                                            item.id,
+                                                        );
+                                                    playTrack({
+                                                        id: item.id,
+                                                        name: item.name,
+                                                        artists: [
+                                                            {
+                                                                id: "",
+                                                                name: "",
+                                                            },
+                                                        ],
+                                                        album: {
+                                                            id: "",
+                                                            name: "",
+                                                            images: item.image
+                                                                ? [
+                                                                      {
+                                                                          url: item.image,
+                                                                          height: 0,
+                                                                          width: 0,
+                                                                      },
+                                                                  ]
+                                                                : [],
+                                                        },
+                                                        duration_ms: 0,
+                                                        preview_url:
+                                                            trackData.preview_url,
+                                                        uri: "",
+                                                    });
+                                                    router.push(
+                                                        `/player/${item.id}`,
+                                                    );
+                                                } catch (error) {
+                                                    console.error(
+                                                        "Error playing track from history:",
+                                                        error,
+                                                    );
+                                                }
+                                            } else {
+                                                // Text search - tìm kiếm như cũ
+                                                setQuery(item.name);
+                                                onSearch(item.name);
+                                            }
+                                        }}
+                                    >
+                                        {item.image ? (
+                                            <Image
+                                                source={{ uri: item.image }}
+                                                className={`w-12 h-12 mr-3 ${
+                                                    item.type === "artist"
+                                                        ? "rounded-full"
+                                                        : "rounded-md"
+                                                }`}
+                                            />
+                                        ) : (
+                                            <Ionicons
+                                                name="time"
+                                                size={18}
+                                                color="gray"
+                                                style={{ marginRight: 12 }}
+                                            />
+                                        )}
+                                        <View className="flex-1">
+                                            <Text className="text-white text-base">
+                                                {item.name}
+                                            </Text>
+                                            {item.type !== "text" && (
+                                                <Text className="text-gray-400 text-sm mt-0.5">
+                                                    {item.type === "artist"
+                                                        ? "Nghệ sĩ"
+                                                        : "Bài hát"}
+                                                </Text>
+                                            )}
+                                        </View>
+                                    </TouchableOpacity>
+
+                                    <TouchableOpacity
+                                        onPress={() =>
+                                            removeHistoryItem(item.name)
+                                        }
+                                    >
+                                        <Ionicons
+                                            name="close"
+                                            size={18}
+                                            color="gray"
+                                        />
+                                    </TouchableOpacity>
+                                </View>
+                            ))}
+                    </Animated.View>
                 )}
 
                 {/* TRENDING ARTISTS KHI FOCUS VÀO Ô TÌM KIẾM */}
                 {query.trim().length === 0 && focused && (
-                    <View className="mt-6">
+                    <Animated.View
+                        className="mt-6"
+                        style={{
+                            opacity: fadeAnim,
+                            transform: [{ translateY: slideAnim }],
+                        }}
+                    >
                         <Text className="text-white text-xl font-bold mb-4">
                             Nghệ sĩ hàng đầu
                         </Text>
@@ -343,7 +452,7 @@ export default function SearchScreen() {
                                     ))}
                             </>
                         )}
-                    </View>
+                    </Animated.View>
                 )}
 
                 {/* LOADING */}
