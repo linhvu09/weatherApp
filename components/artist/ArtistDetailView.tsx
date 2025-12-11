@@ -284,12 +284,12 @@ export default function ArtistDetailView({
                         className={`px-4 py-2 rounded-full border ${
                             isFollowing
                                 ? "border-white bg-transparent"
-                                : "border-transparent bg-transparent"
+                                : "border-gray-500 bg-white"
                         }`}
                     >
                         <Text
-                            className={`font-semibold ${
-                                isFollowing ? "text-white" : "text-white"
+                            className={`text-sm font-medium text-center ${
+                                isFollowing ? "text-white" : "text-black"
                             }`}
                         >
                             {isFollowLoading
