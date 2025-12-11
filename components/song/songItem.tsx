@@ -49,20 +49,10 @@ const SongItem = ({ item, onPress, onMenuPress }: SongItemProps) => {
                         }}
                     />
                 ) : (
-                    <View
-                        style={{
-                            width: 48,
-                            height: 48,
-                            borderRadius: 8,
-                            marginRight: 12,
-                            backgroundColor: "#333",
-                            alignItems: "center",
-                            justifyContent: "center",
-                        }}
-                    >
+                    <View className="w-full h-full items-center justify-center">
                         <Ionicons
                             name="musical-notes"
-                            size={24}
+                            size={28}
                             color="#1DB954"
                         />
                     </View>
