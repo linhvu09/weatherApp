@@ -51,7 +51,7 @@ const MOCK_RECENTLY_PLAYED: Song[] = [
 
 export default function LibraryScreen() {
     const router = useRouter();
-    const { counts, loading } = useLibraryStore();
+    const { counts, loading, reloadCounts } = useLibraryStore();
     const [recentlyPlayed, setRecentlyPlayed] = useState<Song[]>([]);
     const [loadingRecent, setLoadingRecent] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
@@ -90,6 +90,9 @@ export default function LibraryScreen() {
             unit: "nghệ sĩ",
         },
     ];
+    useEffect(() => {
+        reloadCounts();
+    }, []);
 
     const loadRecentlyPlayed = useCallback(async () => {
         try {

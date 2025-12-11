@@ -19,11 +19,11 @@ import { AddSongModal } from "@/components/playlist/AddSongModal";
 import { PlaylistFormModal } from "@/components/playlist/PlaylistFormModal";
 import SongItem from "@/components/song/songItem";
 import TrackMenuModal from "@/components/song/TrackMenuModal";
-import { formatDurationToHMS } from "@/data/formatTime";
 import { albumService } from "@/services/album/album.service";
 import { authService } from "@/services/auth/auth.service";
 import { playlistService } from "@/services/playlist/playlist.service";
 import { SimplifiedTrack } from "@/types/playlist";
+import { formatDurationToHMS } from "@/utils/formatTime";
 
 export default function PlaylistDetailScreen() {
     const params = useLocalSearchParams();
