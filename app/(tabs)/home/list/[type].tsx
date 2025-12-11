@@ -77,38 +77,29 @@ export default function PlaylistListView({ onPressItem, onBack }: any) {
 
             <View
                 style={{
-                    paddingHorizontal: 16,
-                    paddingVertical: 12,
-                    paddingTop: insets.top + 8,
+                    paddingHorizontal: 24,
+                    paddingTop: insets.top + 16,
                 }}
             >
-                <TouchableOpacity
-                    onPress={onBack ? onBack : () => router.back()}
+                <View
                     style={{
-                        position: "absolute",
-                        top: insets.top + 8,
-                        left: 8,
-                        zIndex: 10,
-                        backgroundColor: "rgba(0, 0, 0, 0.5)",
-                        borderRadius: 9999,
-                        padding: 8,
+                        flexDirection: "row",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        marginBottom: 16,
                     }}
                 >
-                    <Ionicons name="arrow-back" size={24} color="white" />
-                </TouchableOpacity>
-
-                <Text
-                    style={{
-                        color: "white",
-                        fontSize: 24,
-                        fontWeight: "800",
-                        textAlign: "center",
-                        marginTop: 4,
-                    }}
-                    numberOfLines={1}
-                >
-                    {title}
-                </Text>
+                    <TouchableOpacity
+                        onPress={onBack ? onBack : () => router.back()}
+                        className="w-10 h-10 items-center justify-center rounded-full bg-neutral-900"
+                    >
+                        <Ionicons name="chevron-back" size={24} color="#fff" />
+                    </TouchableOpacity>
+                    <Text className="text-white text-xl font-bold">
+                        {title}
+                    </Text>
+                    <View style={{ width: 10 }} />
+                </View>
             </View>
 
             <ScrollView

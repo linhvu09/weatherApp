@@ -33,7 +33,7 @@ const ArtistCard = ({
                     pathname: `/(tabs)/home/playlist/${item.id}` as any,
                     params: {
                         albumTitle: item.title,
-                        subtitle: `Từ ca sĩ bạn theo dõi • ${item.artistName}`,
+                        subtitle: `Từ ca sĩ bạn theo dõi`,
                         image: item.imageUrl,
                         playlistId: item.playlistId,
                     },

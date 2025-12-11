@@ -104,17 +104,31 @@ export default function SongDetailScreen() {
 
     return (
         <SafeAreaView className="flex-1 bg-[#080808]" edges={["bottom", "top"]}>
-            <View className="px-4 py-3">
-                <TouchableOpacity
-                    onPress={() => router.back()}
-                    className="absolute top-2 left-2 z-10 bg-black/50 rounded-full p-2"
+            <View
+                style={{
+                    paddingHorizontal: 24,
+                    paddingTop: 16,
+                }}
+            >
+                <View
+                    style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        marginBottom: 16,
+                    }}
                 >
-                    <Ionicons name="arrow-back" size={24} color="white" />
-                </TouchableOpacity>
-
-                <Text className="text-white text-2xl font-extrabold text-center mt-1">
-                    {routeTitle}
-                </Text>
+                    <TouchableOpacity
+                        onPress={() => router.back()}
+                        className="w-10 h-10 items-center justify-center rounded-full bg-neutral-900"
+                    >
+                        <Ionicons name="chevron-back" size={24} color="#fff" />
+                    </TouchableOpacity>
+                    <Text className="text-white text-xl font-bold">
+                        {routeTitle}
+                    </Text>
+                    <View style={{ width: 10 }} />
+                </View>
             </View>
 
             <View className="flex-1 mt-2">

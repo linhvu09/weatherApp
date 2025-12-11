@@ -405,118 +405,146 @@ export default function PlaylistDetailScreen() {
     }
 
     return (
-        <SafeAreaView
-            style={{ flex: 1, backgroundColor: "#000" }}
-            edges={["bottom", "top"]}
-        >
+        <SafeAreaView style={{ flex: 1 }} edges={["bottom", "top"]}>
             {/* Banner */}
-            <View>
-                <View style={{ position: "relative" }}>
-                    <Image
-                        source={{ uri: image as string }}
-                        style={{ width: "100%", height: 260 }}
-                        resizeMode="cover"
-                    />
-                    <View
-                        style={{
-                            position: "absolute",
-                            inset: 0,
-                            backgroundColor: "rgba(0,0,0,0.3)",
-                        }}
-                    />
-                    <TouchableOpacity
-                        onPress={() => router.back()}
-                        style={{
-                            position: "absolute",
-                            top: 20,
-                            left: 16,
-                            backgroundColor: "rgba(0,0,0,0.5)",
-                            borderRadius: 999,
-                            padding: 8,
-                        }}
-                    >
-                        <Ionicons name="arrow-back" size={24} color="white" />
-                    </TouchableOpacity>
-
-                    <View
-                        style={{
-                            position: "absolute",
-                            bottom: 16,
-                            left: 16,
-                            right: 16,
-                        }}
-                    >
-                        <Text
-                            style={{
-                                color: "#ccc",
-                                fontSize: 16,
-                                fontWeight: "500",
-                            }}
-                        >
-                            {subtitle}
-                        </Text>
-                        <Text
-                            style={{
-                                color: "white",
-                                fontSize: 28,
-                                fontWeight: "800",
-                            }}
-                            numberOfLines={2}
-                        >
-                            {playlistName}
-                        </Text>
-                    </View>
-                </View>
-
-                {/* Top Actions */}
+            <View
+                style={{
+                    paddingHorizontal: 24,
+                    paddingTop: 16,
+                }}
+            >
                 <View
                     style={{
                         flexDirection: "row",
-                        justifyContent: "space-between",
                         alignItems: "center",
-                        marginTop: 14,
-                        paddingHorizontal: 16,
+                        justifyContent: "space-between",
+                        marginBottom: 16,
                     }}
                 >
-                    <Text style={{ color: "#aaa", fontSize: 14 }}>
-                        {formattedDuration}
+                    <TouchableOpacity
+                        onPress={() => router.back()}
+                        className="w-10 h-10 items-center justify-center rounded-full bg-neutral-900"
+                    >
+                        <Ionicons name="chevron-back" size={24} color="#fff" />
+                    </TouchableOpacity>
+                    <Text className="text-white text-xl font-bold">
+                        {subtitle}
                     </Text>
+                    <View style={{ width: 10 }} />
+                </View>
+
+                <View
+                    style={{
+                        flexDirection: "row",
+                        marginTop: 4,
+                        height: 140,
+                        alignItems: "stretch",
+                    }}
+                >
+                    <View style={{ width: 140 }}>
+                        <Image
+                            source={{ uri: image as string }}
+                            style={{
+                                width: "100%",
+                                height: "100%",
+                                borderRadius: 16,
+                            }}
+                            resizeMode="cover"
+                        />
+                    </View>
 
                     <View
                         style={{
-                            flexDirection: "row",
-                            alignItems: "center",
-                            gap: 6,
+                            flex: 1,
+                            marginLeft: 16,
+                            justifyContent: "space-between",
                         }}
                     >
-                        {!isUserPlaylist && (
+                        <View>
+                            <Text
+                                style={{
+                                    color: "#aaa",
+                                    fontSize: 13,
+                                    fontWeight: "500",
+                                }}
+                            >
+                                {isUserPlaylist
+                                    ? "PLAYLIST CỦA BẠN"
+                                    : type === "album"
+                                      ? "ALBUM"
+                                      : "PLAYLIST"}
+                            </Text>
+
+                            <Text
+                                style={{
+                                    color: "white",
+                                    fontSize: 18,
+                                    fontWeight: "800",
+                                    marginTop: 8,
+                                }}
+                                numberOfLines={2}
+                            >
+                                {playlistName}
+                            </Text>
+
+                            <Text
+                                style={{
+                                    color: "#aaa",
+                                    fontSize: 13,
+                                    marginTop: 8,
+                                }}
+                            >
+                                {formattedDuration}
+                            </Text>
+                        </View>
+
+                        <View
+                            style={{
+                                flexDirection: "row",
+                                alignItems: "center",
+                                gap: 8,
+                            }}
+                        >
+                            {!isUserPlaylist && (
+                                <TouchableOpacity
+                                    onPress={handleFollowToggle}
+                                    disabled={isFollowLoading}
+                                >
+                                    <Ionicons
+                                        name={
+                                            isFollowing
+                                                ? "heart"
+                                                : "heart-outline"
+                                        }
+                                        size={28}
+                                        color={
+                                            isFollowing ? "#1DB954" : "white"
+                                        }
+                                    />
+                                </TouchableOpacity>
+                            )}
+
                             <TouchableOpacity
-                                onPress={handleFollowToggle}
-                                disabled={isFollowLoading}
+                                onPress={() => setShowPlaylistMenu(true)}
                             >
                                 <Ionicons
-                                    name={
-                                        isFollowing ? "heart" : "heart-outline"
-                                    }
-                                    size={28}
-                                    color={isFollowing ? "#1DB954" : "white"}
+                                    name="ellipsis-vertical"
+                                    size={26}
+                                    color="white"
                                 />
                             </TouchableOpacity>
-                        )}
 
-                        <TouchableOpacity
-                            onPress={() => setShowPlaylistMenu(true)}
-                        >
-                            <Ionicons
-                                name="ellipsis-vertical"
-                                size={28}
-                                color="white"
-                            />
-                        </TouchableOpacity>
-
-                        <TouchableOpacity className="bg-[#1DB954] rounded-full p-3">
-                            <Ionicons name="play" size={22} color="white" />
-                        </TouchableOpacity>
+                            <TouchableOpacity
+                                style={{
+                                    marginLeft: "auto",
+                                    backgroundColor: "#1DB954",
+                                    borderRadius: 999,
+                                    padding: 12,
+                                }}
+                            >
+                                <Ionicons name="play" size={22} color="black" />
+                            </TouchableOpacity>
+                        </View>
                     </View>
                 </View>
             </View>
