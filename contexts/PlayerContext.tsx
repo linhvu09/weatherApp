@@ -12,7 +12,7 @@ import {
 import { Alert } from "react-native";
 
 interface PlayerContextValue extends PlayerState {
-    playTrack: (track: Track | null, autoPlay?: boolean) => void;
+    playTrack: (track: Track | null, autoPlay?: boolean) => Promise<void>;
     togglePlayPause: () => void;
     playNext: () => void;
     playPrevious: () => void;

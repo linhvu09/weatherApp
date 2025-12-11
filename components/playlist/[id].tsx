@@ -19,15 +19,18 @@ import { AddSongModal } from "@/components/playlist/AddSongModal";
 import { PlaylistFormModal } from "@/components/playlist/PlaylistFormModal";
 import SongItem from "@/components/song/songItem";
 import TrackMenuModal from "@/components/song/TrackMenuModal";
+import { usePlayer } from "@/contexts/PlayerContext";
 import { albumService } from "@/services/album/album.service";
 import { authService } from "@/services/auth/auth.service";
 import { playlistService } from "@/services/playlist/playlist.service";
+import { trackService } from "@/services/track/track.service";
 import { SimplifiedTrack } from "@/types/playlist";
 import { formatDurationToHMS } from "@/utils/formatTime";
 
 export default function PlaylistDetailScreen() {
     const params = useLocalSearchParams();
     const { albumTitle, subtitle, image, playlistId, type } = params;
+    const { playTrack } = usePlayer();
 
     const [albumSongs, setAlbumSongs] = useState<SimplifiedTrack[]>([]);
     const [totalDuration, setTotalDuration] = useState(0);
@@ -70,14 +73,18 @@ export default function PlaylistDetailScreen() {
         if (playlistData.songs?.length) {
             const tracks = playlistData.songs.map(
                 (song: any, index: number) => ({
-                    id: song._id || `song-${index}`,
+                    id: `${song.songId || song._id || "song"}-${index}`,
+                    originalId: song.songId || song._id,
                     title: song.title || song.name || "Unknown",
-                    artistName: song.artist || "Unknown Artist",
+                    artistName: Array.isArray(song.artists)
+                        ? song.artists.join(", ")
+                        : song.artist || "Unknown Artist",
                     imageUrl:
                         song.coverImage ||
                         song.coverUrl ||
                         "https://picsum.photos/200/200",
                     duration: song.duration || 180000,
+                    preview_url: song.preview_url || null,
                 }),
             );
 
@@ -98,6 +105,7 @@ export default function PlaylistDetailScreen() {
         const simplifiedTracks = albumTracks.map(
             (track: any, index: number) => ({
                 id: `${track.id || "unknown"}-${index}`,
+                originalId: track.id,
                 title: track.name || track.title || "Unknown",
                 artistName: track.artists
                     ? track.artists.map((a: any) => a.name).join(", ")
@@ -106,6 +114,7 @@ export default function PlaylistDetailScreen() {
                     track.album?.images?.[0]?.url ||
                     "https://picsum.photos/200/200",
                 duration: track.duration_ms || 180000,
+                preview_url: track.preview_url || null,
             }),
         );
 
@@ -276,9 +285,75 @@ export default function PlaylistDetailScreen() {
         }
     }, [playlistId, playlistName, image, isUserPlaylist]);
 
+    const handleSongPress = useCallback(
+        async (song: SimplifiedTrack) => {
+            try {
+                const actualId =
+                    (song as any).originalId || song.id.split("-")[0];
+
+                const trackForPlayer = {
+                    id: actualId,
+                    name: song.title,
+                    artists: [{ id: "", name: song.artistName }],
+                    album: {
+                        id: "",
+                        name: (albumTitle as string) || "Unknown Album",
+                        images: [
+                            {
+                                url:
+                                    song.imageUrl ||
+                                    "https://picsum.photos/200/200",
+                                height: 300,
+                                width: 300,
+                            },
+                        ],
+                    },
+                    duration_ms: song.duration,
+                    preview_url: song.preview_url || undefined,
+                    uri: `spotify:track:${actualId}`,
+                };
+
+                if (!trackForPlayer.preview_url) {
+                    try {
+                        const trackData =
+                            await trackService.getTrackById(actualId);
+                        if (trackData.preview_url) {
+                            trackForPlayer.preview_url = trackData.preview_url;
+                        }
+                    } catch {}
+                }
+
+                if (!trackForPlayer.preview_url) {
+                    Alert.alert(
+                        "Thông báo",
+                        "Bài hát này chưa có link phát nhạc",
+                    );
+                    return;
+                }
+
+                await playTrack(trackForPlayer);
+
+                setTimeout(() => {
+                    router.push({
+                        pathname: "/player/[id]",
+                        params: { id: song.id },
+                    });
+                }, 100);
+            } catch (error) {
+                console.error("Lỗi khi phát nhạc:", error);
+                Alert.alert(
+                    "Lỗi",
+                    "Không thể phát bài hát này: " + (error as Error).message,
+                );
+            }
+        },
+        [albumTitle, playTrack],
+    );
+
     const handleSongMenuPress = useCallback((song: SimplifiedTrack) => {
+        const actualId = (song as any).originalId || song.id.split("-")[0];
         setSelectedTrack({
-            id: song.id,
+            id: actualId,
             name: song.title,
             artists: [{ name: song.artistName }],
             album: { images: [{ url: song.imageUrl }] },
@@ -551,6 +626,7 @@ export default function PlaylistDetailScreen() {
                                 <SongItem
                                     key={song.id}
                                     item={song}
+                                    onPress={() => handleSongPress(song)}
                                     onMenuPress={() =>
                                         handleSongMenuPress(song)
                                     }

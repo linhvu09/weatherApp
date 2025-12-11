@@ -50,11 +50,13 @@ const mapToSimplifiedTrack = (
 
     return {
         id: `${track.id || "unknown"}-${index}`,
+        originalId: track.id,
         title: track.name,
         artistName: track.artists.map((a) => a.name).join(", "),
         imageUrl: track.album.images[0]?.url || null,
         duration: track.duration_ms,
-    };
+        preview_url: track.preview_url || null,
+    } as SimplifiedTrack;
 };
 
 class PlaylistService {
@@ -77,7 +79,7 @@ class PlaylistService {
                 `/playlists/${playlistId}`,
                 {
                     params: {
-                        fields: "id,name,images,tracks(total,items(track(id,name,artists(name),album(images),duration_ms)))",
+                        fields: "id,name,images,tracks(total,items(track(id,name,artists(name),album(images),duration_ms,preview_url)))",
                         limit: limit ?? 100,
                     },
                 },

@@ -51,6 +51,7 @@ export type SimplifiedTrack = {
     artistName: string;
     imageUrl: string | null;
     duration: number;
+    preview_url?: string | null;
 };
 
 export type Playlist = {
