@@ -55,9 +55,17 @@ export function useSearchHistory() {
 
             if (!entry.name.trim()) return;
 
+            // So sánh đầy đủ: name, type và id để tránh duplicate
             const updated = [
                 entry,
-                ...history.filter((h) => h.name !== entry.name),
+                ...history.filter(
+                    (h) =>
+                        !(
+                            h.name === entry.name &&
+                            h.type === entry.type &&
+                            h.id === entry.id
+                        ),
+                ),
             ].slice(0, 20);
 
             setHistory(updated);
