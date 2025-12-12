@@ -8,7 +8,6 @@ import { StatusBar } from "expo-status-bar";
 import "react-native-reanimated";
 import "../global.css";
 
-import { LikedSongsProvider } from "@/contexts/LikedSongsContext";
 import { PlayerProvider } from "@/contexts/PlayerContext";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { View } from "react-native";
@@ -31,51 +30,49 @@ export default function RootLayout() {
         <GestureHandlerRootView style={{ flex: 1 }}>
             <View style={{ flex: 1, backgroundColor: "#080808" }}>
                 <PlayerProvider>
-                    <LikedSongsProvider>
-                        <ThemeProvider
-                            value={
-                                colorScheme === "dark"
-                                    ? CustomDarkTheme
-                                    : DefaultTheme
-                            }
+                    <ThemeProvider
+                        value={
+                            colorScheme === "dark"
+                                ? CustomDarkTheme
+                                : DefaultTheme
+                        }
+                    >
+                        <Stack
+                            screenOptions={{
+                                headerShown: false,
+                                contentStyle: {
+                                    backgroundColor: "#080808",
+                                },
+                            }}
                         >
-                            <Stack
-                                screenOptions={{
-                                    headerShown: false,
-                                    contentStyle: {
-                                        backgroundColor: "#080808",
-                                    },
+                            <Stack.Screen name="index" />
+                            <Stack.Screen
+                                name="(tabs)"
+                                options={{ headerShown: false }}
+                            />
+                            <Stack.Screen name="auth" />
+                            <Stack.Screen
+                                name="library"
+                                options={{ headerShown: false }}
+                            />
+                            <Stack.Screen
+                                name="player"
+                                options={{
+                                    presentation: "modal",
+                                    animation: "slide_from_bottom",
                                 }}
-                            >
-                                <Stack.Screen name="index" />
-                                <Stack.Screen
-                                    name="(tabs)"
-                                    options={{ headerShown: false }}
-                                />
-                                <Stack.Screen name="auth" />
-                                <Stack.Screen
-                                    name="library"
-                                    options={{ headerShown: false }}
-                                />
-                                <Stack.Screen
-                                    name="player"
-                                    options={{
-                                        presentation: "modal",
-                                        animation: "slide_from_bottom",
-                                    }}
-                                />
-                                <Stack.Screen
-                                    name="modal"
-                                    options={{
-                                        presentation: "modal",
-                                        headerShown: true,
-                                        title: "Modal",
-                                    }}
-                                />
-                            </Stack>
-                            <StatusBar style="light" />
-                        </ThemeProvider>
-                    </LikedSongsProvider>
+                            />
+                            <Stack.Screen
+                                name="modal"
+                                options={{
+                                    presentation: "modal",
+                                    headerShown: true,
+                                    title: "Modal",
+                                }}
+                            />
+                        </Stack>
+                        <StatusBar style="light" />
+                    </ThemeProvider>
                 </PlayerProvider>
             </View>
         </GestureHandlerRootView>

@@ -53,6 +53,7 @@ export class TrackService {
             name: string;
             artists: string[];
             preview_url: string;
+            imageUrl?: string;
         },
     ): Promise<{ message: string }> {
         const likedSongs = await this.getLocalLikedSongs();
@@ -97,6 +98,7 @@ export class TrackService {
             name: string;
             artists: string[];
             preview_url: string;
+            imageUrl?: string;
         },
     ): Promise<boolean> {
         const isLiked = await this.isLikedSong(songId);

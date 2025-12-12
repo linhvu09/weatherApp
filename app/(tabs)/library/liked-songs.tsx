@@ -42,7 +42,7 @@ export default function LikedSongsScreen() {
                 id: item.track._id,
                 title: item.track.name,
                 artist: item.track.artists.join(", "),
-                coverUrl: `https://picsum.photos/200/200?random=${item.track._id}`,
+                coverUrl: item.track.coverUrl,
                 duration: 180000,
                 preview_url: item.track.preview_url,
             }));
@@ -62,28 +62,6 @@ export default function LikedSongsScreen() {
         } catch (error: any) {
             console.error("Lỗi khi bỏ thích:", error);
         }
-    };
-
-    const convertToTracks = (songs: Song[]) => {
-        return songs.map((song) => ({
-            id: song.id,
-            name: song.title,
-            artists: [{ id: "1", name: song.artist }],
-            album: {
-                id: "1",
-                name: song.title,
-                images: [
-                    {
-                        url: song.coverUrl,
-                        height: 640,
-                        width: 640,
-                    },
-                ],
-            },
-            duration_ms: song.duration,
-            preview_url: song.preview_url,
-            uri: `spotify:track:${song.id}`,
-        }));
     };
 
     const handleSongPress = (song: Song) => {
