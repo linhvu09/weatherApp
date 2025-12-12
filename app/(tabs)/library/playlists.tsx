@@ -1,4 +1,4 @@
-import { PlaylistCard } from "@/components/library/playlistCard";
+import { PlaylistCard } from "@/app/(tabs)/library/components/playlistCard";
 import { PlaylistFormModal } from "@/components/playlist/PlaylistFormModal";
 import { playlistService } from "@/services/playlist/playlist.service";
 import { Playlist } from "@/types/playlist";

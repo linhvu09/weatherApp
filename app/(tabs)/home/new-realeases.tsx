@@ -1,4 +1,4 @@
-import { HorizontalTrackCard } from "@/components/home/new-releases/HorizontalTrackCard";
+import { HorizontalTrackCard } from "@/app/(tabs)/home/components/new-releases/HorizontalTrackCard";
 import TrackMenuModal from "@/components/song/TrackMenuModal";
 import { playlistService } from "@/services/playlist/playlist.service";
 import { SimplifiedTrack } from "@/types/playlist";

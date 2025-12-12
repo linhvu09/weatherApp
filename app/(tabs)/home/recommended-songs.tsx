@@ -1,8 +1,3 @@
-import { HorizontalPlaylistList } from "@/components/home/recommended-songs/HorizontalPlaylistList";
-import {
-    type APIBasedPlaylistInfo,
-    type APIBasedSong,
-} from "@/components/home/recommended-songs/RecommendedPlaylistCard";
 import TrackMenuModal from "@/components/song/TrackMenuModal";
 import { recommendedPlaylistIdsByCategory } from "@/data/recommendedPlaylistIds";
 import { authService } from "@/services/auth/auth.service";
@@ -20,6 +15,11 @@ import {
     TouchableOpacity,
     View,
 } from "react-native";
+import { HorizontalPlaylistList } from "./components/recommended-songs/HorizontalPlaylistList";
+import {
+    APIBasedPlaylistInfo,
+    APIBasedSong,
+} from "./components/recommended-songs/RecommendedPlaylistCard";
 
 interface RecommendedSongsProps {
     category: string;

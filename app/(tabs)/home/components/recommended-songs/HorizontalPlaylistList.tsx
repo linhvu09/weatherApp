@@ -1,10 +1,10 @@
+import React from "react";
+import { ScrollView, View } from "react-native";
 import {
     APIBasedPlaylistInfo,
     APIBasedSong,
     RecommendedPlaylistCard,
-} from "@/components/home/recommended-songs/RecommendedPlaylistCard";
-import React from "react";
-import { ScrollView, View } from "react-native";
+} from "./RecommendedPlaylistCard";
 
 interface HorizontalPlaylistListProps {
     data: APIBasedPlaylistInfo[];

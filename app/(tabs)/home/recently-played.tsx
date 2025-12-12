@@ -1,7 +1,7 @@
 import {
     RecentlyPlayedCard,
     type RecentlyPlayedItem,
-} from "@/components/home/recently-played/RecentlyPlayedCard";
+} from "@/app/(tabs)/home/components/recently-played/RecentlyPlayedCard";
 import { trackService } from "@/services/track/track.service";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";

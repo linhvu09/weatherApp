@@ -1,9 +1,9 @@
-import { SongItem } from "@/components/home/recommended-songs/SongItem";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { Heart, MoreVertical, Play } from "lucide-react-native";
 import React, { useCallback, useMemo } from "react";
 import { Dimensions, Image, Text, TouchableOpacity, View } from "react-native";
+import { SongItem } from "./SongItem";
 
 export interface APIBasedSong {
     id: string;

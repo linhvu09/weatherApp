@@ -1,8 +1,8 @@
 import {
     AlbumCarouselItem,
     type AlbumData,
-} from "@/components/home/featuring-today/AlbumCarouselItem";
-import { CarouselPagination } from "@/components/home/featuring-today/CarouselPagination";
+} from "@/app/(tabs)/home/components/featuring-today/AlbumCarouselItem";
+import { CarouselPagination } from "@/app/(tabs)/home/components/featuring-today/CarouselPagination";
 import { useRef, useState } from "react";
 import { Animated, Dimensions, FlatList, Text, View } from "react-native";
 
