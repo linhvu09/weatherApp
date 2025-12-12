@@ -362,6 +362,102 @@ class PlaylistService {
             );
         }
     }
+
+    async searchUserPlaylists(query: string): Promise<BackendPlaylist[]> {
+        try {
+            if (!query.trim()) return [];
+
+            console.log(
+                "[Search] Tìm kiếm playlist công khai với query:",
+                query,
+            );
+
+            const res = await userApiClient.get<ApiResponse<BackendPlaylist[]>>(
+                "/api/playlists/public",
+                {
+                    params: {
+                        q: query,
+                    },
+                },
+            );
+
+            console.log(
+                "[Search] Tìm thấy",
+                res.data.data?.length || 0,
+                "playlists",
+            );
+            return res.data.data || [];
+        } catch (err: any) {
+            console.log(
+                "[Search] Lỗi khi tìm playlist:",
+                err?.response?.status,
+                err?.response?.data?.message || err.message,
+            );
+            // Trả về mảng rỗng nếu backend gặp lỗi
+            return [];
+        }
+    }
+
+    async searchPublicPlaylists(query: string): Promise<BackendPlaylist[]> {
+        try {
+            if (!query.trim()) return [];
+
+            console.log("🔍 [NEW CODE] Tìm kiếm với query:", `"${query}"`);
+
+            const res = await userApiClient.get<ApiResponse<BackendPlaylist[]>>(
+                "/api/playlists/public",
+                {
+                    params: {
+                        q: query.trim(),
+                    },
+                },
+            );
+
+            console.log(
+                "📦 Backend trả về:",
+                res.data.data?.length || 0,
+                "playlists",
+            );
+            res.data.data?.forEach((p: any) => {
+                console.log(
+                    `   - "${p.name}" (owner: ${typeof p.owner === "string" ? p.owner : p.owner?.displayName})`,
+                );
+            });
+
+            // Lọc CHỈ những playlist có TÊN chứa query (KHÔNG tìm trong tên owner)
+            const filteredPlaylists = (res.data.data || []).filter(
+                (playlist: BackendPlaylist) => {
+                    const match = playlist.name
+                        .toLowerCase()
+                        .includes(query.trim().toLowerCase());
+                    if (!match) {
+                        console.log(
+                            `   ❌ Loại bỏ: "${playlist.name}" (không chứa "${query}" trong tên)`,
+                        );
+                    }
+                    return match;
+                },
+            );
+
+            console.log(
+                "✅ Sau khi lọc:",
+                filteredPlaylists.length,
+                "playlists",
+            );
+            filteredPlaylists.forEach((p: BackendPlaylist) => {
+                console.log(`   ✓ "${p.name}"`);
+            });
+
+            return filteredPlaylists;
+        } catch (err: any) {
+            console.log(
+                "[Search] Lỗi khi tìm playlist:",
+                err?.response?.status,
+                err?.response?.data?.message || err.message,
+            );
+            return [];
+        }
+    }
 }
 
 export const playlistService = new PlaylistService();

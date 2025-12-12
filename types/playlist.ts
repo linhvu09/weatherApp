@@ -70,12 +70,22 @@ export type BackendPlaylist = {
     _id: string;
     name: string;
     description?: string;
-    owner: string;
+    owner: string | { _id: string; displayName: string; avatar?: string };
     isPublic: boolean;
     collaborative: boolean;
     collaborators: string[];
     followers: string[];
-    songs: string[];
+    songs:
+        | Array<{
+              song: {
+                  _id: string;
+                  title: string;
+                  artist: string;
+                  coverImage?: string;
+              };
+              addedAt: string;
+          }>
+        | string[];
     coverImage?: string;
     createdAt: string;
     updatedAt: string;

@@ -40,10 +40,15 @@ userApiClient.interceptors.response.use(
     (error) => {
         if (error.response) {
             const status = error.response.status;
+            const url = error.config?.url || "";
 
             // Không log lỗi 404 vì có thể là bài hát không có preview (bình thường)
-            // App sẽ tự xử lý và hiển thị thông báo thân thiện
             if (status === 404) {
+                return Promise.reject(error);
+            }
+
+            // Không log lỗi 500 cho endpoint public playlists (không ảnh hưởng chức năng chính)
+            if (status >= 500 && url.includes("/api/playlists/public")) {
                 return Promise.reject(error);
             }
 

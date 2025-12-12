@@ -26,6 +26,7 @@ import {
     View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { UseSearchHistoryReturn } from "@/types/search";
 
 export default function SearchScreen() {
     const router = useRouter();
@@ -38,13 +39,17 @@ export default function SearchScreen() {
     const [selectedTrack, setSelectedTrack] = useState<any>(null);
     const [showMenu, setShowMenu] = useState(false);
     const [loadingCategory, setLoadingCategory] = useState<string | null>(null);
+    const [userPlaylists, setUserPlaylists] = useState<any[]>([]);
+    const [selectedTab, setSelectedTab] = useState<
+        "artists" | "tracks" | "playlists"
+    >("artists");
 
     const fadeAnim = useRef(new Animated.Value(0)).current;
     const slideAnim = useRef(new Animated.Value(50)).current;
     const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     const { history, addHistory, removeHistoryItem, clearHistory } =
-        useSearchHistory();
+        useSearchHistory() as UseSearchHistoryReturn;
     const { result, loading, onSearch } = useSearch();
 
     const navigateToArtist = useCallback(
@@ -120,12 +125,18 @@ export default function SearchScreen() {
     };
 
     useEffect(() => {
-        if (query.trim().length === 0) return;
+        if (query.trim().length === 0) {
+            setUserPlaylists([]);
+            return;
+        }
 
         if (debounceTimer.current) clearTimeout(debounceTimer.current);
 
-        debounceTimer.current = setTimeout(() => {
+        debounceTimer.current = setTimeout(async () => {
             onSearch(query);
+            // Tìm kiếm playlist của user
+            const playlists = await playlistService.searchUserPlaylists(query);
+            setUserPlaylists(playlists);
         }, 500);
 
         return () => {
@@ -226,11 +237,22 @@ export default function SearchScreen() {
                     uri: "",
                 };
                 await handlePlayTrack(track, true);
+            } else if (item.type === "playlist" && item.id) {
+                router.push({
+                    pathname: "/(tabs)/library/playlist/[id]" as any,
+                    params: {
+                        id: item.id,
+                        playlistId: item.id,
+                        albumTitle: item.name,
+                        image: item.image || "https://via.placeholder.com/300",
+                        type: "backend",
+                    },
+                });
             } else {
                 setQuery(item.name);
             }
         },
-        [navigateToArtist, handlePlayTrack],
+        [navigateToArtist, handlePlayTrack, router],
     );
 
     const handleCategoryPress = useCallback(
@@ -351,7 +373,6 @@ export default function SearchScreen() {
                         className="flex-1"
                         keyboardShouldPersistTaps="handled"
                         showsVerticalScrollIndicator={false}
-                        onScrollBeginDrag={Keyboard.dismiss}
                     >
                         {/* HEADER + SEARCH BAR */}
                         <View className="px-6 py-4">
@@ -502,7 +523,10 @@ export default function SearchScreen() {
                                                     <Text className="text-gray-400 text-sm mt-0.5">
                                                         {item.type === "artist"
                                                             ? "Nghệ sĩ"
-                                                            : "Bài hát"}
+                                                            : item.type ===
+                                                                "playlist"
+                                                              ? "Playlist"
+                                                              : "Bài hát"}
                                                     </Text>
                                                 )}
                                             </View>
@@ -609,26 +633,176 @@ export default function SearchScreen() {
 
                         {/* SEARCH RESULT */}
                         {showSearchResults && (
-                            <View className="px-6 mt-6">
-                                {/* Artists */}
-                                {result.artists?.items?.length > 0 && (
-                                    <>
-                                        <Text className="text-white text-lg font-semibold mb-3">
+                            <View className="px-6 mt-4">
+                                {/* Tabs */}
+                                <ScrollView
+                                    horizontal
+                                    showsHorizontalScrollIndicator={false}
+                                    className="mb-4 -mx-6 px-6"
+                                >
+                                    <TouchableOpacity
+                                        onPress={() =>
+                                            setSelectedTab("artists")
+                                        }
+                                        className={`mr-3 px-7 py-3 rounded-full ${
+                                            selectedTab === "artists"
+                                                ? "bg-white"
+                                                : "bg-neutral-800"
+                                        }`}
+                                        activeOpacity={0.7}
+                                    >
+                                        <Text
+                                            className={`font-medium ${
+                                                selectedTab === "artists"
+                                                    ? "text-black"
+                                                    : "text-white"
+                                            }`}
+                                        >
                                             Nghệ sĩ
                                         </Text>
+                                    </TouchableOpacity>
 
-                                        <ScrollView
-                                            horizontal
-                                            showsHorizontalScrollIndicator={
-                                                false
-                                            }
-                                            className="mb-6 -mx-6 px-6"
+                                    <TouchableOpacity
+                                        onPress={() => setSelectedTab("tracks")}
+                                        className={`mr-3 px-7 py-3 rounded-full ${
+                                            selectedTab === "tracks"
+                                                ? "bg-white"
+                                                : "bg-neutral-800"
+                                        }`}
+                                        activeOpacity={0.7}
+                                    >
+                                        <Text
+                                            className={`font-medium ${
+                                                selectedTab === "tracks"
+                                                    ? "text-black"
+                                                    : "text-white"
+                                            }`}
                                         >
+                                            Bài hát
+                                        </Text>
+                                    </TouchableOpacity>
+
+                                    <TouchableOpacity
+                                        onPress={() =>
+                                            setSelectedTab("playlists")
+                                        }
+                                        className={`mr-3 px-7 py-3 rounded-full ${
+                                            selectedTab === "playlists"
+                                                ? "bg-white"
+                                                : "bg-neutral-800"
+                                        }`}
+                                        activeOpacity={0.7}
+                                    >
+                                        <Text
+                                            className={`font-medium ${
+                                                selectedTab === "playlists"
+                                                    ? "text-black"
+                                                    : "text-white"
+                                            }`}
+                                        >
+                                            Playlist
+                                        </Text>
+                                    </TouchableOpacity>
+                                </ScrollView>
+
+                                {/* My Playlists */}
+                                {selectedTab === "playlists" &&
+                                    userPlaylists.length > 0 && (
+                                        <>
+                                            <Text className="text-white text-lg font-semibold mb-3">
+                                                Playlist công khai
+                                            </Text>
+
+                                            {userPlaylists.map(
+                                                (playlist: any) => {
+                                                    const ownerName =
+                                                        typeof playlist.owner ===
+                                                        "object"
+                                                            ? playlist.owner
+                                                                  ?.displayName
+                                                            : "Unknown";
+
+                                                    // Fallback: dùng ảnh bài đầu tiên hoặc placeholder
+                                                    const playlistImage =
+                                                        playlist.coverImage ||
+                                                        playlist.songs?.[0]
+                                                            ?.coverImage ||
+                                                        "https://via.placeholder.com/300";
+
+                                                    return (
+                                                        <TouchableOpacity
+                                                            key={playlist._id}
+                                                            className="flex-row items-center mb-4"
+                                                            onPress={() => {
+                                                                addHistory({
+                                                                    name: playlist.name,
+                                                                    image: playlistImage,
+                                                                    type: "playlist",
+                                                                    id: playlist._id,
+                                                                });
+                                                                router.push({
+                                                                    pathname:
+                                                                        "/(tabs)/library/playlist/[id]" as any,
+                                                                    params: {
+                                                                        id: playlist._id,
+                                                                        playlistId:
+                                                                            playlist._id,
+                                                                        albumTitle:
+                                                                            playlist.name,
+                                                                        subtitle:
+                                                                            ownerName,
+                                                                        image: playlistImage,
+                                                                        type: "backend",
+                                                                    },
+                                                                });
+                                                            }}
+                                                            activeOpacity={0.7}
+                                                        >
+                                                            <Image
+                                                                source={{
+                                                                    uri: playlistImage,
+                                                                }}
+                                                                className="w-14 h-14 rounded-lg mr-4"
+                                                            />
+                                                            <View className="flex-1">
+                                                                <Text className="text-white text-base font-medium">
+                                                                    {
+                                                                        playlist.name
+                                                                    }
+                                                                </Text>
+                                                                <Text className="text-gray-400 text-sm">
+                                                                    {ownerName}{" "}
+                                                                    •{" "}
+                                                                    {playlist
+                                                                        .songs
+                                                                        ?.length ||
+                                                                        0}{" "}
+                                                                    bài
+                                                                </Text>
+                                                            </View>
+                                                            <Ionicons
+                                                                name="chevron-forward"
+                                                                size={20}
+                                                                color="#666"
+                                                            />
+                                                        </TouchableOpacity>
+                                                    );
+                                                },
+                                            )}
+                                        </>
+                                    )}
+
+                                {/* Artists */}
+                                {selectedTab === "artists" &&
+                                    result.artists?.items?.length > 0 && (
+                                        <>
+                                            <Text className="text-white text-lg font-semibold mb-3"></Text>
+
                                             {result.artists.items.map(
                                                 (artist: any) => (
                                                     <TouchableOpacity
                                                         key={artist.id}
-                                                        className="bg-neutral-900 rounded-lg p-4 mr-3 w-52"
+                                                        className="flex-row items-center mb-5"
                                                         onPress={() => {
                                                             addHistory({
                                                                 name: artist.name,
@@ -656,17 +830,16 @@ export default function SearchScreen() {
                                                                         ?.url ||
                                                                     "https://via.placeholder.com/100",
                                                             }}
-                                                            className="w-20 h-20 rounded-full mb-3"
+                                                            className="w-14 h-14 rounded-full mr-4"
                                                         />
-                                                        <Text
-                                                            className="text-white text-base font-semibold mb-1"
-                                                            numberOfLines={1}
-                                                        >
-                                                            {artist.name}
-                                                        </Text>
-                                                        <Text className="text-gray-400 text-xs mb-3">
-                                                            Nghệ sĩ
-                                                        </Text>
+                                                        <View className="flex-1">
+                                                            <Text className="text-white text-base font-medium">
+                                                                {artist.name}
+                                                            </Text>
+                                                            <Text className="text-gray-400 text-sm">
+                                                                Nghệ sĩ
+                                                            </Text>
+                                                        </View>
                                                         <FollowButton
                                                             artistId={artist.id}
                                                             artistName={
@@ -681,90 +854,91 @@ export default function SearchScreen() {
                                                     </TouchableOpacity>
                                                 ),
                                             )}
-                                        </ScrollView>
-                                    </>
-                                )}
+                                        </>
+                                    )}
 
                                 {/* Tracks */}
-                                {result.tracks?.items?.length > 0 && (
-                                    <>
-                                        <Text className="text-white text-lg font-semibold mb-3">
-                                            Bài hát
-                                        </Text>
+                                {selectedTab === "tracks" &&
+                                    result.tracks?.items?.length > 0 && (
+                                        <>
+                                            <Text className="text-white text-lg font-semibold mb-3"></Text>
 
-                                        {result.tracks.items.map(
-                                            (track: any) => (
-                                                <View
-                                                    key={track.id}
-                                                    className="flex-row items-center mb-4"
-                                                >
-                                                    <TouchableOpacity
-                                                        className="flex-row items-center flex-1"
-                                                        disabled={
-                                                            loadingTrackId ===
-                                                            track.id
-                                                        }
-                                                        onPress={() =>
-                                                            handlePlayTrack(
-                                                                track,
-                                                            )
-                                                        }
-                                                        activeOpacity={0.7}
+                                            {result.tracks.items.map(
+                                                (track: any) => (
+                                                    <View
+                                                        key={track.id}
+                                                        className="flex-row items-center mb-4"
                                                     >
-                                                        <Image
-                                                            source={{
-                                                                uri: track.album
-                                                                    .images?.[0]
-                                                                    ?.url,
-                                                            }}
-                                                            className="w-14 h-14 rounded-lg mr-4"
-                                                        />
-                                                        <View className="flex-1">
-                                                            <Text className="text-white text-base">
-                                                                {track.name}
-                                                            </Text>
-                                                            <Text className="text-gray-400 text-sm">
-                                                                {
-                                                                    track
-                                                                        .artists[0]
-                                                                        .name
-                                                                }
-                                                            </Text>
-                                                        </View>
-
-                                                        {loadingTrackId ===
-                                                            track.id && (
-                                                            <ActivityIndicator
-                                                                size="small"
-                                                                color="#1DB954"
-                                                                style={{
-                                                                    marginRight: 8,
+                                                        <TouchableOpacity
+                                                            className="flex-row items-center flex-1"
+                                                            disabled={
+                                                                loadingTrackId ===
+                                                                track.id
+                                                            }
+                                                            onPress={() =>
+                                                                handlePlayTrack(
+                                                                    track,
+                                                                )
+                                                            }
+                                                            activeOpacity={0.7}
+                                                        >
+                                                            <Image
+                                                                source={{
+                                                                    uri: track
+                                                                        .album
+                                                                        .images?.[0]
+                                                                        ?.url,
                                                                 }}
+                                                                className="w-14 h-14 rounded-lg mr-4"
                                                             />
-                                                        )}
-                                                    </TouchableOpacity>
+                                                            <View className="flex-1">
+                                                                <Text className="text-white text-base">
+                                                                    {track.name}
+                                                                </Text>
+                                                                <Text className="text-gray-400 text-sm">
+                                                                    {
+                                                                        track
+                                                                            .artists[0]
+                                                                            .name
+                                                                    }
+                                                                </Text>
+                                                            </View>
 
-                                                    <TouchableOpacity
-                                                        onPress={() => {
-                                                            setSelectedTrack(
-                                                                track,
-                                                            );
-                                                            setShowMenu(true);
-                                                        }}
-                                                        className="p-2"
-                                                        activeOpacity={0.7}
-                                                    >
-                                                        <Ionicons
-                                                            name="ellipsis-vertical"
-                                                            size={20}
-                                                            color="#666"
-                                                        />
-                                                    </TouchableOpacity>
-                                                </View>
-                                            ),
-                                        )}
-                                    </>
-                                )}
+                                                            {loadingTrackId ===
+                                                                track.id && (
+                                                                <ActivityIndicator
+                                                                    size="small"
+                                                                    color="#1DB954"
+                                                                    style={{
+                                                                        marginRight: 8,
+                                                                    }}
+                                                                />
+                                                            )}
+                                                        </TouchableOpacity>
+
+                                                        <TouchableOpacity
+                                                            onPress={() => {
+                                                                setSelectedTrack(
+                                                                    track,
+                                                                );
+                                                                setShowMenu(
+                                                                    true,
+                                                                );
+                                                            }}
+                                                            className="p-2"
+                                                            activeOpacity={0.7}
+                                                        >
+                                                            <Ionicons
+                                                                name="ellipsis-vertical"
+                                                                size={20}
+                                                                color="#666"
+                                                            />
+                                                        </TouchableOpacity>
+                                                    </View>
+                                                ),
+                                            )}
+                                        </>
+                                    )}
                             </View>
                         )}
 
