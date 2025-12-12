@@ -18,6 +18,7 @@ import {
 } from "react-native";
 import Animated, { FadeIn, FadeInUp, FadeOut } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { PlaylistListItem } from "./components/playlistItem";
 
 type ViewMode = "grid" | "list";
 
@@ -118,63 +119,6 @@ export default function PlaylistsScreen() {
 
     const filteredPlaylists = (currentPlaylists || []).filter((playlist) =>
         playlist.name.toLowerCase().includes(searchQuery.toLowerCase()),
-    );
-
-    const PlaylistListItem = ({
-        playlist,
-        index,
-    }: {
-        playlist: any;
-        index: number;
-    }) => (
-        <Animated.View
-            entering={FadeInUp.delay(index * 30)
-                .duration(300)
-                .springify()}
-        >
-            <TouchableOpacity
-                onPress={() =>
-                    router.push(
-                        `/(tabs)/library/playlist/${playlist._id}` as any,
-                    )
-                }
-                className="flex-row items-center px-6 py-3 active:bg-neutral-900"
-            >
-                <View className="w-16 h-16 bg-neutral-800 rounded-lg mr-4 overflow-hidden">
-                    {playlist.coverImage ? (
-                        <Image
-                            source={{ uri: playlist.coverImage }}
-                            className="w-full h-full"
-                        />
-                    ) : (
-                        <View className="w-full h-full items-center justify-center">
-                            <Ionicons
-                                name="musical-notes"
-                                size={28}
-                                color="#1DB954"
-                            />
-                        </View>
-                    )}
-                </View>
-                <View className="flex-1">
-                    <Text
-                        className="text-white font-semibold text-base mb-1"
-                        numberOfLines={1}
-                    >
-                        {playlist.name}
-                    </Text>
-                    <Text className="text-gray-400 text-sm" numberOfLines={1}>
-                        {playlist.owner?.username || "Playlist"}
-                    </Text>
-                </View>
-                <TouchableOpacity
-                    className="p-2"
-                    onPress={() => handleMorePress(playlist)}
-                >
-                    <Ionicons name="ellipsis-vertical" size={20} color="#fff" />
-                </TouchableOpacity>
-            </TouchableOpacity>
-        </Animated.View>
     );
 
     return (
@@ -400,6 +344,7 @@ export default function PlaylistsScreen() {
                                 key={`${playlist._id}-${index}`}
                                 playlist={playlist}
                                 index={index}
+                                onMorePress={handleMorePress}
                             />
                         ))}
                     </View>
