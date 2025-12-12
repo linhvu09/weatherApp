@@ -16,6 +16,7 @@ import {
     Animated,
     Easing,
     Image,
+    LayoutAnimation,
     ScrollView,
     Text,
     TextInput,
@@ -38,11 +39,25 @@ export default function SearchScreen() {
 
     // Animation values
     const fadeAnim = useRef(new Animated.Value(0)).current;
-    const slideAnim = useRef(new Animated.Value(20)).current;
+    const slideAnim = useRef(new Animated.Value(50)).current;
 
     const { history, addHistory, removeHistoryItem, clearHistory } =
         useSearchHistory();
     const { result, loading, onSearch } = useSearch();
+
+    // Helper function để navigate với animation
+    const navigateToArtist = useCallback(
+        (id: string, name: string, img: string) => {
+            LayoutAnimation.configureNext(
+                LayoutAnimation.Presets.easeInEaseOut,
+            );
+            router.push({
+                pathname: "/(tabs)/search/artist/[name]" as any,
+                params: { id, name, img },
+            });
+        },
+        [router],
+    );
 
     // Reset trang tìm kiếm khi chuyển tab
     useFocusEffect(
@@ -64,20 +79,19 @@ export default function SearchScreen() {
     useEffect(() => {
         if (focused) {
             // Reset về vị trí ban đầu trước khi animate
-            slideAnim.setValue(20);
+            slideAnim.setValue(50);
             fadeAnim.setValue(0);
 
             Animated.parallel([
                 Animated.timing(fadeAnim, {
                     toValue: 1,
-                    duration: 200,
-                    easing: Easing.out(Easing.cubic),
+                    duration: 300,
                     useNativeDriver: true,
                 }),
-                Animated.timing(slideAnim, {
+                Animated.spring(slideAnim, {
                     toValue: 0,
-                    duration: 250,
-                    easing: Easing.out(Easing.cubic),
+                    friction: 8,
+                    tension: 40,
                     useNativeDriver: true,
                 }),
             ]).start();
@@ -85,14 +99,12 @@ export default function SearchScreen() {
             Animated.parallel([
                 Animated.timing(fadeAnim, {
                     toValue: 0,
-                    duration: 150,
-                    easing: Easing.in(Easing.ease),
+                    duration: 200,
                     useNativeDriver: true,
                 }),
                 Animated.timing(slideAnim, {
-                    toValue: 20,
-                    duration: 150,
-                    easing: Easing.in(Easing.ease),
+                    toValue: 50,
+                    duration: 200,
                     useNativeDriver: true,
                 }),
             ]).start();
@@ -279,15 +291,11 @@ export default function SearchScreen() {
                                                 item.id
                                             ) {
                                                 // Vào trang artist
-                                                router.push({
-                                                    pathname:
-                                                        "/(tabs)/search/artist/[name]" as any,
-                                                    params: {
-                                                        id: item.id,
-                                                        name: item.name,
-                                                        img: item.image || "",
-                                                    },
-                                                });
+                                                navigateToArtist(
+                                                    item.id,
+                                                    item.name,
+                                                    item.image || "",
+                                                );
                                             } else if (
                                                 item.type === "track" &&
                                                 item.id
@@ -411,17 +419,12 @@ export default function SearchScreen() {
                                             key={artist.id || index}
                                             className="flex-row items-center mb-5"
                                             onPress={() =>
-                                                router.push({
-                                                    pathname:
-                                                        "/(tabs)/search/artist/[name]" as any,
-                                                    params: {
-                                                        id: artist.id,
-                                                        name: artist.name,
-                                                        img:
-                                                            artist.images?.[0]
-                                                                ?.url || "",
-                                                    },
-                                                })
+                                                navigateToArtist(
+                                                    artist.id,
+                                                    artist.name,
+                                                    artist.images?.[0]?.url ||
+                                                        "",
+                                                )
                                             }
                                         >
                                             <Image
@@ -489,16 +492,12 @@ export default function SearchScreen() {
                                                     type: "artist",
                                                     id: artist.id,
                                                 });
-                                                router.push({
-                                                    pathname:
-                                                        "/(tabs)/search/artist/[name]" as any,
-                                                    params: {
-                                                        id: artist.id,
-                                                        name: artist.name,
-                                                        img: artist.images?.[0]
-                                                            ?.url,
-                                                    },
-                                                });
+                                                navigateToArtist(
+                                                    artist.id,
+                                                    artist.name,
+                                                    artist.images?.[0]?.url ||
+                                                        "",
+                                                );
                                             }}
                                         >
                                             <Image
@@ -733,17 +732,11 @@ export default function SearchScreen() {
                                         key={artist.id || index}
                                         className="items-center mr-7"
                                         onPress={() =>
-                                            router.push({
-                                                pathname:
-                                                    "/(tabs)/search/artist/[name]" as any,
-                                                params: {
-                                                    id: artist.id,
-                                                    name: artist.name,
-                                                    img:
-                                                        artist.images?.[0]
-                                                            ?.url || "",
-                                                },
-                                            })
+                                            navigateToArtist(
+                                                artist.id,
+                                                artist.name,
+                                                artist.images?.[0]?.url || "",
+                                            )
                                         }
                                     >
                                         <Image

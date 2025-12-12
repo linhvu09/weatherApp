@@ -8,9 +8,11 @@ import Slider from "@react-native-community/slider";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+    Animated,
     Dimensions,
     FlatList,
     Image,
+    LayoutAnimation,
     ListRenderItemInfo,
     NativeScrollEvent,
     NativeSyntheticEvent,
@@ -69,6 +71,10 @@ export default function PlayerScreen() {
     const flatListRef = useRef<FlatList>(null);
     const hasAddedToRecent = useRef(false);
 
+    // Animation values cho Queue
+    const queueOpacity = useRef(new Animated.Value(0)).current;
+    const queueTranslateY = useRef(new Animated.Value(50)).current;
+
     // Memoized values
     const artistNames = useMemo(
         () => currentTrack?.artists.map((a) => a.name).join(", ") || "",
@@ -90,11 +96,41 @@ export default function PlayerScreen() {
 
     // Memoized callbacks
     const handleBack = useCallback(() => router.back(), [router]);
-    const handleToggleQueue = useCallback(
-        () => setShowQueue((prev) => !prev),
-        [],
-    );
-    const handleCloseQueue = useCallback(() => setShowQueue(false), []);
+    const handleToggleQueue = useCallback(() => {
+        if (!showQueue) {
+            setShowQueue(true);
+            Animated.parallel([
+                Animated.timing(queueOpacity, {
+                    toValue: 1,
+                    duration: 300,
+                    useNativeDriver: true,
+                }),
+                Animated.spring(queueTranslateY, {
+                    toValue: 0,
+                    friction: 8,
+                    tension: 40,
+                    useNativeDriver: true,
+                }),
+            ]).start();
+        } else {
+            handleCloseQueue();
+        }
+    }, [showQueue, queueOpacity, queueTranslateY]);
+
+    const handleCloseQueue = useCallback(() => {
+        Animated.parallel([
+            Animated.timing(queueOpacity, {
+                toValue: 0,
+                duration: 200,
+                useNativeDriver: true,
+            }),
+            Animated.timing(queueTranslateY, {
+                toValue: 50,
+                duration: 200,
+                useNativeDriver: true,
+            }),
+        ]).start(() => setShowQueue(false));
+    }, [queueOpacity, queueTranslateY]);
 
     const handleToggleLike = useCallback(() => {
         if (currentTrack) toggleLike(currentTrack);
@@ -209,65 +245,73 @@ export default function PlayerScreen() {
     // Queue View
     if (showQueue) {
         return (
-            <SafeAreaView className="flex-1 bg-black">
-                <View className="px-4 py-3 border-b border-neutral-800">
-                    <View className="flex-row items-center justify-between mb-4">
-                        <ControlButton
-                            onPress={handleCloseQueue}
-                            icon="chevron-down"
-                            size={28}
-                        />
-                        <Text className="text-white/60 text-xs uppercase">
-                            Đang phát từ playlist
-                        </Text>
-                        <ControlButton
-                            icon="ellipsis-horizontal"
-                            onPress={() => {}}
-                        />
-                    </View>
-                    <Text className="text-white/60 text-sm mb-1">
-                        Đang phát:
-                    </Text>
-                    <Text className="text-white text-base font-semibold">
-                        &quot;{currentTrack.name}&quot; - {artistNames}
-                    </Text>
-                </View>
-
-                <View className="flex-1">
-                    <Text className="text-white text-xl font-bold px-4 py-4">
-                        Trong hàng đợi
-                    </Text>
-
-                    <FlatList
-                        data={queue}
-                        keyExtractor={queueKeyExtractor}
-                        renderItem={renderQueueItem}
-                        ListEmptyComponent={QueueEmptyComponent}
-                        removeClippedSubviews
-                        maxToRenderPerBatch={10}
-                        windowSize={5}
-                    />
-
-                    <View className="px-4 py-4 border-t border-neutral-800">
+            <Animated.View
+                style={{
+                    flex: 1,
+                    opacity: queueOpacity,
+                    transform: [{ translateY: queueTranslateY }],
+                }}
+            >
+                <SafeAreaView className="flex-1 bg-black">
+                    <View className="px-4 py-3 border-b border-neutral-800">
                         <View className="flex-row items-center justify-between mb-4">
-                            <Text className="text-white text-lg font-bold">
-                                Đề xuất tự động
+                            <ControlButton
+                                onPress={handleCloseQueue}
+                                icon="chevron-down"
+                                size={28}
+                            />
+                            <Text className="text-white/60 text-xs uppercase">
+                                Đang phát từ playlist
                             </Text>
-                            <View className="flex-row items-center">
-                                <Text className="text-white/60 text-sm mr-2">
-                                    Bật
+                            <ControlButton
+                                icon="ellipsis-horizontal"
+                                onPress={() => {}}
+                            />
+                        </View>
+                        <Text className="text-white/60 text-sm mb-1">
+                            Đang phát:
+                        </Text>
+                        <Text className="text-white text-base font-semibold">
+                            &quot;{currentTrack.name}&quot; - {artistNames}
+                        </Text>
+                    </View>
+
+                    <View className="flex-1">
+                        <Text className="text-white text-xl font-bold px-4 py-4">
+                            Trong hàng đợi
+                        </Text>
+
+                        <FlatList
+                            data={queue}
+                            keyExtractor={queueKeyExtractor}
+                            renderItem={renderQueueItem}
+                            ListEmptyComponent={QueueEmptyComponent}
+                            removeClippedSubviews
+                            maxToRenderPerBatch={10}
+                            windowSize={5}
+                        />
+
+                        <View className="px-4 py-4 border-t border-neutral-800">
+                            <View className="flex-row items-center justify-between mb-4">
+                                <Text className="text-white text-lg font-bold">
+                                    Đề xuất tự động
                                 </Text>
-                                <View className="w-12 h-6 bg-[#1DB954] rounded-full p-1">
-                                    <View className="w-4 h-4 bg-white rounded-full ml-auto" />
+                                <View className="flex-row items-center">
+                                    <Text className="text-white/60 text-sm mr-2">
+                                        Bật
+                                    </Text>
+                                    <View className="w-12 h-6 bg-[#1DB954] rounded-full p-1">
+                                        <View className="w-4 h-4 bg-white rounded-full ml-auto" />
+                                    </View>
                                 </View>
                             </View>
+                            {RECOMMENDED_INDICES.map((i) => (
+                                <RecommendedTrack key={i} index={i} />
+                            ))}
                         </View>
-                        {RECOMMENDED_INDICES.map((i) => (
-                            <RecommendedTrack key={i} index={i} />
-                        ))}
                     </View>
-                </View>
-            </SafeAreaView>
+                </SafeAreaView>
+            </Animated.View>
         );
     }
 
