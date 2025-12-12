@@ -37,7 +37,7 @@ export default function ArtistsYouFollow() {
             setLoading(true);
             const artistPlaylists =
                 await artistPlaylistsService.getAllArtistPlaylists();
-            setPlaylists(artistPlaylists);
+            setPlaylists([...artistPlaylists].reverse());
         } catch (error) {
             console.error("Error loading playlists:", error);
         } finally {

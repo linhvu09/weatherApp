@@ -1,27 +1,14 @@
-import {
-    RecentlyPlayedCard,
-    type RecentlyPlayedItem,
-} from "@/app/(tabs)/home/components/recently-played/RecentlyPlayedCard";
+import { RecentlyPlayedItem } from "@/app/(tabs)/library/layout/recently-played-item";
 import { trackService } from "@/services/track/track.service";
+import type { Song } from "@/types/library";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import {
-    ActivityIndicator,
-    Dimensions,
-    Text,
-    TouchableOpacity,
-    View,
-} from "react-native";
-
-const ITEM_HEIGHT = 56;
-const IMAGE_SIZE = 56;
-const { width } = Dimensions.get("window");
-const CARD_WIDTH = width - 32;
+import { ActivityIndicator, Text, TouchableOpacity, View } from "react-native";
 
 export default function RecentlyPlayed() {
     const router = useRouter();
-    const [data, setData] = useState<RecentlyPlayedItem[]>([]);
+    const [data, setData] = useState<Song[]>([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
@@ -29,15 +16,14 @@ export default function RecentlyPlayed() {
             try {
                 setLoading(true);
                 const tracks = await trackService.getRecentlyPlayed(3);
-                const formatted: RecentlyPlayedItem[] = tracks.map((item) => ({
+                const formatted: Song[] = tracks.map((item) => ({
                     id: item.track._id,
                     title: item.track.name,
-                    artistName: item.track.artists.join(", "),
-                    image: {
-                        uri:
-                            item.track.album?.images?.[0]?.url ||
-                            "https://picsum.photos/200/200",
-                    },
+                    artist: item.track.artists.join(", "),
+                    coverUrl:
+                        item.track.album?.images?.[0]?.url ||
+                        "https://picsum.photos/200/200",
+                    duration: 0,
                 }));
                 setData(formatted);
             } catch (error) {
@@ -126,14 +112,12 @@ export default function RecentlyPlayed() {
                 </TouchableOpacity>
             </View>
 
-            <View className="px-4">
-                {data.map((item) => (
-                    <RecentlyPlayedCard
-                        key={item.id}
-                        item={item}
-                        cardWidth={CARD_WIDTH}
-                        imageSize={IMAGE_SIZE}
-                        itemHeight={ITEM_HEIGHT}
+            <View className="-mx-3">
+                {data.map((song) => (
+                    <RecentlyPlayedItem
+                        key={song.id}
+                        song={song}
+                        onMorePress={() => {}}
                     />
                 ))}
             </View>

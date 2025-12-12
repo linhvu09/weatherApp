@@ -1,9 +1,9 @@
+import SongItem from "@/components/song/songItem";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { Heart, MoreVertical, Play } from "lucide-react-native";
 import React, { useCallback, useMemo } from "react";
 import { Dimensions, Image, Text, TouchableOpacity, View } from "react-native";
-import { SongItem } from "./SongItem";
 
 export interface APIBasedSong {
     id: string;
@@ -165,16 +165,18 @@ export const RecommendedPlaylistCard = React.memo(
                         </View>
                     </View>
 
-                    <View className="mt-1">
+                    <View className="-mx-7">
                         {tracksToShow.map((song) => (
                             <SongItem
                                 key={song.id}
-                                title={song.title}
-                                artist={song.artistName}
-                                imageSource={{
-                                    uri:
+                                item={{
+                                    id: song.id,
+                                    title: song.title,
+                                    artistName: song.artistName,
+                                    imageUrl:
                                         song.imageUrl ||
                                         "https://via.placeholder.com/100",
+                                    duration: song.duration,
                                 }}
                                 onMenuPress={() => onSongMenuPress(song)}
                             />
