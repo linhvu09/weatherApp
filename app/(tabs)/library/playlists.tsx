@@ -461,7 +461,7 @@ export default function PlaylistsScreen() {
                                             onPress={() => {
                                                 setShowMenu(false);
                                                 router.push(
-                                                    `/(tabs)/library/playlist/${selectedPlaylist._id}` as any,
+                                                    `/(tabs)/library/playlist/${selectedPlaylist.id}` as any,
                                                 );
                                             }}
                                             className="flex-row items-center py-4 px-4 rounded-xl bg-neutral-800 mb-3"
