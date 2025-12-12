@@ -1,5 +1,4 @@
 import LyricsView from "@/components/player/LyricsView";
-import { useLikedSongs } from "@/contexts/LikedSongsContext";
 import { usePlayer } from "@/contexts/PlayerContext";
 import { trackService } from "@/services/track/track.service";
 import { APP_EVENTS, appEvents } from "@/utils/events";
@@ -12,7 +11,6 @@ import {
     Dimensions,
     FlatList,
     Image,
-    LayoutAnimation,
     ListRenderItemInfo,
     NativeScrollEvent,
     NativeSyntheticEvent,
@@ -65,7 +63,7 @@ export default function PlayerScreen() {
         removeFromQueue,
     } = usePlayer();
 
-    const { isLiked, toggleLike } = useLikedSongs();
+    const [isCurrentTrackLiked, setIsCurrentTrackLiked] = useState(false);
     const [showQueue, setShowQueue] = useState(false);
     const [currentPage, setCurrentPage] = useState(0);
     const flatListRef = useRef<FlatList>(null);
@@ -89,10 +87,13 @@ export default function PlayerScreen() {
     const formattedPosition = useMemo(() => formatTime(position), [position]);
     const formattedDuration = useMemo(() => formatTime(duration), [duration]);
 
-    const isCurrentTrackLiked = useMemo(
-        () => currentTrack && isLiked(currentTrack.id),
-        [currentTrack, isLiked],
-    );
+    useEffect(() => {
+        if (currentTrack) {
+            trackService
+                .isLikedSong(currentTrack.id)
+                .then(setIsCurrentTrackLiked);
+        }
+    }, [currentTrack?.id]);
 
     // Memoized callbacks
     const handleBack = useCallback(() => router.back(), [router]);
@@ -132,9 +133,18 @@ export default function PlayerScreen() {
         ]).start(() => setShowQueue(false));
     }, [queueOpacity, queueTranslateY]);
 
-    const handleToggleLike = useCallback(() => {
-        if (currentTrack) toggleLike(currentTrack);
-    }, [currentTrack, toggleLike]);
+    const handleToggleLike = useCallback(async () => {
+        if (!currentTrack) return;
+
+        const newLikedState = await trackService.toggleLike(currentTrack.id, {
+            name: currentTrack.name,
+            artists: currentTrack.artists.map((a) => a.name),
+            preview_url: currentTrack.preview_url || "",
+            imageUrl: currentTrack.album.images[0]?.url,
+        });
+        setIsCurrentTrackLiked(newLikedState);
+        appEvents.emit(APP_EVENTS.RECENTLY_PLAYED_UPDATED);
+    }, [currentTrack]);
 
     const handleScrollEnd = useCallback(
         (event: NativeSyntheticEvent<NativeScrollEvent>) => {

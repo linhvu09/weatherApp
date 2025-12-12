@@ -1,4 +1,3 @@
-// types/player.ts
 export interface Track {
     id: string;
     name: string;
@@ -72,8 +71,8 @@ export interface RecentlyPlayedTrack {
     playedAt: string;
 }
 
-export interface LikedSongsContextType {
-    likedSongs: Track[];
-    isLiked: (trackId: string) => boolean;
-    toggleLike: (track: Track) => Promise<void>;
-}
+// export interface LikedSongsContextType {
+//     likedSongs: Track[];
+//     isLiked: (trackId: string) => boolean;
+//     toggleLike: (track: Track) => Promise<void>;
+// }
