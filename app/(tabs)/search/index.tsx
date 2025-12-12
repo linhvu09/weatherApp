@@ -29,7 +29,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function SearchScreen() {
     const router = useRouter();
-    const { playTrack } = usePlayer();
+    const { playTrack, playTrackWithContext } = usePlayer();
     const [query, setQuery] = useState("");
     const [focused, setFocused] = useState(false);
     const [trendingArtists, setTrendingArtists] = useState<any[]>([]);
@@ -157,7 +157,7 @@ export default function SearchScreen() {
                     return;
                 }
 
-                playTrack({
+                const trackToPlay = {
                     id: track.id,
                     name: track.name,
                     artists: track.artists || [{ id: "", name: "" }],
@@ -169,7 +169,10 @@ export default function SearchScreen() {
                     duration_ms: track.duration_ms || 0,
                     preview_url: trackData.preview_url,
                     uri: track.uri || "",
-                });
+                    sourceContext: "search" as const,
+                };
+
+                await playTrack(trackToPlay);
 
                 setQuery("");
                 router.push(`/player/${track.id}`);
@@ -192,6 +195,7 @@ export default function SearchScreen() {
                         duration_ms: track.duration_ms || 0,
                         preview_url: track.preview_url,
                         uri: track.uri || "",
+                        sourceContext: "search" as const,
                     });
                     setQuery("");
                     router.push(`/player/${track.id}`);

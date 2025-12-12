@@ -150,7 +150,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
                 const { sound: newSound } = await Audio.Sound.createAsync(
                     { uri: track.preview_url },
                     { shouldPlay: autoPlay },
-                    (status) => {
+                    async (status) => {
                         if (status.isLoaded && status.didJustFinish) {
                             // repeat track
                             if (
@@ -163,12 +163,138 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
                                 );
                                 return;
                             }
-                            // next track
+                            // next track in queue
                             if (queueRef.current.length > 0) {
                                 const next = queueRef.current[0];
                                 setQueue((prev) => prev.slice(1));
                                 playTrackRef.current?.(next, true);
                                 return;
+                            }
+                            // next track in context (playlist/album)
+                            if (
+                                contextRef.current.length > 0 &&
+                                currentTrackRef.current
+                            ) {
+                                console.log(
+                                    "Song ended - Checking context for next track...",
+                                );
+                                console.log(
+                                    "Context length:",
+                                    contextRef.current.length,
+                                );
+                                const currentIndex =
+                                    contextRef.current.findIndex(
+                                        (t) =>
+                                            t.id ===
+                                            currentTrackRef.current?.id,
+                                    );
+                                console.log(
+                                    "Current track index:",
+                                    currentIndex,
+                                );
+                                console.log(
+                                    "Current track:",
+                                    currentTrackRef.current?.name,
+                                );
+
+                                if (
+                                    currentIndex !== -1 &&
+                                    currentIndex < contextRef.current.length - 1
+                                ) {
+                                    const next =
+                                        contextRef.current[currentIndex + 1];
+                                    console.log(
+                                        "Playing next track:",
+                                        next.name,
+                                    );
+                                    playTrackRef.current?.(next, true);
+                                    return;
+                                } else {
+                                    console.log(
+                                        "Reached end of context or track not found",
+                                    );
+                                }
+                            }
+                            // Bài từ Search (không có queue, không có context) → tự động load Radio
+                            console.log("Checking if should load Radio...");
+                            console.log(
+                                "Current track sourceContext:",
+                                currentTrackRef.current?.sourceContext,
+                            );
+                            console.log(
+                                "Queue length:",
+                                queueRef.current.length,
+                            );
+                            console.log(
+                                "Context length:",
+                                contextRef.current.length,
+                            );
+
+                            if (
+                                currentTrackRef.current?.sourceContext ===
+                                    "search" &&
+                                queueRef.current.length === 0 &&
+                                contextRef.current.length === 0
+                            ) {
+                                try {
+                                    console.log(
+                                        "Search song ended - Waiting 5s before loading Radio...",
+                                    );
+
+                                    // Đợi 5 giây trước khi load Radio
+                                    await new Promise((resolve) =>
+                                        setTimeout(resolve, 5000),
+                                    );
+
+                                    console.log("Loading Radio...");
+                                    const recommendations =
+                                        await trackService.getRecommendations(
+                                            currentTrackRef.current.id,
+                                            20,
+                                        );
+
+                                    if (recommendations.length > 0) {
+                                        const radioTracks: Track[] =
+                                            recommendations.map((rec: any) => ({
+                                                id: rec.id,
+                                                name: rec.name,
+                                                artists: rec.artists.map(
+                                                    (a: any) => ({
+                                                        id: a.id,
+                                                        name: a.name,
+                                                    }),
+                                                ),
+                                                album: {
+                                                    id: rec.album.id,
+                                                    name: rec.album.name,
+                                                    images: rec.album.images,
+                                                },
+                                                duration_ms: rec.duration_ms,
+                                                preview_url: rec.preview_url,
+                                                uri: rec.uri,
+                                                sourceContext: "search",
+                                            }));
+
+                                        console.log(
+                                            `Radio loaded: ${radioTracks.length} tracks`,
+                                        );
+                                        // Thêm bài hiện tại vào đầu để có thể Previous về
+                                        setContext([
+                                            currentTrackRef.current!,
+                                            ...radioTracks,
+                                        ]);
+                                        playTrackRef.current?.(
+                                            radioTracks[0],
+                                            true,
+                                        );
+                                        return;
+                                    }
+                                } catch (error) {
+                                    console.error(
+                                        "Error loading Radio:",
+                                        error,
+                                    );
+                                }
                             }
                             setIsPlaying(false);
                         }
@@ -304,7 +430,15 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             );
             console.log("playNext - currentIndex:", currentIndex);
 
-            if (currentIndex !== -1 && currentIndex < context.length - 1) {
+            if (currentIndex === -1) {
+                console.log(
+                    "playNext - Bài hiện tại không trong context, phát bài đầu",
+                );
+                await playTrack(context[0]);
+                return;
+            }
+
+            if (currentIndex < context.length - 1) {
                 let next = context[currentIndex + 1];
                 console.log("playNext - Phát bài tiếp:", next.name);
                 console.log("playNext - next.preview_url:", next.preview_url);
@@ -365,8 +499,64 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             return;
         }
 
-        // Không có queue và không có context
-        console.log("playNext - Không có queue và context");
+        // Không có queue và không có context → Load Radio
+        console.log("playNext - Không có queue và context, loading Radio...");
+
+        if (currentTrack) {
+            try {
+                const recommendations = await trackService.getRecommendations(
+                    currentTrack.id,
+                    20,
+                );
+
+                console.log(
+                    "playNext - Recommendations received:",
+                    recommendations.length,
+                );
+
+                if (recommendations.length > 0) {
+                    const radioTracks: Track[] = recommendations.map(
+                        (rec: any) => ({
+                            id: rec.id,
+                            name: rec.name,
+                            artists: rec.artists.map((a: any) => ({
+                                id: a.id,
+                                name: a.name,
+                            })),
+                            album: {
+                                id: rec.album.id,
+                                name: rec.album.name,
+                                images: rec.album.images,
+                            },
+                            duration_ms: rec.duration_ms,
+                            preview_url: rec.preview_url,
+                            uri: rec.uri,
+                            sourceContext: "search",
+                        }),
+                    );
+
+                    console.log(
+                        `playNext - Radio loaded: ${radioTracks.length} tracks`,
+                    );
+                    console.log(
+                        `playNext - First track: ${radioTracks[0].name}`,
+                    );
+                    console.log(
+                        `playNext - First track preview_url: ${radioTracks[0].preview_url}`,
+                    );
+
+                    // Thêm bài hiện tại vào đầu context để có thể Previous về
+                    setContext([currentTrack, ...radioTracks]);
+                    await playTrack(radioTracks[0]);
+                    return;
+                } else {
+                    console.log("playNext - No recommendations found");
+                }
+            } catch (error) {
+                console.error("playNext - Error loading Radio:", error);
+            }
+        }
+
         Alert.alert(
             "Hàng đợi trống",
             "Vui lòng thêm bài hát vào hàng đợi để tiếp tục nghe.",
