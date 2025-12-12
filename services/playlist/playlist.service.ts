@@ -309,17 +309,22 @@ class PlaylistService {
 
     async addSongToPlaylist(
         playlistId: string,
-        songIds: string[],
+        songs: Array<{
+            songId: string;
+            name: string;
+            artists: string[];
+            preview_url: string;
+            image_url: string;
+        }>,
     ): Promise<{ addedCount: number; skippedCount: number }> {
         try {
-            const idsArray = Array.isArray(songIds) ? songIds : [songIds];
             const res = await userApiClient.post<
                 ApiResponse<{
                     playlist: BackendPlaylist;
                     addedCount: number;
                     skippedCount: number;
                 }>
-            >(`/api/playlists/${playlistId}/songs`, { songIds: idsArray });
+            >(`/api/playlists/${playlistId}/songs`, { songs });
             return {
                 addedCount: res.data.data.addedCount,
                 skippedCount: res.data.data.skippedCount,

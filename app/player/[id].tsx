@@ -242,6 +242,7 @@ export default function PlayerScreen() {
                     artists: currentTrack.artists.map((a) => a.name),
                     preview_url: currentTrack.preview_url || "",
                     album: currentTrack.album,
+                    imageUrl: currentTrack.album.images[0]?.url,
                 })
                 .then(() => {
                     appEvents.emit(APP_EVENTS.RECENTLY_PLAYED_UPDATED);

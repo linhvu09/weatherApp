@@ -98,6 +98,7 @@ export default function PlaylistDetailScreen() {
                     imageUrl:
                         song.coverImage ||
                         song.coverUrl ||
+                        song.image_url ||
                         "https://picsum.photos/200/200",
                     duration: song.duration || 180000,
                     preview_url: song.preview_url || null,
@@ -184,7 +185,6 @@ export default function PlaylistDetailScreen() {
         fetchPlaylistSongs();
     }, [fetchPlaylistSongs]);
 
-    // Set context cho PlayerContext khi albumSongs thay đổi
     useEffect(() => {
         if (albumSongs.length > 0) {
             const albumContext = albumSongs.map((s) => {
@@ -211,7 +211,6 @@ export default function PlaylistDetailScreen() {
                     uri: `spotify:track:${sId}`,
                 };
             });
-            console.log("Setting context with", albumContext.length, "tracks");
             setPlayerContext(albumContext);
         }
     }, [albumSongs, albumTitle, setPlayerContext]);

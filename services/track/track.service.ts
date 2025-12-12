@@ -129,6 +129,7 @@ export class TrackService {
             album?: {
                 images: Array<{ url: string }>;
             };
+            imageUrl?: string;
         },
     ): Promise<void> {
         try {
@@ -189,7 +190,7 @@ export class TrackService {
                 params: {
                     q: query,
                     type: "track",
-                    limit: limit,
+                    limit,
                     market: "VN",
                 },
             });
