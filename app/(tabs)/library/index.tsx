@@ -1,5 +1,4 @@
 import { LibraryCard } from "@/app/(tabs)/library/layout/library-card";
-import { LibraryHeader } from "@/app/(tabs)/library/layout/library-header";
 import { RecentlyPlayedItem } from "@/app/(tabs)/library/layout/recently-played-item";
 import { trackService } from "@/services/track/track.service";
 import { useLibraryStore } from "@/stores/library.store";
@@ -17,6 +16,7 @@ import {
     View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { LibraryHeader } from "./layout/library-header";
 
 const MOCK_RECENTLY_PLAYED: Song[] = [
     {
@@ -159,7 +159,7 @@ export default function LibraryScreen() {
     };
 
     return (
-        <SafeAreaView className="flex-1 bg-[#080808]" edges={["top"]}>
+        <SafeAreaView className="flex-1 bg-[#080808]">
             <ScrollView
                 className="flex-1"
                 showsVerticalScrollIndicator={false}

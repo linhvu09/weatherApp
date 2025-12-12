@@ -1,4 +1,7 @@
+import { authService } from "@/services";
+import { User } from "@/types";
 import { Ionicons } from "@expo/vector-icons";
+import { useEffect, useState } from "react";
 import { Image, Text, TouchableOpacity, View } from "react-native";
 
 export default function GreetingHeader() {
@@ -7,6 +10,20 @@ export default function GreetingHeader() {
         hour: "numeric",
         hour12: false,
     });
+    const [user, setUser] = useState<User | null>(null);
+
+    useEffect(() => {
+        loadUserProfile();
+    }, []);
+
+    const loadUserProfile = async () => {
+        try {
+            const userProfile = await authService.getStoredUser();
+            setUser(userProfile);
+        } catch (error) {
+            console.error("Failed to load user profile:", error);
+        }
+    };
 
     let greeting = "";
     const h = Number(hour);
@@ -53,7 +70,9 @@ export default function GreetingHeader() {
                     <TouchableOpacity activeOpacity={0.85}>
                         <Image
                             source={{
-                                uri: "https://cdn-icons-png.flaticon.com/512/4140/4140037.png",
+                                uri:
+                                    user?.avatar ||
+                                    "https://cdn-icons-png.flaticon.com/512/4140/4140037.png",
                             }}
                             className="w-10 h-10 rounded-full border border-white/10"
                         />

@@ -1,3 +1,4 @@
+import { authService } from "@/services";
 import type { User } from "@/types/auth";
 import { useEffect, useState } from "react";
 import { Image, Text, View } from "react-native";
@@ -11,8 +12,8 @@ export function LibraryHeader() {
 
     const loadUserProfile = async () => {
         try {
-            // const userProfile = await authService.getCurrentUser();
-            // setUser(userProfile);
+            const userProfile = await authService.getStoredUser();
+            setUser(userProfile);
         } catch (error) {
             console.error("Failed to load user profile:", error);
         }
