@@ -272,8 +272,15 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             if (currentIndex !== -1 && currentIndex < context.length - 1) {
                 const next = context[currentIndex + 1];
                 playTrack(next);
+                return;
             }
         }
+
+        // Không còn bài nào để phát
+        Alert.alert(
+            "Hàng đợi trống",
+            "Vui lòng thêm bài hát vào hàng đợi để tiếp tục nghe.",
+        );
     }, [queue, context, currentTrack, playTrack]);
 
     const playPrevious = useCallback(async () => {

@@ -41,12 +41,16 @@ userApiClient.interceptors.response.use(
         if (error.response) {
             const status = error.response.status;
 
+            // Không log lỗi 404 vì có thể là bài hát không có preview (bình thường)
+            // App sẽ tự xử lý và hiển thị thông báo thân thiện
+            if (status === 404) {
+                return Promise.reject(error);
+            }
+
             if (status === 401) {
                 console.error("Unauthorized - Token hết hạn hoặc không hợp lệ");
             } else if (status === 403) {
                 console.error("Forbidden - Không có quyền truy cập");
-            } else if (status === 404) {
-                console.error("Not Found - Endpoint không tồn tại");
             } else if (status >= 500) {
                 console.error("Server Error - Backend đang gặp sự cố");
             } else {
