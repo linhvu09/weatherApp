@@ -1,4 +1,4 @@
-import { RecentlyPlayedItem } from "@/components/library/recently-played-item";
+import { RecentlyPlayedItem } from "@/app/(tabs)/library/layout/recently-played-item";
 import { trackService } from "@/services/track/track.service";
 import type { Song } from "@/types/library";
 import { Ionicons } from "@expo/vector-icons";

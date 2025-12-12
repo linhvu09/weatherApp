@@ -4,7 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import ArtistsYouFollow from "./artists-you-follow";
 import CategorySelector from "./categorySelector";
 import FeaturingToday from "./featuring-today";
-import GreetingHeader from "./header";
+import GreetingHeader from "./layout/header";
 import NewRealeases from "./new-realeases";
 import RecentlyPlayed from "./recently-played";
 import RecommendedSongs from "./recommended-songs";
@@ -26,13 +26,13 @@ export default function HomeScreen() {
         categoriesWithRecommended.includes(activeCategory);
 
     return (
-        <SafeAreaView className="flex-1 bg-[#080808]">
+        <SafeAreaView className="flex-1 bg-[#080808]" edges={["top"]}>
+            <GreetingHeader />
+
             <ScrollView
                 showsVerticalScrollIndicator={false}
                 removeClippedSubviews={false}
             >
-                <GreetingHeader />
-
                 <CategorySelector
                     activeCategory={activeCategory}
                     onCategoryChange={setActiveCategory}
@@ -52,7 +52,7 @@ export default function HomeScreen() {
                     <RecommendedSongs category={activeCategory} />
                 )}
 
-                <View className="h-20" />
+                <View className="h-24" />
             </ScrollView>
         </SafeAreaView>
     );
