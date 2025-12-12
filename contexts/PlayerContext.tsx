@@ -13,6 +13,11 @@ import { Alert } from "react-native";
 
 interface PlayerContextValue extends PlayerState {
     playTrack: (track: Track | null, autoPlay?: boolean) => void;
+    playTrackWithContext: (
+        track: Track,
+        context: Track[],
+        autoPlay?: boolean,
+    ) => void;
     togglePlayPause: () => void;
     playNext: () => void;
     playPrevious: () => void;
@@ -23,6 +28,8 @@ interface PlayerContextValue extends PlayerState {
     toggleShuffle: () => void;
     toggleRepeat: () => void;
     clearPlayer: () => void;
+    playHistory: Track[];
+    context: Track[];
 }
 
 const PlayerContext = createContext<PlayerContextValue | null>(null);
@@ -37,11 +44,15 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     const [repeat, setRepeat] = useState<"off" | "track">("off");
     const [shuffle, setShuffle] = useState(false);
     const [sound, setSound] = useState<Audio.Sound | null>(null);
+    const [playHistory, setPlayHistory] = useState<Track[]>([]);
+    const [context, setContext] = useState<Track[]>([]);
 
     const queueRef = useRef<Track[]>([]);
     const repeatRef = useRef<"off" | "track">("off");
     const playTrackRef = useRef<any>(null);
     const currentTrackRef = useRef<Track | null>(null);
+    const playHistoryRef = useRef<Track[]>([]);
+    const contextRef = useRef<Track[]>([]);
 
     useEffect(() => {
         queueRef.current = queue;
@@ -54,6 +65,14 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     useEffect(() => {
         currentTrackRef.current = currentTrack;
     }, [currentTrack]);
+
+    useEffect(() => {
+        playHistoryRef.current = playHistory;
+    }, [playHistory]);
+
+    useEffect(() => {
+        contextRef.current = context;
+    }, [context]);
 
     const playTrack = useCallback(
         async (track: Track | null, autoPlay: boolean = true) => {
@@ -75,6 +94,12 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
                 setCurrentTrack(track);
                 setPosition(0);
                 setDuration(track.duration_ms);
+
+                // Thêm vào play history
+                setPlayHistory((prev) => {
+                    const filtered = prev.filter((t) => t.id !== track.id);
+                    return [...filtered, track];
+                });
 
                 // fetch lyrics
                 (async () => {
@@ -160,6 +185,18 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         playTrackRef.current = playTrack;
     }, [playTrack]);
 
+    const playTrackWithContext = useCallback(
+        async (
+            track: Track,
+            contextTracks: Track[],
+            autoPlay: boolean = true,
+        ) => {
+            setContext(contextTracks);
+            await playTrack(track, autoPlay);
+        },
+        [playTrack],
+    );
+
     useEffect(() => {
         if (sound) {
             sound.setIsLoopingAsync(repeat === "track");
@@ -198,6 +235,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         setPosition(0);
         setDuration(0);
         setQueue([]);
+        setPlayHistory([]);
+        setContext([]);
     }, [sound]);
 
     const togglePlayPause = useCallback(async () => {
@@ -217,16 +256,63 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     }, [sound, isPlaying]);
 
     const playNext = useCallback(() => {
+        // Ưu tiên queue
         if (queue.length > 0) {
             const next = queue[0];
             setQueue((prev) => prev.slice(1));
             playTrack(next);
+            return;
         }
-    }, [queue, playTrack]);
 
-    const playPrevious = useCallback(() => {
-        if (position > 3000) setPosition(0);
-    }, [position]);
+        // Nếu không có queue, phát từ context
+        if (context.length > 0 && currentTrack) {
+            const currentIndex = context.findIndex(
+                (t) => t.id === currentTrack.id,
+            );
+            if (currentIndex !== -1 && currentIndex < context.length - 1) {
+                const next = context[currentIndex + 1];
+                playTrack(next);
+            }
+        }
+    }, [queue, context, currentTrack, playTrack]);
+
+    const playPrevious = useCallback(async () => {
+        // Nếu đã nghe > 3s, restart bài hiện tại
+        if (position > 3000) {
+            await sound?.setPositionAsync(0);
+            setPosition(0);
+            return;
+        }
+
+        // Nếu < 3s, quay lại bài trước
+        if (playHistory.length >= 2) {
+            // Lấy bài trước bài hiện tại trong history
+            const prevTrack = playHistory[playHistory.length - 2];
+            // Xóa bài hiện tại khỏi history
+            setPlayHistory((prev) => prev.slice(0, -1));
+            // Phát bài trước (không thêm vào history lần nữa trong lần gọi này)
+            const currentHistoryLength = playHistoryRef.current.length;
+            await playTrack(prevTrack);
+            // Khôi phục history về đúng độ dài
+            setTimeout(() => {
+                setPlayHistory((prev) => {
+                    if (prev.length > currentHistoryLength) {
+                        return prev.slice(0, currentHistoryLength);
+                    }
+                    return prev;
+                });
+            }, 100);
+        } else if (context.length > 0 && currentTrack) {
+            // Nếu không có history, thử tìm trong context
+            const currentIndex = context.findIndex(
+                (t) => t.id === currentTrack.id,
+            );
+            if (currentIndex > 0) {
+                const prevTrack = context[currentIndex - 1];
+                await playTrack(prevTrack);
+            }
+        }
+    }, [position, playHistory, context, currentTrack, playTrack, sound]);
 
     const seekTo = useCallback(
         async (pos: number) => {
@@ -298,7 +384,10 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
                 volume,
                 repeat,
                 shuffle,
+                playHistory,
+                context,
                 playTrack,
+                playTrackWithContext,
                 togglePlayPause,
                 playNext,
                 playPrevious,
