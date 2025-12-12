@@ -26,6 +26,7 @@ import { PlaylistFormModal } from "@/components/playlist/PlaylistFormModal";
 import SongItem from "@/components/song/songItem";
 import TrackMenuModal from "@/components/song/TrackMenuModal";
 import { usePlayer } from "@/contexts/PlayerContext";
+import { getBackendTrackId } from "@/data/trackMapping";
 import { albumService } from "@/services/album/album.service";
 import { authService } from "@/services/auth/auth.service";
 import { playlistService } from "@/services/playlist/playlist.service";
@@ -36,7 +37,7 @@ import { formatDurationToHMS } from "@/utils/formatTime";
 export default function PlaylistDetailScreen() {
     const params = useLocalSearchParams();
     const { albumTitle, subtitle, image, playlistId, type } = params;
-    const { playTrack } = usePlayer();
+    const { playTrack, playTrackWithContext, setPlayerContext } = usePlayer();
 
     const scrollY = useSharedValue(0);
     const SCROLL_THRESHOLD = 180;
@@ -176,6 +177,38 @@ export default function PlaylistDetailScreen() {
     useEffect(() => {
         fetchPlaylistSongs();
     }, [fetchPlaylistSongs]);
+
+    // Set context cho PlayerContext khi albumSongs thay đổi
+    useEffect(() => {
+        if (albumSongs.length > 0) {
+            const albumContext = albumSongs.map((s) => {
+                const sId = (s as any).originalId || s.id.split("-")[0];
+                return {
+                    id: sId,
+                    name: s.title,
+                    artists: [{ id: "", name: s.artistName }],
+                    album: {
+                        id: "",
+                        name: (albumTitle as string) || "Unknown Album",
+                        images: [
+                            {
+                                url:
+                                    s.imageUrl ||
+                                    "https://picsum.photos/200/200",
+                                height: 300,
+                                width: 300,
+                            },
+                        ],
+                    },
+                    duration_ms: s.duration,
+                    preview_url: s.preview_url || undefined,
+                    uri: `spotify:track:${sId}`,
+                };
+            });
+            console.log("Setting context with", albumContext.length, "tracks");
+            setPlayerContext(albumContext);
+        }
+    }, [albumSongs, albumTitle, setPlayerContext]);
 
     useEffect(() => {
         if (!playlistId || Array.isArray(playlistId)) return;
@@ -324,8 +357,9 @@ export default function PlaylistDetailScreen() {
 
                 if (!trackForPlayer.preview_url) {
                     try {
+                        const backendId = getBackendTrackId(actualId);
                         const trackData =
-                            await trackService.getTrackById(actualId);
+                            await trackService.getTrackById(backendId);
                         if (trackData.preview_url) {
                             trackForPlayer.preview_url = trackData.preview_url;
                         }
@@ -340,6 +374,8 @@ export default function PlaylistDetailScreen() {
                     return;
                 }
 
+                // Context đã được set sẵn trong useEffect, chỉ cần playTrack
+                console.log("handleSongPress - calling playTrack only");
                 await playTrack(trackForPlayer);
 
                 setTimeout(() => {
@@ -370,6 +406,16 @@ export default function PlaylistDetailScreen() {
         });
         setMenuVisible(true);
     }, []);
+
+    const handlePlayAll = useCallback(async () => {
+        if (albumSongs.length === 0) {
+            Alert.alert("Thông báo", "Không có bài hát để phát");
+            return;
+        }
+
+        // Phát bài đầu tiên, context đã được set sẵn trong useEffect
+        await handleSongPress(albumSongs[0]);
+    }, [albumSongs, handleSongPress]);
 
     const formattedDuration = useMemo(
         () => formatDurationToHMS(totalDuration),
@@ -702,6 +748,7 @@ export default function PlaylistDetailScreen() {
                                         borderRadius: 999,
                                         padding: 12,
                                     }}
+                                    onPress={handlePlayAll}
                                 >
                                     <Ionicons
                                         name="play"
