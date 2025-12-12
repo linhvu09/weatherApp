@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { searchSpotify } from "@/services/search/search";
 
 export function useSearch() {
     const [loading, setLoading] = useState(false);
     const [result, setResult] = useState<any>(null);
 
-    async function onSearch(query: string) {
+    const onSearch = useCallback(async (query: string) => {
         if (!query) return;
 
         try {
@@ -23,7 +23,7 @@ export function useSearch() {
         } finally {
             setLoading(false);
         }
-    }
+    }, []);
 
     return { result, loading, onSearch };
 }
