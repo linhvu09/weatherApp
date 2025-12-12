@@ -1,4 +1,5 @@
 import { authService, followingService } from "@/services";
+import { useLibraryStore } from "@/stores/library.store";
 import { User } from "@/types";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
@@ -30,6 +31,7 @@ const { width } = Dimensions.get("window");
 
 export default function ProfileScreen() {
     const router = useRouter();
+    const { counts, reloadCounts } = useLibraryStore();
     const [user, setUser] = useState<User | null>(null);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
@@ -37,22 +39,22 @@ export default function ProfileScreen() {
     const [showEditModal, setShowEditModal] = useState(false);
     const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
-    // Mock stats - trong thực tế sẽ fetch từ API
+    // Mock stats - giữ lại hoursListened vì chưa có API
     const [stats, setStats] = useState({
-        songsPlayed: 1247,
         hoursListened: 328,
-        playlists: 42,
     });
 
     const avatarScale = useSharedValue(1);
 
     useEffect(() => {
         loadUser();
+        reloadCounts();
     }, []);
 
     useFocusEffect(
         useCallback(() => {
             loadFollowingCount();
+            reloadCounts();
         }, []),
     );
 
@@ -78,7 +80,7 @@ export default function ProfileScreen() {
 
     const onRefresh = useCallback(async () => {
         setRefreshing(true);
-        await Promise.all([loadUser(), loadFollowingCount()]);
+        await Promise.all([loadUser(), loadFollowingCount(), reloadCounts()]);
         setRefreshing(false);
     }, []);
 
@@ -158,7 +160,7 @@ export default function ProfileScreen() {
     }
 
     return (
-        <SafeAreaView className="flex-1 bg-[#080808]" edges={["top"]}>
+        <SafeAreaView className="flex-1 bg-[#000000]" edges={["top"]}>
             <ScrollView
                 className="flex-1"
                 showsVerticalScrollIndicator={false}
@@ -170,7 +172,9 @@ export default function ProfileScreen() {
                     />
                 }
             >
+                {/* Header với Avatar và Stats */}
                 <View className="items-center pt-6 pb-8 px-5">
+                    {/* Avatar với Gradient Border */}
                     <TouchableOpacity
                         onPress={handleQuickChangeAvatar}
                         activeOpacity={0.9}
@@ -181,7 +185,7 @@ export default function ProfileScreen() {
                                 colors={["#1DB954", "#3B82F6", "#A855F7"]}
                                 start={{ x: 0, y: 0 }}
                                 end={{ x: 1, y: 1 }}
-                                // className="rounded-full p-1"
+                                className="rounded-full p-1"
                             > */}
                             {user?.avatar ? (
                                 <Image
@@ -199,6 +203,7 @@ export default function ProfileScreen() {
                             )}
                             {/* </LinearGradient> */}
 
+                            {/* Camera Icon */}
                             <View className="absolute bottom-0 right-0 w-10 h-10 bg-[#1DB954] rounded-full items-center justify-center border-4 border-black">
                                 <Ionicons
                                     name="camera"
@@ -229,7 +234,7 @@ export default function ProfileScreen() {
                     <View className="flex-row w-full justify-around px-4">
                         <View className="items-center">
                             <Text className="text-white text-2xl font-bold">
-                                {stats.songsPlayed}
+                                {counts.likedSongs}
                             </Text>
                             <Text className="text-gray-400 text-xs mt-1">
                                 Bài hát
@@ -247,7 +252,7 @@ export default function ProfileScreen() {
                         <View className="w-px h-12 bg-gray-800" />
                         <View className="items-center">
                             <Text className="text-white text-2xl font-bold">
-                                {stats.playlists}
+                                {counts.playlists}
                             </Text>
                             <Text className="text-gray-400 text-xs mt-1">
                                 Playlist
@@ -444,7 +449,7 @@ export default function ProfileScreen() {
                 onSuccess={(updatedUser) => {
                     setUser(updatedUser);
                     setShowEditModal(false);
-                    Alert.alert("✅ Thành công", "Đã cập nhật hồ sơ");
+                    Alert.alert("Thành công", "Đã cập nhật hồ sơ");
                 }}
             />
         </SafeAreaView>
