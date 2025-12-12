@@ -4,7 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import ArtistsYouFollow from "./artists-you-follow";
 import CategorySelector from "./categorySelector";
 import FeaturingToday from "./featuring-today";
-import GreetingHeader from "./header";
+import GreetingHeader from "./layout/header";
 import NewRealeases from "./new-realeases";
 import RecentlyPlayed from "./recently-played";
 import RecommendedSongs from "./recommended-songs";
