@@ -101,9 +101,12 @@ export default function PlaylistDetailScreen() {
                         song.image_url ||
                         "https://picsum.photos/200/200",
                     duration: song.duration || 180000,
-                    preview_url: song.preview_url || null,
+                    preview_url:
+                        song.preview_url ||
+                        "https://res.cloudinary.com/dhgztug57/video/upload/v1763560146/convert1s.com--xu%C3%A2n-H%C6%B0-kh%C3%B4ng-Kha-EP-t%C3%ACnh_voy6d5.mp3",
                 }),
             );
+            console.log(tracks);
 
             setAlbumSongs(tracks);
             setTotalDuration(tracks.reduce((s, t) => s + t.duration, 0));
@@ -359,6 +362,7 @@ export default function PlaylistDetailScreen() {
                     preview_url: song.preview_url || undefined,
                     uri: `spotify:track:${actualId}`,
                 };
+                console.log(trackForPlayer);
 
                 if (!trackForPlayer.preview_url) {
                     try {

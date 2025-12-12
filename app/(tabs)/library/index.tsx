@@ -1,4 +1,4 @@
-import { LibraryCard } from "@/app/(tabs)/library/layout/library-card";
+import { LibraryCard } from "@/app/(tabs)/library/components/library-card";
 import { RecentlyPlayedItem } from "@/app/(tabs)/library/layout/recently-played-item";
 import { trackService } from "@/services/track/track.service";
 import { useLibraryStore } from "@/stores/library.store";

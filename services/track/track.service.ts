@@ -194,6 +194,7 @@ export class TrackService {
                     market: "VN",
                 },
             });
+            console.log(response);
 
             return response.data?.tracks?.items || [];
         } catch (error) {
