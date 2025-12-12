@@ -412,6 +412,46 @@ export default function PlaylistDetailScreen() {
         setMenuVisible(true);
     }, []);
 
+    const handleRemoveSong = useCallback(
+        async (songId: string) => {
+            if (!isUserPlaylist) {
+                Alert.alert("Lỗi", "Bạn không thể xóa bài hát từ playlist này");
+                return;
+            }
+
+            Alert.alert(
+                "Xác nhận",
+                "Bạn có chắc muốn xóa bài hát này khỏi playlist?",
+                [
+                    { text: "Hủy", style: "cancel" },
+                    {
+                        text: "Xóa",
+                        style: "destructive",
+                        onPress: async () => {
+                            try {
+                                await playlistService.removeSongFromPlaylist(
+                                    playlistId as string,
+                                    songId,
+                                );
+                                Alert.alert(
+                                    "Thành công",
+                                    "Đã xóa bài hát khỏi playlist",
+                                );
+                                fetchPlaylistSongs();
+                            } catch (error: any) {
+                                Alert.alert(
+                                    "Lỗi",
+                                    error.message || "Không thể xóa bài hát",
+                                );
+                            }
+                        },
+                    },
+                ],
+            );
+        },
+        [isUserPlaylist, playlistId, fetchPlaylistSongs],
+    );
+
     const handlePlayAll = useCallback(async () => {
         if (albumSongs.length === 0) {
             Alert.alert("Thông báo", "Không có bài hát để phát");
@@ -1040,11 +1080,25 @@ export default function PlaylistDetailScreen() {
                 </TouchableOpacity>
             </Modal>
 
-            {/* Track Menu Modal */}
             <TrackMenuModal
                 visible={menuVisible}
                 track={selectedTrack}
                 onClose={() => setMenuVisible(false)}
+                onSuccess={fetchPlaylistSongs}
+                customActions={
+                    isUserPlaylist && selectedTrack
+                        ? [
+                              {
+                                  icon: "trash-outline",
+                                  label: "Xóa khỏi playlist",
+                                  onPress: () =>
+                                      handleRemoveSong(selectedTrack.id),
+                                  color: "#ef4444",
+                                  bgColor: "bg-red-500/10",
+                              },
+                          ]
+                        : []
+                }
             />
 
             {/* Modal Chỉnh Sửa Playlist */}
