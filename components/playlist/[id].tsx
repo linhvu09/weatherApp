@@ -37,7 +37,13 @@ import { formatDurationToHMS } from "@/utils/formatTime";
 export default function PlaylistDetailScreen() {
     const params = useLocalSearchParams();
     const { albumTitle, subtitle, image, playlistId, type } = params;
-    const { playTrack, playTrackWithContext, setPlayerContext } = usePlayer();
+    const {
+        playTrack,
+        playTrackWithContext,
+        setPlayerContext,
+        currentTrack,
+        isPlaying,
+    } = usePlayer();
 
     const scrollY = useSharedValue(0);
     const SCROLL_THRESHOLD = 180;
@@ -859,16 +865,26 @@ export default function PlaylistDetailScreen() {
                                 </TouchableOpacity>
                             )}
 
-                            {albumSongs.map((song) => (
-                                <SongItem
-                                    key={song.id}
-                                    item={song}
-                                    onPress={() => handleSongPress(song)}
-                                    onMenuPress={() =>
-                                        handleSongMenuPress(song)
-                                    }
-                                />
-                            ))}
+                            {albumSongs.map((song) => {
+                                const songId =
+                                    (song as any).originalId ||
+                                    song.id.split("-")[0];
+                                const isCurrentTrack =
+                                    currentTrack?.id === songId;
+
+                                return (
+                                    <SongItem
+                                        key={song.id}
+                                        item={song}
+                                        onPress={() => handleSongPress(song)}
+                                        onMenuPress={() =>
+                                            handleSongMenuPress(song)
+                                        }
+                                        isCurrentTrack={isCurrentTrack}
+                                        isPlaying={isPlaying}
+                                    />
+                                );
+                            })}
                         </>
                     )}
                     <View style={{ height: 120 }} />
