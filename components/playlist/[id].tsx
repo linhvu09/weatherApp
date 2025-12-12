@@ -8,11 +8,17 @@ import {
     Image,
     Modal,
     Platform,
-    ScrollView,
     Text,
     TouchableOpacity,
     View,
 } from "react-native";
+import Animated, {
+    Extrapolate,
+    interpolate,
+    useAnimatedScrollHandler,
+    useAnimatedStyle,
+    useSharedValue,
+} from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AddSongModal } from "@/components/playlist/AddSongModal";
@@ -31,6 +37,9 @@ export default function PlaylistDetailScreen() {
     const params = useLocalSearchParams();
     const { albumTitle, subtitle, image, playlistId, type } = params;
     const { playTrack } = usePlayer();
+
+    const scrollY = useSharedValue(0);
+    const SCROLL_THRESHOLD = 180;
 
     const [albumSongs, setAlbumSongs] = useState<SimplifiedTrack[]>([]);
     const [totalDuration, setTotalDuration] = useState(0);
@@ -367,6 +376,93 @@ export default function PlaylistDetailScreen() {
         [totalDuration],
     );
 
+    const scrollHandler = useAnimatedScrollHandler({
+        onScroll: (event) => {
+            scrollY.value = event.contentOffset.y;
+        },
+    });
+
+    const headerSubtitleStyle = useAnimatedStyle(() => {
+        const opacity = interpolate(
+            scrollY.value,
+            [SCROLL_THRESHOLD * 0.5, SCROLL_THRESHOLD * 0.7],
+            [1, 0],
+            Extrapolate.CLAMP,
+        );
+
+        return {
+            opacity,
+        };
+    });
+
+    const headerPlaylistNameStyle = useAnimatedStyle(() => {
+        const opacity = interpolate(
+            scrollY.value,
+            [SCROLL_THRESHOLD * 0.5, SCROLL_THRESHOLD * 0.7],
+            [0, 1],
+            Extrapolate.CLAMP,
+        );
+
+        return {
+            opacity,
+        };
+    });
+
+    const playlistNameAnimatedStyle = useAnimatedStyle(() => {
+        const translateY = interpolate(
+            scrollY.value,
+            [0, SCROLL_THRESHOLD],
+            [0, -240],
+            Extrapolate.CLAMP,
+        );
+
+        const opacity = interpolate(
+            scrollY.value,
+            [SCROLL_THRESHOLD * 0.8, SCROLL_THRESHOLD],
+            [1, 0],
+            Extrapolate.CLAMP,
+        );
+
+        return {
+            transform: [{ translateY }],
+            opacity,
+        };
+    });
+
+    const bannerContentAnimatedStyle = useAnimatedStyle(() => {
+        const opacity = interpolate(
+            scrollY.value,
+            [0, SCROLL_THRESHOLD * 0.5],
+            [1, 0],
+            Extrapolate.CLAMP,
+        );
+
+        return {
+            opacity,
+        };
+    });
+
+    const imageAnimatedStyle = useAnimatedStyle(() => {
+        const scale = interpolate(
+            scrollY.value,
+            [0, SCROLL_THRESHOLD],
+            [1, 0.6],
+            Extrapolate.CLAMP,
+        );
+
+        const opacity = interpolate(
+            scrollY.value,
+            [0, SCROLL_THRESHOLD * 0.7],
+            [1, 0],
+            Extrapolate.CLAMP,
+        );
+
+        return {
+            transform: [{ scale }],
+            opacity,
+        };
+    });
+
     if (isLoading) {
         return (
             <SafeAreaView
@@ -406,11 +502,12 @@ export default function PlaylistDetailScreen() {
 
     return (
         <SafeAreaView style={{ flex: 1 }} edges={["bottom", "top"]}>
-            {/* Banner */}
+            {/* Fixed Header */}
             <View
                 style={{
                     paddingHorizontal: 24,
                     paddingTop: 16,
+                    paddingBottom: 12,
                 }}
             >
                 <View
@@ -418,7 +515,6 @@ export default function PlaylistDetailScreen() {
                         flexDirection: "row",
                         alignItems: "center",
                         justifyContent: "space-between",
-                        marginBottom: 16,
                     }}
                 >
                     <TouchableOpacity
@@ -427,131 +523,197 @@ export default function PlaylistDetailScreen() {
                     >
                         <Ionicons name="chevron-back" size={24} color="#fff" />
                     </TouchableOpacity>
-                    <Text className="text-white text-xl font-bold">
-                        {subtitle}
-                    </Text>
-                    <View style={{ width: 10 }} />
-                </View>
-
-                <View
-                    style={{
-                        flexDirection: "row",
-                        marginTop: 4,
-                        height: 140,
-                        alignItems: "stretch",
-                    }}
-                >
-                    <View style={{ width: 140 }}>
-                        <Image
-                            source={{ uri: image as string }}
-                            style={{
-                                width: "100%",
-                                height: "100%",
-                                borderRadius: 16,
-                            }}
-                            resizeMode="cover"
-                        />
-                    </View>
-
                     <View
                         style={{
                             flex: 1,
-                            marginLeft: 16,
-                            justifyContent: "space-between",
+                            alignItems: "center",
+                            position: "relative",
+                            marginHorizontal: 16,
                         }}
                     >
-                        <View>
-                            <Text
-                                style={{
-                                    color: "#aaa",
-                                    fontSize: 13,
-                                    fontWeight: "500",
-                                }}
-                            >
-                                {isUserPlaylist
-                                    ? "PLAYLIST CỦA BẠN"
-                                    : type === "album"
-                                      ? "ALBUM"
-                                      : "PLAYLIST"}
-                            </Text>
-
-                            <Text
-                                style={{
+                        <Animated.Text
+                            style={[
+                                {
                                     color: "white",
-                                    fontSize: 18,
-                                    fontWeight: "800",
-                                    marginTop: 8,
-                                }}
-                                numberOfLines={2}
-                            >
-                                {playlistName}
-                            </Text>
-
-                            <Text
-                                style={{
-                                    color: "#aaa",
-                                    fontSize: 13,
-                                    marginTop: 8,
-                                }}
-                            >
-                                {formattedDuration}
-                            </Text>
-                        </View>
-
-                        <View
-                            style={{
-                                flexDirection: "row",
-                                alignItems: "center",
-                                gap: 8,
-                            }}
+                                    fontSize: 20,
+                                    fontWeight: "700",
+                                },
+                                headerSubtitleStyle,
+                            ]}
+                            className="text-white text-xl font-bold"
                         >
-                            {!isUserPlaylist && (
-                                <TouchableOpacity
-                                    onPress={handleFollowToggle}
-                                    disabled={isFollowLoading}
-                                >
-                                    <Ionicons
-                                        name={
-                                            isFollowing
-                                                ? "heart"
-                                                : "heart-outline"
-                                        }
-                                        size={28}
-                                        color={
-                                            isFollowing ? "#1DB954" : "white"
-                                        }
-                                    />
-                                </TouchableOpacity>
-                            )}
-
-                            <TouchableOpacity
-                                onPress={() => setShowPlaylistMenu(true)}
-                            >
-                                <Ionicons
-                                    name="ellipsis-vertical"
-                                    size={26}
-                                    color="white"
-                                />
-                            </TouchableOpacity>
-
-                            <TouchableOpacity
-                                style={{
-                                    marginLeft: "auto",
-                                    backgroundColor: "#1DB954",
-                                    borderRadius: 999,
-                                    padding: 12,
-                                }}
-                            >
-                                <Ionicons name="play" size={22} color="black" />
-                            </TouchableOpacity>
-                        </View>
+                            {subtitle}
+                        </Animated.Text>
+                        <Animated.Text
+                            style={[
+                                {
+                                    position: "absolute",
+                                    color: "white",
+                                    fontSize: 20,
+                                    fontWeight: "700",
+                                    paddingHorizontal: 8,
+                                },
+                                headerPlaylistNameStyle,
+                            ]}
+                            numberOfLines={1}
+                        >
+                            {playlistName}
+                        </Animated.Text>
                     </View>
+                    <View style={{ width: 10 }} />
                 </View>
             </View>
 
-            {/* Song List */}
-            <View style={{ flex: 1, marginTop: 10 }}>
-                <ScrollView showsVerticalScrollIndicator={false}>
+            {/* Scrollable Content */}
+            <Animated.ScrollView
+                onScroll={scrollHandler}
+                scrollEventThrottle={16}
+                showsVerticalScrollIndicator={false}
+            >
+                {/* Banner */}
+                <View
+                    style={{
+                        paddingHorizontal: 24,
+                        paddingTop: 8,
+                        paddingBottom: 8,
+                    }}
+                >
+                    <View
+                        style={{
+                            flexDirection: "row",
+                            marginTop: 4,
+                            height: 140,
+                            alignItems: "stretch",
+                        }}
+                    >
+                        <Animated.View
+                            style={[{ width: 140 }, imageAnimatedStyle]}
+                        >
+                            <Image
+                                source={{ uri: image as string }}
+                                style={{
+                                    width: "100%",
+                                    height: "100%",
+                                    borderRadius: 16,
+                                }}
+                                resizeMode="cover"
+                            />
+                        </Animated.View>
+
+                        <View
+                            style={{
+                                flex: 1,
+                                marginLeft: 16,
+                                justifyContent: "space-between",
+                            }}
+                        >
+                            <View>
+                                <Animated.Text
+                                    style={[
+                                        {
+                                            color: "#aaa",
+                                            fontSize: 13,
+                                            fontWeight: "500",
+                                        },
+                                        bannerContentAnimatedStyle,
+                                    ]}
+                                >
+                                    {isUserPlaylist
+                                        ? "PLAYLIST CỦA BẠN"
+                                        : type === "album"
+                                          ? "ALBUM"
+                                          : "PLAYLIST"}
+                                </Animated.Text>
+
+                                <Animated.Text
+                                    style={[
+                                        {
+                                            color: "white",
+                                            fontSize: 18,
+                                            fontWeight: "800",
+                                            marginTop: 8,
+                                        },
+                                        playlistNameAnimatedStyle,
+                                    ]}
+                                    numberOfLines={2}
+                                >
+                                    {playlistName}
+                                </Animated.Text>
+
+                                <Animated.Text
+                                    style={[
+                                        {
+                                            color: "#aaa",
+                                            fontSize: 13,
+                                            marginTop: 8,
+                                        },
+                                        bannerContentAnimatedStyle,
+                                    ]}
+                                >
+                                    {formattedDuration}
+                                </Animated.Text>
+                            </View>
+
+                            <Animated.View
+                                style={[
+                                    {
+                                        flexDirection: "row",
+                                        alignItems: "center",
+                                        gap: 8,
+                                    },
+                                    bannerContentAnimatedStyle,
+                                ]}
+                            >
+                                {!isUserPlaylist && (
+                                    <TouchableOpacity
+                                        onPress={handleFollowToggle}
+                                        disabled={isFollowLoading}
+                                    >
+                                        <Ionicons
+                                            name={
+                                                isFollowing
+                                                    ? "heart"
+                                                    : "heart-outline"
+                                            }
+                                            size={28}
+                                            color={
+                                                isFollowing
+                                                    ? "#1DB954"
+                                                    : "white"
+                                            }
+                                        />
+                                    </TouchableOpacity>
+                                )}
+
+                                <TouchableOpacity
+                                    onPress={() => setShowPlaylistMenu(true)}
+                                >
+                                    <Ionicons
+                                        name="ellipsis-vertical"
+                                        size={26}
+                                        color="white"
+                                    />
+                                </TouchableOpacity>
+
+                                <TouchableOpacity
+                                    style={{
+                                        marginLeft: "auto",
+                                        backgroundColor: "#1DB954",
+                                        borderRadius: 999,
+                                        padding: 12,
+                                    }}
+                                >
+                                    <Ionicons
+                                        name="play"
+                                        size={22}
+                                        color="black"
+                                    />
+                                </TouchableOpacity>
+                            </Animated.View>
+                        </View>
+                    </View>
+                </View>
+                <View style={{ marginTop: 10 }}>
                     {albumSongs.length === 0 ? (
                         <View style={{ alignItems: "center", paddingTop: 40 }}>
                             <Ionicons
@@ -662,9 +824,9 @@ export default function PlaylistDetailScreen() {
                             ))}
                         </>
                     )}
-                    <View style={{ height: 20 }} />
-                </ScrollView>
-            </View>
+                    <View style={{ height: 120 }} />
+                </View>
+            </Animated.ScrollView>
 
             {/* Playlist Menu Modal - RÚT GỌN */}
             <Modal

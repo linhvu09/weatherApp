@@ -122,7 +122,7 @@ const SongItem = ({
                     flex: 1,
                     flexDirection: "row",
                     alignItems: "center",
-                    paddingVertical: 12,
+                    paddingVertical: 6,
                 }}
             >
                 <View style={{ position: "relative" }}>
