@@ -22,6 +22,7 @@ import {
     Text,
     TextInput,
     TouchableOpacity,
+    TouchableWithoutFeedback,
     View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -223,10 +224,9 @@ export default function SearchScreen() {
                 await handlePlayTrack(track, true);
             } else {
                 setQuery(item.name);
-                onSearch(item.name);
             }
         },
-        [navigateToArtist, handlePlayTrack, onSearch],
+        [navigateToArtist, handlePlayTrack],
     );
 
     const handleCategoryPress = useCallback(
@@ -332,466 +332,540 @@ export default function SearchScreen() {
         [history],
     );
 
+    // Xác định nội dung hiển thị
+    const showHistory =
+        query.trim().length === 0 && focused && history.length > 0;
+    const showTrendingArtists = query.trim().length === 0 && focused;
+    const showSearchResults = result && query.trim().length > 0;
+    const showBrowse = query.trim().length === 0 && !focused;
+
     return (
         <SafeAreaView className="flex-1 bg-[#080808]">
-            <ScrollView
-                className="flex-1"
-                keyboardShouldPersistTaps="handled"
-                showsVerticalScrollIndicator={false}
-            >
-                {/* HEADER + SEARCH BAR */}
-                <View className="px-6 py-4">
-                    <Text className="text-white text-2xl font-bold mb-4">
-                        Tìm kiếm
-                    </Text>
+            <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+                <View className="flex-1">
+                    <ScrollView
+                        className="flex-1"
+                        keyboardShouldPersistTaps="handled"
+                        showsVerticalScrollIndicator={false}
+                        onScrollBeginDrag={Keyboard.dismiss}
+                    >
+                        {/* HEADER + SEARCH BAR */}
+                        <View className="px-6 py-4">
+                            <Text className="text-white text-2xl font-bold mb-4">
+                                Tìm kiếm
+                            </Text>
 
-                    {/* Search Bar giống Downloads */}
-                    <View className="flex-row items-center bg-neutral-900 rounded-full px-4 py-3">
-                        <Ionicons name="search" size={20} color="#666" />
-
-                        <TextInput
-                            placeholder="Tìm bài hát, nghệ sĩ, album..."
-                            placeholderTextColor="#666"
-                            value={query}
-                            onChangeText={setQuery}
-                            onFocus={() => setFocused(true)}
-                            onBlur={() => setFocused(false)}
-                            className="flex-1 ml-3 text-white text-base"
-                            returnKeyType="search"
-                            onSubmitEditing={() => {
-                                if (query.trim()) {
-                                    addHistory({
-                                        name: query,
-                                        type: "text",
-                                    });
-                                }
-                                Keyboard.dismiss();
-                            }}
-                        />
-
-                        {query.length > 0 && (
-                            <TouchableOpacity
-                                onPress={clearSearch}
-                                activeOpacity={0.7}
-                            >
+                            {/* Search Bar */}
+                            <View className="flex-row items-center bg-neutral-900 rounded-full px-4 py-3">
                                 <Ionicons
-                                    name="close-circle"
+                                    name="search"
                                     size={20}
                                     color="#666"
                                 />
-                            </TouchableOpacity>
-                        )}
-                    </View>
-                </View>
 
-                {/* LỊCH SỬ TÌM KIẾM */}
-                {query.trim().length === 0 && focused && history.length > 0 && (
-                    <Animated.View
-                        className="px-6"
-                        style={{
-                            opacity: fadeAnim,
-                            transform: [{ translateY: slideAnim }],
-                        }}
-                    >
-                        <View className="flex-row justify-between mb-4">
-                            <Text className="text-white text-lg font-semibold">
-                                Lịch sử tìm kiếm
-                            </Text>
-                            <TouchableOpacity onPress={clearHistory}>
-                                <Text className="text-red-400 text-sm font-medium">
-                                    Xoá hết
-                                </Text>
-                            </TouchableOpacity>
-                        </View>
-
-                        {/* Text search */}
-                        {textHistory.map((item, index) => (
-                            <View
-                                key={`text-${index}`}
-                                className="flex-row items-center justify-between mb-3"
-                            >
-                                <TouchableOpacity
-                                    className="flex-row items-center flex-1"
-                                    onPress={() => handleHistoryItemPress(item)}
-                                    activeOpacity={0.7}
-                                >
-                                    <Ionicons
-                                        name="time"
-                                        size={20}
-                                        color="#666"
-                                        style={{ marginRight: 12 }}
-                                    />
-                                    <Text className="text-white text-base flex-1">
-                                        {item.name}
-                                    </Text>
-                                </TouchableOpacity>
-
-                                <TouchableOpacity
-                                    onPress={() => removeHistoryItem(item.name)}
-                                    activeOpacity={0.7}
-                                >
-                                    <Ionicons
-                                        name="close"
-                                        size={18}
-                                        color="#666"
-                                    />
-                                </TouchableOpacity>
-                            </View>
-                        ))}
-
-                        {/* Artist & Track */}
-                        {itemHistory.map((item, index) => (
-                            <View
-                                key={index}
-                                className="flex-row items-center justify-between mb-3"
-                            >
-                                <TouchableOpacity
-                                    className="flex-row items-center flex-1"
-                                    onPress={() => handleHistoryItemPress(item)}
-                                    activeOpacity={0.7}
-                                >
-                                    {item.image ? (
-                                        <Image
-                                            source={{ uri: item.image }}
-                                            className={`w-12 h-12 mr-3 ${
-                                                item.type === "artist"
-                                                    ? "rounded-full"
-                                                    : "rounded-md"
-                                            }`}
-                                        />
-                                    ) : (
-                                        <Ionicons
-                                            name="time"
-                                            size={18}
-                                            color="#666"
-                                            style={{ marginRight: 12 }}
-                                        />
-                                    )}
-                                    <View className="flex-1">
-                                        <Text className="text-white text-base">
-                                            {item.name}
-                                        </Text>
-                                        {item.type !== "text" && (
-                                            <Text className="text-gray-400 text-sm mt-0.5">
-                                                {item.type === "artist"
-                                                    ? "Nghệ sĩ"
-                                                    : "Bài hát"}
-                                            </Text>
-                                        )}
-                                    </View>
-                                </TouchableOpacity>
-
-                                <TouchableOpacity
-                                    onPress={() => removeHistoryItem(item.name)}
-                                    activeOpacity={0.7}
-                                >
-                                    <Ionicons
-                                        name="close"
-                                        size={18}
-                                        color="#666"
-                                    />
-                                </TouchableOpacity>
-                            </View>
-                        ))}
-                    </Animated.View>
-                )}
-
-                {/* TRENDING ARTISTS */}
-                {query.trim().length === 0 && focused && (
-                    <Animated.View
-                        className="px-6 mt-6"
-                        style={{
-                            opacity: fadeAnim,
-                            transform: [{ translateY: slideAnim }],
-                        }}
-                    >
-                        <Text className="text-white text-xl font-bold mb-4">
-                            Nghệ sĩ hàng đầu
-                        </Text>
-
-                        {loadingTrending ? (
-                            <ActivityIndicator color="#1DB954" size="small" />
-                        ) : (
-                            <>
-                                {trendingArtists.slice(0, 5).map((artist) => (
-                                    <TouchableOpacity
-                                        key={artist.id}
-                                        className="flex-row items-center mb-5"
-                                        onPress={() =>
-                                            navigateToArtist(
-                                                artist.id,
-                                                artist.name,
-                                                artist.images?.[0]?.url || "",
-                                            )
+                                <TextInput
+                                    placeholder="Tìm bài hát, nghệ sĩ, album..."
+                                    placeholderTextColor="#666"
+                                    value={query}
+                                    onChangeText={setQuery}
+                                    onFocus={() => setFocused(true)}
+                                    onBlur={() => {
+                                        setTimeout(
+                                            () => setFocused(false),
+                                            100,
+                                        );
+                                    }}
+                                    className="flex-1 ml-3 text-white text-base"
+                                    returnKeyType="search"
+                                    onSubmitEditing={() => {
+                                        if (query.trim()) {
+                                            addHistory({
+                                                name: query,
+                                                type: "text",
+                                            });
                                         }
+                                        Keyboard.dismiss();
+                                    }}
+                                />
+
+                                {query.length > 0 && (
+                                    <TouchableOpacity
+                                        onPress={clearSearch}
                                         activeOpacity={0.7}
                                     >
-                                        <Image
-                                            source={{
-                                                uri:
-                                                    artist.images?.[0]?.url ||
-                                                    "https://via.placeholder.com/100",
-                                            }}
-                                            className="w-14 h-14 rounded-full mr-4"
-                                        />
-                                        <View className="flex-1">
-                                            <Text className="text-white text-base font-medium">
-                                                {artist.name}
-                                            </Text>
-                                            <Text className="text-gray-400 text-sm">
-                                                Nghệ sĩ
-                                            </Text>
-                                        </View>
-                                        <FollowButton
-                                            artistId={artist.id}
-                                            artistName={artist.name}
-                                            artistImage={
-                                                artist.images?.[0]?.url
-                                            }
+                                        <Ionicons
+                                            name="close-circle"
+                                            size={20}
+                                            color="#666"
                                         />
                                     </TouchableOpacity>
-                                ))}
-                            </>
-                        )}
-                    </Animated.View>
-                )}
+                                )}
+                            </View>
+                        </View>
 
-                {/* LOADING */}
-                {loading && (
-                    <View className="px-6 mt-4">
-                        <ActivityIndicator color="#1DB954" size="large" />
-                        <Text className="text-gray-400 text-center mt-3">
-                            Đang tìm kiếm...
-                        </Text>
-                    </View>
-                )}
+                        {/* LỊCH SỬ TÌM KIẾM */}
+                        {showHistory && (
+                            <Animated.View
+                                className="px-6"
+                                style={{
+                                    opacity: fadeAnim,
+                                    transform: [{ translateY: slideAnim }],
+                                }}
+                            >
+                                <View className="flex-row justify-between mb-4">
+                                    <Text className="text-white text-lg font-semibold">
+                                        Lịch sử tìm kiếm
+                                    </Text>
+                                    <TouchableOpacity onPress={clearHistory}>
+                                        <Text className="text-red-400 text-sm font-medium">
+                                            Xoá hết
+                                        </Text>
+                                    </TouchableOpacity>
+                                </View>
 
-                {/* SEARCH RESULT */}
-                {result && query.trim().length > 0 && (
-                    <View className="px-6 mt-6">
-                        {/* Artists */}
-                        {result.artists?.items?.length > 0 && (
-                            <>
-                                <Text className="text-white text-lg font-semibold mb-3">
-                                    Nghệ sĩ
-                                </Text>
-
-                                <ScrollView
-                                    horizontal
-                                    showsHorizontalScrollIndicator={false}
-                                    className="mb-6 -mx-6 px-6"
-                                >
-                                    {result.artists.items.map((artist: any) => (
-                                        <TouchableOpacity
-                                            key={artist.id}
-                                            className="bg-neutral-900 rounded-lg p-4 mr-3 w-52"
-                                            onPress={() => {
-                                                addHistory({
-                                                    name: artist.name,
-                                                    image: artist.images?.[0]
-                                                        ?.url,
-                                                    type: "artist",
-                                                    id: artist.id,
-                                                });
-                                                navigateToArtist(
-                                                    artist.id,
-                                                    artist.name,
-                                                    artist.images?.[0]?.url ||
-                                                        "",
-                                                );
-                                            }}
-                                            activeOpacity={0.7}
-                                        >
-                                            <Image
-                                                source={{
-                                                    uri:
-                                                        artist.images?.[0]
-                                                            ?.url ||
-                                                        "https://via.placeholder.com/100",
-                                                }}
-                                                className="w-20 h-20 rounded-full mb-3"
-                                            />
-                                            <Text
-                                                className="text-white text-base font-semibold mb-1"
-                                                numberOfLines={1}
-                                            >
-                                                {artist.name}
-                                            </Text>
-                                            <Text className="text-gray-400 text-xs mb-3">
-                                                Nghệ sĩ
-                                            </Text>
-                                            <FollowButton
-                                                artistId={artist.id}
-                                                artistName={artist.name}
-                                                artistImage={
-                                                    artist.images?.[0]?.url
-                                                }
-                                            />
-                                        </TouchableOpacity>
-                                    ))}
-                                </ScrollView>
-                            </>
-                        )}
-
-                        {/* Tracks */}
-                        {result.tracks?.items?.length > 0 && (
-                            <>
-                                <Text className="text-white text-lg font-semibold mb-3">
-                                    Bài hát
-                                </Text>
-
-                                {result.tracks.items.map((track: any) => (
+                                {textHistory.map((item, index) => (
                                     <View
-                                        key={track.id}
-                                        className="flex-row items-center mb-4"
+                                        key={`text-${index}`}
+                                        className="flex-row items-center justify-between mb-3"
                                     >
                                         <TouchableOpacity
                                             className="flex-row items-center flex-1"
-                                            disabled={
-                                                loadingTrackId === track.id
-                                            }
                                             onPress={() =>
-                                                handlePlayTrack(track)
+                                                handleHistoryItemPress(item)
                                             }
-                                            activeOpacity={0.7}
-                                        >
-                                            <Image
-                                                source={{
-                                                    uri: track.album.images?.[0]
-                                                        ?.url,
-                                                }}
-                                                className="w-14 h-14 rounded-lg mr-4"
-                                            />
-                                            <View className="flex-1">
-                                                <Text className="text-white text-base">
-                                                    {track.name}
-                                                </Text>
-                                                <Text className="text-gray-400 text-sm">
-                                                    {track.artists[0].name}
-                                                </Text>
-                                            </View>
-
-                                            {loadingTrackId === track.id && (
-                                                <ActivityIndicator
-                                                    size="small"
-                                                    color="#1DB954"
-                                                    style={{ marginRight: 8 }}
-                                                />
-                                            )}
-                                        </TouchableOpacity>
-
-                                        <TouchableOpacity
-                                            onPress={() => {
-                                                setSelectedTrack(track);
-                                                setShowMenu(true);
-                                            }}
-                                            className="p-2"
                                             activeOpacity={0.7}
                                         >
                                             <Ionicons
-                                                name="ellipsis-vertical"
+                                                name="time"
                                                 size={20}
+                                                color="#666"
+                                                style={{ marginRight: 12 }}
+                                            />
+                                            <Text className="text-white text-base flex-1">
+                                                {item.name}
+                                            </Text>
+                                        </TouchableOpacity>
+
+                                        <TouchableOpacity
+                                            onPress={() =>
+                                                removeHistoryItem(item.name)
+                                            }
+                                            activeOpacity={0.7}
+                                        >
+                                            <Ionicons
+                                                name="close"
+                                                size={18}
                                                 color="#666"
                                             />
                                         </TouchableOpacity>
                                     </View>
                                 ))}
-                            </>
-                        )}
-                    </View>
-                )}
 
-                {/* TRENDING */}
-                {query.trim().length === 0 && !focused && (
-                    <View className="px-6 mt-5">
-                        <Text className="text-white text-lg font-semibold mb-4">
-                            🔥 Đề xuất
-                        </Text>
-
-                        {loadingTrending ? (
-                            <ActivityIndicator color="#1DB954" size="small" />
-                        ) : (
-                            <ScrollView
-                                horizontal
-                                showsHorizontalScrollIndicator={false}
-                                className="-mx-6 px-6"
-                            >
-                                {trendingArtists.map((artist) => (
-                                    <TouchableOpacity
-                                        key={artist.id}
-                                        className="items-center mr-7"
-                                        onPress={() =>
-                                            navigateToArtist(
-                                                artist.id,
-                                                artist.name,
-                                                artist.images?.[0]?.url || "",
-                                            )
-                                        }
-                                        activeOpacity={0.7}
+                                {itemHistory.map((item, index) => (
+                                    <View
+                                        key={index}
+                                        className="flex-row items-center justify-between mb-3"
                                     >
-                                        <Image
-                                            source={{
-                                                uri:
-                                                    artist.images?.[0]?.url ||
-                                                    "https://via.placeholder.com/100",
-                                            }}
-                                            className="w-20 h-20 rounded-full"
-                                        />
-                                        <Text
-                                            className="text-white text-xs mt-2 text-center w-20"
-                                            numberOfLines={2}
+                                        <TouchableOpacity
+                                            className="flex-row items-center flex-1"
+                                            onPress={() =>
+                                                handleHistoryItemPress(item)
+                                            }
+                                            activeOpacity={0.7}
                                         >
-                                            {artist.name}
-                                        </Text>
-                                    </TouchableOpacity>
-                                ))}
-                            </ScrollView>
-                        )}
-                    </View>
-                )}
+                                            {item.image ? (
+                                                <Image
+                                                    source={{ uri: item.image }}
+                                                    className={`w-12 h-12 mr-3 ${
+                                                        item.type === "artist"
+                                                            ? "rounded-full"
+                                                            : "rounded-md"
+                                                    }`}
+                                                />
+                                            ) : (
+                                                <Ionicons
+                                                    name="time"
+                                                    size={18}
+                                                    color="#666"
+                                                    style={{ marginRight: 12 }}
+                                                />
+                                            )}
+                                            <View className="flex-1">
+                                                <Text className="text-white text-base">
+                                                    {item.name}
+                                                </Text>
+                                                {item.type !== "text" && (
+                                                    <Text className="text-gray-400 text-sm mt-0.5">
+                                                        {item.type === "artist"
+                                                            ? "Nghệ sĩ"
+                                                            : "Bài hát"}
+                                                    </Text>
+                                                )}
+                                            </View>
+                                        </TouchableOpacity>
 
-                {/* BROWSE */}
-                {query.trim().length === 0 && !focused && (
-                    <View className="px-6 mt-6 mb-10">
-                        <Text className="text-white text-lg font-semibold mb-4">
-                            Danh mục
-                        </Text>
-
-                        <View className="flex-row flex-wrap justify-between">
-                            {categories.map((cat, index) => (
-                                <TouchableOpacity
-                                    key={index}
-                                    className="w-[48%] h-28 mb-4 rounded-xl overflow-hidden"
-                                    disabled={loadingCategory === cat.name}
-                                    onPress={() => handleCategoryPress(cat)}
-                                    activeOpacity={0.8}
-                                >
-                                    <Image
-                                        source={{ uri: cat.img }}
-                                        className="w-full h-full absolute opacity-80"
-                                    />
-                                    <View className="absolute inset-0 bg-black/30" />
-
-                                    {loadingCategory === cat.name ? (
-                                        <View className="absolute inset-0 bg-black/50 justify-center items-center">
-                                            <ActivityIndicator
-                                                color="white"
-                                                size="small"
+                                        <TouchableOpacity
+                                            onPress={() =>
+                                                removeHistoryItem(item.name)
+                                            }
+                                            activeOpacity={0.7}
+                                        >
+                                            <Ionicons
+                                                name="close"
+                                                size={18}
+                                                color="#666"
                                             />
-                                        </View>
-                                    ) : null}
+                                        </TouchableOpacity>
+                                    </View>
+                                ))}
+                            </Animated.View>
+                        )}
 
-                                    <Text className="text-white text-lg font-bold absolute bottom-2 left-2">
-                                        {cat.name}
-                                    </Text>
-                                </TouchableOpacity>
-                            ))}
-                        </View>
-                    </View>
-                )}
+                        {/* TRENDING ARTISTS */}
+                        {showTrendingArtists && (
+                            <Animated.View
+                                className="px-6 mt-6"
+                                style={{
+                                    opacity: fadeAnim,
+                                    transform: [{ translateY: slideAnim }],
+                                }}
+                            >
+                                <Text className="text-white text-xl font-bold mb-4">
+                                    Nghệ sĩ hàng đầu
+                                </Text>
 
-                <View className="h-24" />
-            </ScrollView>
+                                {loadingTrending ? (
+                                    <ActivityIndicator
+                                        color="#1DB954"
+                                        size="small"
+                                    />
+                                ) : (
+                                    <>
+                                        {trendingArtists
+                                            .slice(0, 5)
+                                            .map((artist) => (
+                                                <TouchableOpacity
+                                                    key={artist.id}
+                                                    className="flex-row items-center mb-5"
+                                                    onPress={() =>
+                                                        navigateToArtist(
+                                                            artist.id,
+                                                            artist.name,
+                                                            artist.images?.[0]
+                                                                ?.url || "",
+                                                        )
+                                                    }
+                                                    activeOpacity={0.7}
+                                                >
+                                                    <Image
+                                                        source={{
+                                                            uri:
+                                                                artist
+                                                                    .images?.[0]
+                                                                    ?.url ||
+                                                                "https://via.placeholder.com/100",
+                                                        }}
+                                                        className="w-14 h-14 rounded-full mr-4"
+                                                    />
+                                                    <View className="flex-1">
+                                                        <Text className="text-white text-base font-medium">
+                                                            {artist.name}
+                                                        </Text>
+                                                        <Text className="text-gray-400 text-sm">
+                                                            Nghệ sĩ
+                                                        </Text>
+                                                    </View>
+                                                    <FollowButton
+                                                        artistId={artist.id}
+                                                        artistName={artist.name}
+                                                        artistImage={
+                                                            artist.images?.[0]
+                                                                ?.url
+                                                        }
+                                                    />
+                                                </TouchableOpacity>
+                                            ))}
+                                    </>
+                                )}
+                            </Animated.View>
+                        )}
+
+                        {/* LOADING */}
+                        {loading && (
+                            <View className="px-6 mt-4">
+                                <ActivityIndicator
+                                    color="#1DB954"
+                                    size="large"
+                                />
+                                <Text className="text-gray-400 text-center mt-3">
+                                    Đang tìm kiếm...
+                                </Text>
+                            </View>
+                        )}
+
+                        {/* SEARCH RESULT */}
+                        {showSearchResults && (
+                            <View className="px-6 mt-6">
+                                {/* Artists */}
+                                {result.artists?.items?.length > 0 && (
+                                    <>
+                                        <Text className="text-white text-lg font-semibold mb-3">
+                                            Nghệ sĩ
+                                        </Text>
+
+                                        <ScrollView
+                                            horizontal
+                                            showsHorizontalScrollIndicator={
+                                                false
+                                            }
+                                            className="mb-6 -mx-6 px-6"
+                                        >
+                                            {result.artists.items.map(
+                                                (artist: any) => (
+                                                    <TouchableOpacity
+                                                        key={artist.id}
+                                                        className="bg-neutral-900 rounded-lg p-4 mr-3 w-52"
+                                                        onPress={() => {
+                                                            addHistory({
+                                                                name: artist.name,
+                                                                image: artist
+                                                                    .images?.[0]
+                                                                    ?.url,
+                                                                type: "artist",
+                                                                id: artist.id,
+                                                            });
+                                                            navigateToArtist(
+                                                                artist.id,
+                                                                artist.name,
+                                                                artist
+                                                                    .images?.[0]
+                                                                    ?.url || "",
+                                                            );
+                                                        }}
+                                                        activeOpacity={0.7}
+                                                    >
+                                                        <Image
+                                                            source={{
+                                                                uri:
+                                                                    artist
+                                                                        .images?.[0]
+                                                                        ?.url ||
+                                                                    "https://via.placeholder.com/100",
+                                                            }}
+                                                            className="w-20 h-20 rounded-full mb-3"
+                                                        />
+                                                        <Text
+                                                            className="text-white text-base font-semibold mb-1"
+                                                            numberOfLines={1}
+                                                        >
+                                                            {artist.name}
+                                                        </Text>
+                                                        <Text className="text-gray-400 text-xs mb-3">
+                                                            Nghệ sĩ
+                                                        </Text>
+                                                        <FollowButton
+                                                            artistId={artist.id}
+                                                            artistName={
+                                                                artist.name
+                                                            }
+                                                            artistImage={
+                                                                artist
+                                                                    .images?.[0]
+                                                                    ?.url
+                                                            }
+                                                        />
+                                                    </TouchableOpacity>
+                                                ),
+                                            )}
+                                        </ScrollView>
+                                    </>
+                                )}
+
+                                {/* Tracks */}
+                                {result.tracks?.items?.length > 0 && (
+                                    <>
+                                        <Text className="text-white text-lg font-semibold mb-3">
+                                            Bài hát
+                                        </Text>
+
+                                        {result.tracks.items.map(
+                                            (track: any) => (
+                                                <View
+                                                    key={track.id}
+                                                    className="flex-row items-center mb-4"
+                                                >
+                                                    <TouchableOpacity
+                                                        className="flex-row items-center flex-1"
+                                                        disabled={
+                                                            loadingTrackId ===
+                                                            track.id
+                                                        }
+                                                        onPress={() =>
+                                                            handlePlayTrack(
+                                                                track,
+                                                            )
+                                                        }
+                                                        activeOpacity={0.7}
+                                                    >
+                                                        <Image
+                                                            source={{
+                                                                uri: track.album
+                                                                    .images?.[0]
+                                                                    ?.url,
+                                                            }}
+                                                            className="w-14 h-14 rounded-lg mr-4"
+                                                        />
+                                                        <View className="flex-1">
+                                                            <Text className="text-white text-base">
+                                                                {track.name}
+                                                            </Text>
+                                                            <Text className="text-gray-400 text-sm">
+                                                                {
+                                                                    track
+                                                                        .artists[0]
+                                                                        .name
+                                                                }
+                                                            </Text>
+                                                        </View>
+
+                                                        {loadingTrackId ===
+                                                            track.id && (
+                                                            <ActivityIndicator
+                                                                size="small"
+                                                                color="#1DB954"
+                                                                style={{
+                                                                    marginRight: 8,
+                                                                }}
+                                                            />
+                                                        )}
+                                                    </TouchableOpacity>
+
+                                                    <TouchableOpacity
+                                                        onPress={() => {
+                                                            setSelectedTrack(
+                                                                track,
+                                                            );
+                                                            setShowMenu(true);
+                                                        }}
+                                                        className="p-2"
+                                                        activeOpacity={0.7}
+                                                    >
+                                                        <Ionicons
+                                                            name="ellipsis-vertical"
+                                                            size={20}
+                                                            color="#666"
+                                                        />
+                                                    </TouchableOpacity>
+                                                </View>
+                                            ),
+                                        )}
+                                    </>
+                                )}
+                            </View>
+                        )}
+
+                        {/* TRENDING */}
+                        {showBrowse && (
+                            <View className="px-6 mt-5">
+                                <Text className="text-white text-lg font-semibold mb-4">
+                                    🔥 Đề xuất
+                                </Text>
+
+                                {loadingTrending ? (
+                                    <ActivityIndicator
+                                        color="#1DB954"
+                                        size="small"
+                                    />
+                                ) : (
+                                    <ScrollView
+                                        horizontal
+                                        showsHorizontalScrollIndicator={false}
+                                        className="-mx-6 px-6"
+                                    >
+                                        {trendingArtists.map((artist) => (
+                                            <TouchableOpacity
+                                                key={artist.id}
+                                                className="items-center mr-7"
+                                                onPress={() =>
+                                                    navigateToArtist(
+                                                        artist.id,
+                                                        artist.name,
+                                                        artist.images?.[0]
+                                                            ?.url || "",
+                                                    )
+                                                }
+                                                activeOpacity={0.7}
+                                            >
+                                                <Image
+                                                    source={{
+                                                        uri:
+                                                            artist.images?.[0]
+                                                                ?.url ||
+                                                            "https://via.placeholder.com/100",
+                                                    }}
+                                                    className="w-20 h-20 rounded-full"
+                                                />
+                                                <Text
+                                                    className="text-white text-xs mt-2 text-center w-20"
+                                                    numberOfLines={2}
+                                                >
+                                                    {artist.name}
+                                                </Text>
+                                            </TouchableOpacity>
+                                        ))}
+                                    </ScrollView>
+                                )}
+                            </View>
+                        )}
+
+                        {/* BROWSE */}
+                        {showBrowse && (
+                            <View className="px-6 mt-6 mb-10">
+                                <Text className="text-white text-lg font-semibold mb-4">
+                                    Danh mục
+                                </Text>
+
+                                <View className="flex-row flex-wrap justify-between">
+                                    {categories.map((cat, index) => (
+                                        <TouchableOpacity
+                                            key={index}
+                                            className="w-[48%] h-28 mb-4 rounded-xl overflow-hidden"
+                                            disabled={
+                                                loadingCategory === cat.name
+                                            }
+                                            onPress={() =>
+                                                handleCategoryPress(cat)
+                                            }
+                                            activeOpacity={0.8}
+                                        >
+                                            <Image
+                                                source={{ uri: cat.img }}
+                                                className="w-full h-full absolute opacity-80"
+                                            />
+                                            <View className="absolute inset-0 bg-black/30" />
+
+                                            {loadingCategory === cat.name ? (
+                                                <View className="absolute inset-0 bg-black/50 justify-center items-center">
+                                                    <ActivityIndicator
+                                                        color="white"
+                                                        size="small"
+                                                    />
+                                                </View>
+                                            ) : null}
+
+                                            <Text className="text-white text-lg font-bold absolute bottom-2 left-2">
+                                                {cat.name}
+                                            </Text>
+                                        </TouchableOpacity>
+                                    ))}
+                                </View>
+                            </View>
+                        )}
+
+                        <View className="h-24" />
+                    </ScrollView>
+                </View>
+            </TouchableWithoutFeedback>
 
             <TrackMenuModal
                 visible={showMenu}
