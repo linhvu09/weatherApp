@@ -1,6 +1,6 @@
-import { LibraryCard } from "@/components/library/library-card";
-import { LibraryHeader } from "@/components/library/library-header";
-import { RecentlyPlayedItem } from "@/components/library/recently-played-item";
+import { LibraryCard } from "@/app/(tabs)/library/layout/library-card";
+import { LibraryHeader } from "@/app/(tabs)/library/layout/library-header";
+import { RecentlyPlayedItem } from "@/app/(tabs)/library/layout/recently-played-item";
 import { trackService } from "@/services/track/track.service";
 import { useLibraryStore } from "@/stores/library.store";
 import type { Song } from "@/types/library";
