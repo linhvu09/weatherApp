@@ -40,7 +40,7 @@ export default function ProfileScreen() {
             const userData = await authService.getStoredUser();
             setUser(userData);
         } catch (error) {
-            console.error("❌ Lỗi khi tải thông tin người dùng:", error);
+            console.error("Lỗi khi tải thông tin người dùng:", error);
         } finally {
             setLoading(false);
         }
@@ -51,7 +51,7 @@ export default function ProfileScreen() {
             const count = await followingService.getFollowingCount();
             setFollowingCount(count);
         } catch (error) {
-            console.error("❌ Lỗi khi tải số lượng đang theo dõi:", error);
+            console.error("Lỗi khi tải số lượng đang theo dõi:", error);
         }
     };
 
