@@ -13,6 +13,7 @@ import { useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
     ActivityIndicator,
+    Alert,
     Animated,
     Easing,
     Image,
@@ -305,6 +306,18 @@ export default function SearchScreen() {
                                                         await trackService.getTrackById(
                                                             item.id,
                                                         );
+
+                                                    // Kiểm tra xem track có preview_url không
+                                                    if (
+                                                        !trackData.preview_url
+                                                    ) {
+                                                        Alert.alert(
+                                                            "Không có bản xem trước",
+                                                            `Bài hát "${item.name}" không có sẵn bản xem trước để phát.`,
+                                                        );
+                                                        return;
+                                                    }
+
                                                     playTrack({
                                                         id: item.id,
                                                         name: item.name,
@@ -335,11 +348,22 @@ export default function SearchScreen() {
                                                     router.push(
                                                         `/player/${item.id}`,
                                                     );
-                                                } catch (error) {
-                                                    console.error(
-                                                        "Error playing track from history:",
-                                                        error,
-                                                    );
+                                                } catch (error: any) {
+                                                    // Xử lý lỗi 404 hoặc lỗi không có preview
+                                                    if (
+                                                        error?.response
+                                                            ?.status === 404
+                                                    ) {
+                                                        Alert.alert(
+                                                            "Không có bản xem trước",
+                                                            `Bài hát "${item.name}" không có sẵn bản xem trước để phát.`,
+                                                        );
+                                                    } else {
+                                                        Alert.alert(
+                                                            "Lỗi",
+                                                            "Không thể phát bài hát này. Vui lòng thử lại sau.",
+                                                        );
+                                                    }
                                                 }
                                             } else {
                                                 // Text search - tìm kiếm như cũ
