@@ -1,5 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Text, TouchableOpacity, View } from "react-native";
+import Animated, {
+    useAnimatedStyle,
+    useSharedValue,
+    withTiming,
+} from "react-native-reanimated";
 
 interface SettingItemProps {
     icon: keyof typeof Ionicons.glyphMap;
@@ -20,32 +25,49 @@ export function SettingItem({
     onPress,
     showChevron = true,
 }: SettingItemProps) {
+    const opacity = useSharedValue(1);
+
+    const animatedStyle = useAnimatedStyle(() => ({
+        opacity: opacity.value,
+    }));
+
     return (
         <TouchableOpacity
             onPress={onPress}
-            className="flex-row items-center justify-between bg-neutral-900 rounded-xl p-4 mb-3"
-            activeOpacity={0.7}
+            onPressIn={() =>
+                (opacity.value = withTiming(0.7, { duration: 100 }))
+            }
+            onPressOut={() =>
+                (opacity.value = withTiming(1, { duration: 100 }))
+            }
+            activeOpacity={1}
+            className="mb-3"
         >
-            <View className="flex-row items-center flex-1">
-                <View
-                    className={`w-10 h-10 ${iconBg} rounded-full items-center justify-center mr-3`}
-                >
-                    <Ionicons name={icon} size={20} color={iconColor} />
-                </View>
-                <View className="flex-1">
-                    <Text className="text-white text-base font-medium">
-                        {title}
-                    </Text>
-                    {subtitle && (
-                        <Text className="text-gray-400 text-xs mt-1">
-                            {subtitle}
+            <Animated.View
+                style={animatedStyle}
+                className="flex-row items-center justify-between bg-[#1a1a1a] rounded-2xl p-4 border border-[#2a2a2a]"
+            >
+                <View className="flex-row items-center flex-1">
+                    <View
+                        className={`w-10 h-10 ${iconBg} rounded-xl items-center justify-center`}
+                    >
+                        <Ionicons name={icon} size={20} color={iconColor} />
+                    </View>
+                    <View className="flex-1 ml-3">
+                        <Text className="text-white text-base font-semibold">
+                            {title}
                         </Text>
-                    )}
+                        {subtitle && (
+                            <Text className="text-gray-400 text-xs mt-1">
+                                {subtitle}
+                            </Text>
+                        )}
+                    </View>
                 </View>
-            </View>
-            {showChevron && (
-                <Ionicons name="chevron-forward" size={20} color="#666" />
-            )}
+                {showChevron && (
+                    <Ionicons name="chevron-forward" size={20} color="#666" />
+                )}
+            </Animated.View>
         </TouchableOpacity>
     );
 }

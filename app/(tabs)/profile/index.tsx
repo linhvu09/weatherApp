@@ -7,23 +7,44 @@ import { useCallback, useEffect, useState } from "react";
 import {
     ActivityIndicator,
     Alert,
+    Dimensions,
     Image,
+    RefreshControl,
     ScrollView,
     Text,
     TouchableOpacity,
     View,
 } from "react-native";
+import Animated, {
+    useAnimatedStyle,
+    useSharedValue,
+    withSpring,
+} from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { EditProfileModal } from "./EditProfileModal";
+import { MusicStats } from "./MusicStats";
 import { SettingItem } from "./SettingItem";
+import { TopArtists } from "./TopArtists";
+
+const { width } = Dimensions.get("window");
 
 export default function ProfileScreen() {
     const router = useRouter();
     const [user, setUser] = useState<User | null>(null);
     const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
     const [followingCount, setFollowingCount] = useState(0);
     const [showEditModal, setShowEditModal] = useState(false);
     const [uploadingAvatar, setUploadingAvatar] = useState(false);
+
+    // Mock stats - trong thực tế sẽ fetch từ API
+    const [stats, setStats] = useState({
+        songsPlayed: 1247,
+        hoursListened: 328,
+        playlists: 42,
+    });
+
+    const avatarScale = useSharedValue(1);
 
     useEffect(() => {
         loadUser();
@@ -55,7 +76,17 @@ export default function ProfileScreen() {
         }
     };
 
+    const onRefresh = useCallback(async () => {
+        setRefreshing(true);
+        await Promise.all([loadUser(), loadFollowingCount()]);
+        setRefreshing(false);
+    }, []);
+
     const handleQuickChangeAvatar = async () => {
+        avatarScale.value = withSpring(1.05, {}, () => {
+            avatarScale.value = withSpring(1);
+        });
+
         try {
             const permissionResult =
                 await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -112,6 +143,10 @@ export default function ProfileScreen() {
         Alert.alert("Thông báo", "Tính năng đang được phát triển");
     };
 
+    const avatarAnimatedStyle = useAnimatedStyle(() => ({
+        transform: [{ scale: avatarScale.value }],
+    }));
+
     if (loading) {
         return (
             <SafeAreaView className="flex-1 bg-black">
@@ -124,95 +159,188 @@ export default function ProfileScreen() {
 
     return (
         <SafeAreaView className="flex-1 bg-[#080808]" edges={["top"]}>
-            <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-                {/* Header */}
-                <View className="px-6 pt-4 pb-6">
-                    <View className="flex-row items-center justify-between mb-8">
-                        <Text className="text-white text-2xl font-bold">
-                            Hồ sơ của tôi
-                        </Text>
-                        <TouchableOpacity
-                            onPress={() => setShowEditModal(true)}
-                            className="bg-neutral-800 rounded-full px-4 py-2 flex-row items-center"
-                        >
-                            <Ionicons
-                                name="create-outline"
-                                size={16}
-                                color="#fff"
-                            />
-                            <Text className="text-white text-sm ml-1 font-medium">
-                                Chỉnh sửa
-                            </Text>
-                        </TouchableOpacity>
-                    </View>
-
-                    {/* Avatar & Thông tin */}
-                    <View className="items-center mb-6">
-                        <TouchableOpacity
-                            onPress={handleQuickChangeAvatar}
-                            activeOpacity={0.8}
-                            className="relative mb-4"
-                        >
+            <ScrollView
+                className="flex-1"
+                showsVerticalScrollIndicator={false}
+                refreshControl={
+                    <RefreshControl
+                        refreshing={refreshing}
+                        onRefresh={onRefresh}
+                        tintColor="#1DB954"
+                    />
+                }
+            >
+                <View className="items-center pt-6 pb-8 px-5">
+                    <TouchableOpacity
+                        onPress={handleQuickChangeAvatar}
+                        activeOpacity={0.9}
+                        className="mb-4"
+                    >
+                        <Animated.View style={avatarAnimatedStyle}>
+                            {/* <LinearGradient
+                                colors={["#1DB954", "#3B82F6", "#A855F7"]}
+                                start={{ x: 0, y: 0 }}
+                                end={{ x: 1, y: 1 }}
+                                // className="rounded-full p-1"
+                            > */}
                             {user?.avatar ? (
                                 <Image
                                     source={{ uri: user.avatar }}
-                                    className="w-24 h-24 rounded-full"
+                                    className="w-[120px] h-[120px] rounded-full bg-neutral-900"
                                 />
                             ) : (
-                                <View className="w-24 h-24 rounded-full bg-neutral-800 items-center justify-center">
+                                <View className="w-[120px] h-[120px] rounded-full bg-neutral-900 items-center justify-center">
                                     <Ionicons
                                         name="person"
-                                        size={48}
+                                        size={56}
                                         color="#666"
                                     />
                                 </View>
                             )}
+                            {/* </LinearGradient> */}
+
+                            <View className="absolute bottom-0 right-0 w-10 h-10 bg-[#1DB954] rounded-full items-center justify-center border-4 border-black">
+                                <Ionicons
+                                    name="camera"
+                                    size={18}
+                                    color="#fff"
+                                />
+                            </View>
 
                             {uploadingAvatar && (
-                                <View className="absolute inset-0 bg-black/50 rounded-full items-center justify-center">
-                                    <ActivityIndicator color="#fff" />
+                                <View className="absolute inset-0 bg-black/60 rounded-full items-center justify-center">
+                                    <ActivityIndicator color="#1DB954" />
                                 </View>
                             )}
-                        </TouchableOpacity>
+                        </Animated.View>
+                    </TouchableOpacity>
 
-                        <Text className="text-white text-xl font-bold mb-1">
-                            {user?.displayName ||
-                                user?.username ||
-                                "Người dùng"}
-                        </Text>
+                    {/* Username */}
+                    <Text className="text-white text-[28px] font-bold mb-1">
+                        {user?.displayName || user?.username || "Người dùng"}
+                    </Text>
 
-                        {(user as any)?.bio && (
-                            <Text className="text-gray-400 text-sm text-center px-8 mb-3">
-                                {(user as any).bio}
+                    {/* Subtitle */}
+                    <Text className="text-gray-400 text-sm mb-6">
+                        🎵 Music Lover
+                    </Text>
+
+                    {/* Stats Row */}
+                    <View className="flex-row w-full justify-around px-4">
+                        <View className="items-center">
+                            <Text className="text-white text-2xl font-bold">
+                                {stats.songsPlayed}
                             </Text>
-                        )}
-                    </View>
-
-                    {/* Email & Số điện thoại */}
-                    <View className="bg-neutral-900 rounded-xl p-4 mb-4">
-                        <View className="mb-3">
-                            <Text className="text-gray-400 text-xs mb-1">
-                                Email
-                            </Text>
-                            <Text className="text-white text-sm">
-                                {user?.email || "Chưa cập nhật"}
+                            <Text className="text-gray-400 text-xs mt-1">
+                                Bài hát
                             </Text>
                         </View>
-                        <View>
-                            <Text className="text-gray-400 text-xs mb-1">
-                                Số điện thoại
+                        <View className="w-px h-12 bg-gray-800" />
+                        <View className="items-center">
+                            <Text className="text-white text-2xl font-bold">
+                                {stats.hoursListened}
                             </Text>
-                            <Text className="text-white text-sm">
-                                {(user as any)?.phone || "Chưa cập nhật"}
+                            <Text className="text-gray-400 text-xs mt-1">
+                                Giờ nghe
+                            </Text>
+                        </View>
+                        <View className="w-px h-12 bg-gray-800" />
+                        <View className="items-center">
+                            <Text className="text-white text-2xl font-bold">
+                                {stats.playlists}
+                            </Text>
+                            <Text className="text-gray-400 text-xs mt-1">
+                                Playlist
                             </Text>
                         </View>
                     </View>
                 </View>
 
-                {/* Cài đặt */}
-                <View className="px-6 pb-6">
+                {/* Thông tin cá nhân */}
+                <View className="px-5 mb-8">
+                    <View className="bg-[#1a1a1a] rounded-2xl p-4 border border-[#2a2a2a]">
+                        <View className="flex-row items-center justify-between mb-3">
+                            <View className="flex-row items-center flex-1">
+                                <Ionicons
+                                    name="mail"
+                                    size={20}
+                                    color="#9ca3af"
+                                />
+                                <View className="ml-3 flex-1">
+                                    <Text className="text-gray-400 text-xs">
+                                        Email
+                                    </Text>
+                                    <Text className="text-white text-sm mt-1">
+                                        {user?.email || "Chưa cập nhật"}
+                                    </Text>
+                                </View>
+                            </View>
+                            {user?.email && (
+                                <Ionicons
+                                    name="checkmark-circle"
+                                    size={20}
+                                    color="#1DB954"
+                                />
+                            )}
+                        </View>
+
+                        <View className="h-px bg-[#2a2a2a] my-3" />
+
+                        <View className="flex-row items-center justify-between">
+                            <View className="flex-row items-center flex-1">
+                                <Ionicons
+                                    name="call"
+                                    size={20}
+                                    color="#9ca3af"
+                                />
+                                <View className="ml-3 flex-1">
+                                    <Text className="text-gray-400 text-xs">
+                                        Số điện thoại
+                                    </Text>
+                                    <Text className="text-white text-sm mt-1">
+                                        {(user as any)?.phone ||
+                                            "Chưa cập nhật"}
+                                    </Text>
+                                </View>
+                            </View>
+                            {(user as any)?.phone && (
+                                <Ionicons
+                                    name="checkmark-circle"
+                                    size={20}
+                                    color="#1DB954"
+                                />
+                            )}
+                        </View>
+
+                        <TouchableOpacity
+                            onPress={() => setShowEditModal(true)}
+                            className="absolute top-4 right-4"
+                            activeOpacity={0.7}
+                        >
+                            <Ionicons
+                                name="create-outline"
+                                size={20}
+                                color="#1DB954"
+                            />
+                        </TouchableOpacity>
+                    </View>
+                </View>
+
+                {/* Music Stats */}
+                <MusicStats />
+
+                {/* Top Artists */}
+                <TopArtists />
+
+                {/* Settings */}
+                <View className="px-5 pb-6">
                     <Text className="text-white text-xl font-bold mb-4">
                         Cài đặt
+                    </Text>
+
+                    {/* Music Preferences */}
+                    <Text className="text-gray-400 text-sm font-semibold mb-3 ml-1">
+                        TÙY CHỌN ÂM NHẠC
                     </Text>
 
                     <SettingItem
@@ -233,10 +361,15 @@ export default function ProfileScreen() {
                         onPress={handleDevelopingFeature}
                     />
 
+                    {/* Playback Quality */}
+                    <Text className="text-gray-400 text-sm font-semibold mb-3 ml-1 mt-6">
+                        CHẤT LƯỢNG PHÁT
+                    </Text>
+
                     <SettingItem
                         icon="musical-notes-outline"
-                        iconColor="#1DB954"
-                        iconBg="bg-green-500/20"
+                        iconColor="#A855F7"
+                        iconBg="bg-purple-500/20"
                         title="Chất lượng phát trực tuyến"
                         subtitle="HD"
                         onPress={handleDevelopingFeature}
@@ -251,12 +384,17 @@ export default function ProfileScreen() {
                         onPress={handleDevelopingFeature}
                     />
 
+                    {/* System */}
+                    <Text className="text-gray-400 text-sm font-semibold mb-3 ml-1 mt-6">
+                        HỆ THỐNG
+                    </Text>
+
                     <SettingItem
                         icon="notifications-outline"
                         iconColor="#EAB308"
                         iconBg="bg-yellow-500/20"
                         title="Thông báo"
-                        subtitle="Đang phát triển"
+                        subtitle="Đã bật"
                         onPress={handleDevelopingFeature}
                     />
 
@@ -265,7 +403,7 @@ export default function ProfileScreen() {
                         iconColor="#9CA3AF"
                         iconBg="bg-gray-500/20"
                         title="Về ứng dụng"
-                        subtitle="Đang phát triển"
+                        subtitle="Phiên bản 1.0.0"
                         onPress={handleDevelopingFeature}
                     />
 
@@ -274,27 +412,29 @@ export default function ProfileScreen() {
                         iconColor="#EF4444"
                         iconBg="bg-red-500/20"
                         title="Quyền riêng tư"
-                        subtitle="Đang phát triển"
+                        subtitle="Đã bật"
                         onPress={handleDevelopingFeature}
+                        showChevron={true}
                     />
 
-                    {/* Đăng xuất */}
+                    {/* Logout */}
                     <TouchableOpacity
                         onPress={handleLogout}
-                        className="flex-row items-center justify-center bg-red-500/10 border border-red-500/30 rounded-xl p-4 mt-4"
+                        className="flex-row items-center justify-center border-2 border-red-500/40 rounded-2xl p-4 mt-6"
+                        activeOpacity={0.7}
                     >
                         <Ionicons
                             name="log-out-outline"
-                            size={20}
+                            size={22}
                             color="#EF4444"
                         />
-                        <Text className="text-red-500 text-base ml-2 font-semibold">
+                        <Text className="text-red-500 text-base ml-2 font-bold">
                             Đăng xuất
                         </Text>
                     </TouchableOpacity>
                 </View>
 
-                <View className="h-20" />
+                <View className="h-24" />
             </ScrollView>
 
             <EditProfileModal
@@ -304,6 +444,7 @@ export default function ProfileScreen() {
                 onSuccess={(updatedUser) => {
                     setUser(updatedUser);
                     setShowEditModal(false);
+                    Alert.alert("✅ Thành công", "Đã cập nhật hồ sơ");
                 }}
             />
         </SafeAreaView>
