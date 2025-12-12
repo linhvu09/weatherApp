@@ -1,10 +1,10 @@
+import { PlaylistGridCard } from "@/components/home/shared-playlists/PlaylistGridCard";
 import { playlistService } from "@/services/playlist/playlist.service";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
     Dimensions,
-    Image,
     ScrollView,
     Text,
     TouchableOpacity,
@@ -33,67 +33,6 @@ const playlistsData: PlaylistData[] = [
 
 const screenWidth = Dimensions.get("window").width;
 const itemSize = (screenWidth - 4 * 16) / 2.8;
-
-const PlaylistItemCard = ({
-    item,
-    router,
-}: {
-    item: PlaylistData;
-    router: any;
-}) => {
-    return (
-        <TouchableOpacity
-            key={item.id}
-            style={{ width: itemSize }}
-            className="mr-5 items-start"
-            activeOpacity={0.8}
-            onPress={() =>
-                router.push({
-                    pathname: `/(tabs)/home/playlist/${item.id}` as any,
-                    params: {
-                        albumTitle: item.title,
-                        subtitle: "Playlists nổi bật",
-                        image: item.imageUrl,
-                        playlistId: item.playlistId,
-                    },
-                })
-            }
-        >
-            <View
-                style={{ width: itemSize, height: itemSize }}
-                className="bg-white/10 rounded-xl overflow-hidden mb-2 shadow-lg"
-            >
-                {item.imageUrl ? (
-                    <Image
-                        source={{ uri: item.imageUrl }}
-                        className="w-full h-full"
-                        resizeMode="cover"
-                    />
-                ) : (
-                    <View className="w-full h-full bg-gray-600 justify-center items-center">
-                        <Text className="text-white text-xl font-bold">♫</Text>
-                    </View>
-                )}
-            </View>
-
-            <View className="h-[36px] justify-start">
-                <Text
-                    className="text-white text-sm font-semibold tracking-tight"
-                    numberOfLines={2}
-                >
-                    {item.title}
-                </Text>
-            </View>
-
-            <Text
-                className="text-gray-500 text-xs font-medium mt-1"
-                numberOfLines={1}
-            >
-                Playlist
-            </Text>
-        </TouchableOpacity>
-    );
-};
 
 export default function TopPlaylists() {
     const router = useRouter();
@@ -165,10 +104,28 @@ export default function TopPlaylists() {
                 contentContainerStyle={{ paddingHorizontal: 16 }}
             >
                 {playlists.slice(0, 6).map((item) => (
-                    <PlaylistItemCard
+                    <PlaylistGridCard
                         key={item.id}
-                        item={item}
-                        router={router}
+                        item={{
+                            id: item.id,
+                            title: item.title || "Unknown Playlist",
+                            subtitle: "Playlist",
+                            imageUrl: item.imageUrl,
+                            playlistId: item.playlistId,
+                        }}
+                        itemSize={itemSize}
+                        onPress={(playlistItem) =>
+                            router.push({
+                                pathname:
+                                    `/(tabs)/home/playlist/${playlistItem.id}` as any,
+                                params: {
+                                    albumTitle: playlistItem.title,
+                                    subtitle: "Playlists nổi bật",
+                                    image: playlistItem.imageUrl,
+                                    playlistId: playlistItem.playlistId,
+                                },
+                            })
+                        }
                     />
                 ))}
             </ScrollView>
