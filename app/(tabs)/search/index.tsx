@@ -410,7 +410,15 @@ export default function SearchScreen() {
                                             100,
                                         );
                                     }}
-                                    className="flex-1 ml-3 text-white text-base"
+                                    style={{
+                                        flex: 1,
+                                        marginLeft: 12,
+                                        marginRight: query.length > 0 ? 8 : 0,
+                                        paddingVertical: 6,
+                                        paddingRight: 0,
+                                        color: "#fff",
+                                        fontSize: 16,
+                                    }}
                                     returnKeyType="search"
                                     onSubmitEditing={() => {
                                         if (query.trim()) {
