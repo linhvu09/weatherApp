@@ -1,4 +1,5 @@
-import { RecentlyPlayedItem } from "@/app/(tabs)/library/layout/recently-played-item";
+import SongItem from "@/components/song/songItem";
+import TrackMenuModal from "@/components/song/TrackMenuModal";
 import { usePlayer } from "@/contexts/PlayerContext";
 import { trackService } from "@/services";
 import type { Song } from "@/types/library";
@@ -81,7 +82,7 @@ const DOWNLOADED_SONGS: Song[] = [
 
 export default function DownloadsScreen() {
     const router = useRouter();
-    const { playTrack } = usePlayer();
+    const { playTrack, currentTrack, isPlaying } = usePlayer();
     const [searchQuery, setSearchQuery] = useState("");
     const [sortBy, setSortBy] = useState<SortOption>("date");
     const [downloadedSongs, setDownloadedSongs] =
@@ -354,63 +355,75 @@ export default function DownloadsScreen() {
                         </Text>
                     </Animated.View>
                 ) : (
-                    displayedSongs.map((song, index) => (
-                        <Animated.View
-                            key={song.id}
-                            entering={FadeInUp.delay(index * 30)
-                                .duration(300)
-                                .springify()}
-                        >
-                            <RecentlyPlayedItem
-                                song={song}
-                                onPress={() => handleSongPress(song)}
-                                onMorePress={() => handleMorePress(song)}
-                            />
-                        </Animated.View>
-                    ))
+                    displayedSongs.map((song, index) => {
+                        const isCurrentTrack = currentTrack?.id === song.id;
+
+                        return (
+                            <Animated.View
+                                key={song.id}
+                                entering={FadeInUp.delay(index * 30)
+                                    .duration(300)
+                                    .springify()}
+                            >
+                                <SongItem
+                                    item={{
+                                        id: song.id,
+                                        title: song.title,
+                                        artistName: song.artist,
+                                        imageUrl: song.coverUrl,
+                                        duration: song.duration,
+                                    }}
+                                    onPress={() => handleSongPress(song)}
+                                    onMenuPress={() => handleMorePress(song)}
+                                    isCurrentTrack={isCurrentTrack}
+                                    isPlaying={isPlaying && isCurrentTrack}
+                                />
+                            </Animated.View>
+                        );
+                    })
                 )}
 
                 <View className="h-24" />
             </ScrollView>
 
-            {/* Song Menu Modal */}
-            {/* <SongMenuModal
+            <TrackMenuModal
                 visible={showMenu}
-                song={
+                track={
                     selectedSong
                         ? {
                               id: selectedSong.id,
-                              title: selectedSong.title,
-                              artistName: selectedSong.artist,
-                              imageUrl: selectedSong.coverUrl,
-                              duration: selectedSong.duration,
+                              name: selectedSong.title,
+                              artists: [{ name: selectedSong.artist }],
+                              album: {
+                                  images: [{ url: selectedSong.coverUrl }],
+                              },
+                              duration_ms: selectedSong.duration,
                           }
                         : null
                 }
                 onClose={() => setShowMenu(false)}
-                extraOptions={
+                customActions={
                     selectedSong
                         ? [
                               {
+                                  icon: "trash-outline",
                                   label: "Xóa tải xuống",
-                                  icon: "trash",
-                                  color: "#ef4444",
                                   onPress: () =>
                                       handleDeleteDownload(selectedSong.id),
+                                  color: "#ef4444",
+                                  bgColor: "bg-red-500/10",
                               },
                               {
-                                  label: "Phát ngay",
                                   icon: "play",
+                                  label: "Phát ngay",
+                                  onPress: () => handleSongPress(selectedSong),
                                   color: "#1DB954",
-                                  onPress: () => {
-                                      setShowMenu(false);
-                                      handleSongPress(selectedSong);
-                                  },
+                                  bgColor: "bg-green-500/10",
                               },
                           ]
                         : []
                 }
-            /> */}
+            />
         </SafeAreaView>
     );
 }
