@@ -13,7 +13,7 @@ export function useSearch() {
 
             const data = await searchSpotify({
                 q: query,
-                type: "track,artist,album",
+                type: "track,artist,album,playlist",
                 limit: 20,
             });
 

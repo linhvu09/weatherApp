@@ -40,6 +40,7 @@ export default function SearchScreen() {
     const [showMenu, setShowMenu] = useState(false);
     const [loadingCategory, setLoadingCategory] = useState<string | null>(null);
     const [userPlaylists, setUserPlaylists] = useState<any[]>([]);
+    const [spotifyPlaylists, setSpotifyPlaylists] = useState<any[]>([]);
     const [selectedTab, setSelectedTab] = useState<
         "artists" | "tracks" | "playlists"
     >("artists");
@@ -127,6 +128,7 @@ export default function SearchScreen() {
     useEffect(() => {
         if (query.trim().length === 0) {
             setUserPlaylists([]);
+            setSpotifyPlaylists([]);
             return;
         }
 
@@ -143,6 +145,14 @@ export default function SearchScreen() {
             if (debounceTimer.current) clearTimeout(debounceTimer.current);
         };
     }, [query, onSearch]);
+
+    useEffect(() => {
+        if (result?.playlists?.items) {
+            setSpotifyPlaylists(result.playlists.items);
+        } else {
+            setSpotifyPlaylists([]);
+        }
+    }, [result]);
 
     const handlePlayTrack = useCallback(
         async (track: any, isFromHistory = false) => {
@@ -777,6 +787,96 @@ export default function SearchScreen() {
                                                                         .songs
                                                                         ?.length ||
                                                                         0}{" "}
+                                                                    bài
+                                                                </Text>
+                                                            </View>
+                                                            <Ionicons
+                                                                name="chevron-forward"
+                                                                size={20}
+                                                                color="#666"
+                                                            />
+                                                        </TouchableOpacity>
+                                                    );
+                                                },
+                                            )}
+                                        </>
+                                    )}
+
+                                {/* Spotify Playlists */}
+                                {selectedTab === "playlists" &&
+                                    spotifyPlaylists.length > 0 && (
+                                        <>
+                                            <Text className="text-white text-lg font-semibold mb-3 mt-4">
+                                                Playlist từ Spotify
+                                            </Text>
+
+                                            {spotifyPlaylists.map(
+                                                (playlist: any) => {
+                                                    if (!playlist) return null;
+
+                                                    const playlistImage =
+                                                        playlist.images &&
+                                                        playlist.images.length >
+                                                            0
+                                                            ? playlist.images[0]
+                                                                  ?.url
+                                                            : "https://via.placeholder.com/300";
+
+                                                    const ownerName =
+                                                        playlist.owner
+                                                            ?.display_name ||
+                                                        "Spotify";
+                                                    const trackCount =
+                                                        playlist.tracks
+                                                            ?.total || 0;
+
+                                                    return (
+                                                        <TouchableOpacity
+                                                            key={playlist.id}
+                                                            className="flex-row items-center mb-4"
+                                                            onPress={() => {
+                                                                addHistory({
+                                                                    name:
+                                                                        playlist.name ||
+                                                                        "Unknown Playlist",
+                                                                    image: playlistImage,
+                                                                    type: "playlist",
+                                                                    id: playlist.id,
+                                                                });
+                                                                router.push({
+                                                                    pathname:
+                                                                        "/(tabs)/library/playlist/[id]" as any,
+                                                                    params: {
+                                                                        id: playlist.id,
+                                                                        playlistId:
+                                                                            playlist.id,
+                                                                        albumTitle:
+                                                                            playlist.name ||
+                                                                            "Unknown Playlist",
+                                                                        subtitle:
+                                                                            ownerName,
+                                                                        image: playlistImage,
+                                                                        type: "spotify",
+                                                                    },
+                                                                });
+                                                            }}
+                                                            activeOpacity={0.7}
+                                                        >
+                                                            <Image
+                                                                source={{
+                                                                    uri: playlistImage,
+                                                                }}
+                                                                className="w-14 h-14 rounded-lg mr-4"
+                                                            />
+                                                            <View className="flex-1">
+                                                                <Text className="text-white text-base font-medium">
+                                                                    {playlist.name ||
+                                                                        "Unknown Playlist"}
+                                                                </Text>
+                                                                <Text className="text-gray-400 text-sm">
+                                                                    {ownerName}{" "}
+                                                                    •{" "}
+                                                                    {trackCount}{" "}
                                                                     bài
                                                                 </Text>
                                                             </View>
