@@ -26,13 +26,13 @@ export default function HomeScreen() {
         categoriesWithRecommended.includes(activeCategory);
 
     return (
-        <SafeAreaView className="flex-1 bg-[#080808]">
+        <SafeAreaView className="flex-1 bg-[#080808]" edges={["top"]}>
+            <GreetingHeader />
+
             <ScrollView
                 showsVerticalScrollIndicator={false}
                 removeClippedSubviews={false}
             >
-                <GreetingHeader />
-
                 <CategorySelector
                     activeCategory={activeCategory}
                     onCategoryChange={setActiveCategory}
@@ -52,7 +52,7 @@ export default function HomeScreen() {
                     <RecommendedSongs category={activeCategory} />
                 )}
 
-                <View className="h-20" />
+                <View className="h-24" />
             </ScrollView>
         </SafeAreaView>
     );
