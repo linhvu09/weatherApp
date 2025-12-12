@@ -1,4 +1,6 @@
+import { getBackendTrackId } from "@/data/trackMapping";
 import { lyricsService } from "@/services/lyrics";
+import { trackService } from "@/services/track/track.service";
 import type { PlayerState, Track } from "@/types/player";
 import { Audio, InterruptionModeAndroid, InterruptionModeIOS } from "expo-av";
 import {
@@ -18,6 +20,7 @@ interface PlayerContextValue extends PlayerState {
         context: Track[],
         autoPlay?: boolean,
     ) => void;
+    setPlayerContext: (context: Track[]) => void;
     togglePlayPause: () => void;
     playNext: () => void;
     playPrevious: () => void;
@@ -123,7 +126,14 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
                 })();
 
                 if (!track.preview_url) {
+                    console.log(
+                        "playTrack - Không có preview_url, cần fetch từ backend",
+                    );
                     setIsPlaying(false);
+                    Alert.alert(
+                        "Không có bản xem trước",
+                        `Bài hát "${track.name}" không có sẵn bản xem trước để phát.`,
+                    );
                     return;
                 }
 
@@ -191,11 +201,25 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             contextTracks: Track[],
             autoPlay: boolean = true,
         ) => {
+            console.log(
+                "playTrackWithContext - contextTracks length:",
+                contextTracks.length,
+            );
+            console.log("playTrackWithContext - track:", track.name);
             setContext(contextTracks);
             await playTrack(track, autoPlay);
         },
         [playTrack],
     );
+
+    const setPlayerContext = useCallback((contextTracks: Track[]) => {
+        console.log(
+            "setPlayerContext - setting context with",
+            contextTracks.length,
+            "tracks",
+        );
+        setContext(contextTracks);
+    }, []);
 
     useEffect(() => {
         if (sound) {
@@ -255,28 +279,94 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         }
     }, [sound, isPlaying]);
 
-    const playNext = useCallback(() => {
+    const playNext = useCallback(async () => {
+        console.log("playNext - queue length:", queue.length);
+        console.log("playNext - context length:", context.length);
+        console.log(
+            "playNext - currentTrack:",
+            currentTrack?.id,
+            currentTrack?.name,
+        );
+
         // Ưu tiên queue
         if (queue.length > 0) {
             const next = queue[0];
             setQueue((prev) => prev.slice(1));
-            playTrack(next);
+            await playTrack(next);
             return;
         }
 
-        // Nếu không có queue, phát từ context
+        // Nếu không có queue, phát từ context (album/playlist)
         if (context.length > 0 && currentTrack) {
+            console.log("playNext - Có context, tìm current trong context...");
             const currentIndex = context.findIndex(
                 (t) => t.id === currentTrack.id,
             );
+            console.log("playNext - currentIndex:", currentIndex);
+
             if (currentIndex !== -1 && currentIndex < context.length - 1) {
-                const next = context[currentIndex + 1];
-                playTrack(next);
+                let next = context[currentIndex + 1];
+                console.log("playNext - Phát bài tiếp:", next.name);
+                console.log("playNext - next.preview_url:", next.preview_url);
+                console.log("playNext - next.id:", next.id);
+
+                // Nếu không có preview_url, fetch từ backend
+                if (!next.preview_url) {
+                    try {
+                        console.log(
+                            "playNext - Fetching preview_url từ backend...",
+                        );
+                        const backendId = getBackendTrackId(next.id);
+                        const trackData =
+                            await trackService.getTrackById(backendId);
+
+                        if (trackData.preview_url) {
+                            // Cập nhật track với preview_url mới
+                            next = {
+                                ...next,
+                                preview_url: trackData.preview_url,
+                            };
+                            // Cập nhật context để lần sau không cần fetch nữa
+                            setContext((prev) => {
+                                const updated = [...prev];
+                                updated[currentIndex + 1] = next;
+                                return updated;
+                            });
+                            console.log("playNext - Đã fetch được preview_url");
+                        } else {
+                            Alert.alert(
+                                "Không có bản xem trước",
+                                `Bài hát "${next.name}" không có sẵn bản xem trước để phát.`,
+                            );
+                            return;
+                        }
+                    } catch (error) {
+                        console.error(
+                            "playNext - Lỗi khi fetch preview_url:",
+                            error,
+                        );
+                        Alert.alert(
+                            "Không có bản xem trước",
+                            `Bài hát "${next.name}" không có sẵn bản xem trước để phát.`,
+                        );
+                        return;
+                    }
+                }
+
+                await playTrack(next);
                 return;
             }
+            // Đã hết bài trong album/playlist
+            console.log("playNext - Đã hết bài trong context");
+            Alert.alert(
+                "Đã hết bài",
+                "Bạn đã nghe hết các bài trong album/playlist này.",
+            );
+            return;
         }
 
-        // Không còn bài nào để phát
+        // Không có queue và không có context
+        console.log("playNext - Không có queue và context");
         Alert.alert(
             "Hàng đợi trống",
             "Vui lòng thêm bài hát vào hàng đợi để tiếp tục nghe.",
@@ -291,16 +381,72 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             return;
         }
 
-        // Nếu < 3s, quay lại bài trước
+        // Nếu < 3s, ưu tiên lùi bài trong context (album/playlist)
+        if (context.length > 0 && currentTrack) {
+            const currentIndex = context.findIndex(
+                (t) => t.id === currentTrack.id,
+            );
+            if (currentIndex > 0) {
+                let prevTrack = context[currentIndex - 1];
+
+                // Nếu không có preview_url, fetch từ backend
+                if (!prevTrack.preview_url) {
+                    try {
+                        console.log(
+                            "playPrevious - Fetching preview_url từ backend...",
+                        );
+                        const backendId = getBackendTrackId(prevTrack.id);
+                        const trackData =
+                            await trackService.getTrackById(backendId);
+
+                        if (trackData.preview_url) {
+                            prevTrack = {
+                                ...prevTrack,
+                                preview_url: trackData.preview_url,
+                            };
+                            setContext((prev) => {
+                                const updated = [...prev];
+                                updated[currentIndex - 1] = prevTrack;
+                                return updated;
+                            });
+                        } else {
+                            Alert.alert(
+                                "Không có bản xem trước",
+                                `Bài hát "${prevTrack.name}" không có sẵn bản xem trước để phát.`,
+                            );
+                            return;
+                        }
+                    } catch (error) {
+                        console.error(
+                            "playPrevious - Lỗi khi fetch preview_url:",
+                            error,
+                        );
+                        Alert.alert(
+                            "Không có bản xem trước",
+                            `Bài hát "${prevTrack.name}" không có sẵn bản xem trước để phát.`,
+                        );
+                        return;
+                    }
+                }
+
+                await playTrack(prevTrack);
+                return;
+            } else {
+                // Đã ở bài đầu tiên trong context
+                Alert.alert(
+                    "Đã ở đầu danh sách",
+                    "Đây là bài đầu tiên trong album/playlist.",
+                );
+                return;
+            }
+        }
+
+        // Nếu không có context, dùng history
         if (playHistory.length >= 2) {
-            // Lấy bài trước bài hiện tại trong history
             const prevTrack = playHistory[playHistory.length - 2];
-            // Xóa bài hiện tại khỏi history
             setPlayHistory((prev) => prev.slice(0, -1));
-            // Phát bài trước (không thêm vào history lần nữa trong lần gọi này)
             const currentHistoryLength = playHistoryRef.current.length;
             await playTrack(prevTrack);
-            // Khôi phục history về đúng độ dài
             setTimeout(() => {
                 setPlayHistory((prev) => {
                     if (prev.length > currentHistoryLength) {
@@ -309,15 +455,11 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
                     return prev;
                 });
             }, 100);
-        } else if (context.length > 0 && currentTrack) {
-            // Nếu không có history, thử tìm trong context
-            const currentIndex = context.findIndex(
-                (t) => t.id === currentTrack.id,
+        } else {
+            Alert.alert(
+                "Không có bài trước",
+                "Không có bài hát nào để quay lại.",
             );
-            if (currentIndex > 0) {
-                const prevTrack = context[currentIndex - 1];
-                await playTrack(prevTrack);
-            }
         }
     }, [position, playHistory, context, currentTrack, playTrack, sound]);
 
@@ -395,6 +537,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
                 context,
                 playTrack,
                 playTrackWithContext,
+                setPlayerContext,
                 togglePlayPause,
                 playNext,
                 playPrevious,
