@@ -44,7 +44,7 @@ export default function CategorySelector({
         <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            className="flex-row pt-3"
+            className="flex-row pt-3 pb-4"
             contentContainerStyle={{ paddingHorizontal: 16 }}
         >
             {categories.map((item) => {

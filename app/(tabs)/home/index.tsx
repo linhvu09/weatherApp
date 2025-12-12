@@ -29,15 +29,17 @@ export default function HomeScreen() {
         <SafeAreaView className="flex-1 bg-[#080808]" edges={["top"]}>
             <GreetingHeader />
 
-            <ScrollView
-                showsVerticalScrollIndicator={false}
-                removeClippedSubviews={false}
-            >
+            <View className="bg-[#080808] border-b border-gray-800/30">
                 <CategorySelector
                     activeCategory={activeCategory}
                     onCategoryChange={setActiveCategory}
                 />
+            </View>
 
+            <ScrollView
+                showsVerticalScrollIndicator={false}
+                removeClippedSubviews={false}
+            >
                 {isForYou && (
                     <>
                         <FeaturingToday />
@@ -52,7 +54,7 @@ export default function HomeScreen() {
                     <RecommendedSongs category={activeCategory} />
                 )}
 
-                <View className="h-24" />
+                <View className="h-32" />
             </ScrollView>
         </SafeAreaView>
     );

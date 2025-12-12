@@ -1,16 +1,10 @@
-import { LinearGradient } from "expo-linear-gradient";
-import { useRouter } from "expo-router";
-import { useRef, useState } from "react";
 import {
-    Animated,
-    Dimensions,
-    FlatList,
-    Image,
-    ImageSourcePropType,
-    Text,
-    TouchableOpacity,
-    View,
-} from "react-native";
+    AlbumCarouselItem,
+    type AlbumData,
+} from "@/components/home/featuring-today/AlbumCarouselItem";
+import { CarouselPagination } from "@/components/home/featuring-today/CarouselPagination";
+import { useRef, useState } from "react";
+import { Animated, Dimensions, FlatList, Text, View } from "react-native";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
@@ -22,14 +16,6 @@ const HORIZONTAL_PADDING = Math.round((SCREEN_WIDTH - CARD_WIDTH) / 2);
 
 const NEXT_CARD_SCALE = 0.9;
 const NEXT_CARD_OFFSET = 10;
-
-interface AlbumData {
-    id: string;
-    title: string;
-    subtitle: string;
-    image: ImageSourcePropType;
-    playlistId: string;
-}
 
 const data: AlbumData[] = [
     {
@@ -76,155 +62,21 @@ const infiniteData: AlbumData[] = Array(INFINITE_MULTIPLIER)
 
 const INITIAL_INDEX = Math.floor((data.length * INFINITE_MULTIPLIER) / 2);
 
-function AlbumItem({
-    item,
-    index,
-    scrollX,
-    activeIndex,
-}: {
-    item: AlbumData;
-    index: number;
-    scrollX: Animated.Value;
-    activeIndex: number;
-}) {
-    const router = useRouter();
-
-    const handlePress = () => {
-        const imageUri =
-            typeof item.image === "number"
-                ? item.image.toString()
-                : Array.isArray(item.image)
-                  ? (item.image[0]?.uri ?? "")
-                  : (item.image.uri ?? "");
-
-        const originalId = item.id.split("-")[0];
-
-        router.push({
-            pathname: `/(tabs)/home/playlist/${originalId}` as any,
-            params: {
-                albumTitle: item.title,
-                subtitle: item.subtitle,
-                image: imageUri,
-                playlistId: item.playlistId,
-            },
-        });
-    };
-
-    const inputRange = [
-        (index - 1) * SNAP_INTERVAL,
-        index * SNAP_INTERVAL,
-        (index + 1) * SNAP_INTERVAL,
-    ];
-
-    const scale = scrollX.interpolate({
-        inputRange,
-        outputRange: [NEXT_CARD_SCALE, 1, NEXT_CARD_SCALE],
-        extrapolate: "clamp",
-    });
-
-    const opacity = scrollX.interpolate({
-        inputRange,
-        outputRange: [0.7, 1, 0.7],
-        extrapolate: "clamp",
-    });
-
-    const translateY = scrollX.interpolate({
-        inputRange,
-        outputRange: [NEXT_CARD_OFFSET, 0, NEXT_CARD_OFFSET],
-        extrapolate: "clamp",
-    });
-
-    return (
-        <Animated.View
-            style={{
-                width: SNAP_INTERVAL,
-                height: CARD_HEIGHT,
-                paddingHorizontal: CARD_SPACING / 2,
-            }}
-        >
-            <Animated.View
-                style={{
-                    width: CARD_WIDTH,
-                    height: CARD_HEIGHT,
-                    transform: [{ scale }, { translateY }],
-                    opacity,
-                }}
-            >
-                <TouchableOpacity
-                    onPress={handlePress}
-                    style={{
-                        width: "100%",
-                        height: "100%",
-                    }}
-                    className="rounded-xl overflow-hidden relative shadow-2xl shadow-black/80 bg-gray-900"
-                >
-                    <Image
-                        source={item.image}
-                        style={{ opacity: 0.8 }}
-                        className="w-full h-full absolute"
-                        resizeMode="cover"
-                    />
-                    <LinearGradient
-                        colors={["transparent", "rgba(0,0,0,0.9)"]}
-                        style={{
-                            position: "absolute",
-                            left: 0,
-                            right: 0,
-                            bottom: 0,
-                            height: "100%",
-                        }}
-                    />
-                    <View className="absolute bottom-0 left-0 right-0 p-4">
-                        <Text
-                            className="text-orange-300 text-xs font-semibold uppercase tracking-wider mb-1"
-                            numberOfLines={1}
-                        >
-                            {item.subtitle}
-                        </Text>
-                        <Text
-                            className="text-white text-3xl font-extrabold leading-9"
-                            numberOfLines={2}
-                        >
-                            {item.title}
-                        </Text>
-                    </View>
-                </TouchableOpacity>
-            </Animated.View>
-        </Animated.View>
-    );
-}
-
-const RenderAlbumItem = (scrollX: Animated.Value, activeIndex: number) =>
+const RenderAlbumItem = (scrollX: Animated.Value) =>
     function RenderItem({ item, index }: { item: AlbumData; index: number }) {
         return (
-            <AlbumItem
+            <AlbumCarouselItem
                 item={item}
                 index={index}
                 scrollX={scrollX}
-                activeIndex={activeIndex}
+                cardWidth={CARD_WIDTH}
+                cardHeight={CARD_HEIGHT}
+                snapInterval={SNAP_INTERVAL}
+                nextCardScale={NEXT_CARD_SCALE}
+                nextCardOffset={NEXT_CARD_OFFSET}
             />
         );
     };
-
-const Pagination = ({
-    dataLength,
-    currentIndex,
-}: {
-    dataLength: number;
-    currentIndex: number;
-}) => {
-    const realIndex = currentIndex % dataLength;
-    return (
-        <View className="flex-row justify-center mt-4">
-            {Array.from({ length: dataLength }).map((_, index) => (
-                <View
-                    key={index}
-                    className={`w-2 h-2 rounded-full mx-1 ${index === realIndex ? "bg-white" : "bg-gray-600"}`}
-                />
-            ))}
-        </View>
-    );
-};
 
 export default function FeaturingToday() {
     const flatListRef = useRef<FlatList>(null);
@@ -282,7 +134,7 @@ export default function FeaturingToday() {
     };
 
     return (
-        <View className="bg-transparent pt-6 pb-2">
+        <View className="bg-transparent pt-4 pb-2">
             <Text
                 className="text-white font-extrabold mb-6 pl-6"
                 style={{ fontSize: 24 }}
@@ -299,7 +151,7 @@ export default function FeaturingToday() {
                 <Animated.FlatList
                     ref={flatListRef}
                     data={infiniteData}
-                    renderItem={RenderAlbumItem(scrollX, activeIndex)}
+                    renderItem={RenderAlbumItem(scrollX)}
                     keyExtractor={(item) => item.id}
                     horizontal
                     showsHorizontalScrollIndicator={false}
@@ -328,7 +180,10 @@ export default function FeaturingToday() {
                 />
             </View>
 
-            <Pagination dataLength={data.length} currentIndex={activeIndex} />
+            <CarouselPagination
+                dataLength={data.length}
+                currentIndex={activeIndex}
+            />
         </View>
     );
 }
