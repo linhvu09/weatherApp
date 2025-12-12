@@ -169,6 +169,7 @@ export default function SearchScreen() {
                     duration_ms: track.duration_ms || 0,
                     preview_url: trackData.preview_url,
                     uri: track.uri || "",
+                    sourceContext: "search" as const,
                 };
 
                 await playTrack(trackToPlay);
@@ -194,6 +195,7 @@ export default function SearchScreen() {
                         duration_ms: track.duration_ms || 0,
                         preview_url: track.preview_url,
                         uri: track.uri || "",
+                        sourceContext: "search" as const,
                     });
                     setQuery("");
                     router.push(`/player/${track.id}`);

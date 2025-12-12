@@ -18,6 +18,7 @@ export interface Track {
     preview_url?: string;
     uri: string;
     lyrics?: LyricLine[];
+    sourceContext?: "search" | "playlist" | "album" | "library";
 }
 
 export interface LyricLine {

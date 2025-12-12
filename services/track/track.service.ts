@@ -3,6 +3,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { apiClient } from "../api-client";
 import { userApiClient } from "../api-user-be";
 import { authService } from "../auth/auth.service";
+import { radioTrackIds } from "@/data/radioTracks";
 
 const getLikedSongsKey = async (): Promise<string> => {
     const userId = await authService.getCurrentUserId();
@@ -198,6 +199,52 @@ export class TrackService {
             return response.data?.tracks?.items || [];
         } catch (error) {
             console.error("Search tracks error:", error);
+            return [];
+        }
+    }
+
+    async getRecommendations(
+        trackId: string,
+        limit: number = 20,
+    ): Promise<any[]> {
+        try {
+            // Lấy track IDs từ kho cố định
+            const trackIds = radioTrackIds
+                .filter((id) => id !== trackId)
+                .slice(0, limit);
+
+            // Lấy thông tin chi tiết của từng track
+            const trackPromises = trackIds.map(async (id) => {
+                try {
+                    // Lấy thông tin từ Spotify API
+                    const response = await apiClient.get(`/tracks/${id}`, {
+                        params: { market: "VN" },
+                    });
+
+                    const track = response.data;
+
+                    // Fetch preview_url từ backend (giống như search)
+                    try {
+                        const backendData = await this.getTrackById(id);
+                        if (backendData.preview_url) {
+                            track.preview_url = backendData.preview_url;
+                        }
+                    } catch (error) {
+                        console.log(`No backend preview for track ${id}`);
+                    }
+
+                    return track;
+                } catch (error) {
+                    console.error(`Error fetching track ${id}:`, error);
+                    return null;
+                }
+            });
+
+            const tracks = await Promise.all(trackPromises);
+            // Loại bỏ các track lỗi (null)
+            return tracks.filter((t) => t !== null);
+        } catch (error) {
+            console.error("Get recommendations error:", error);
             return [];
         }
     }
